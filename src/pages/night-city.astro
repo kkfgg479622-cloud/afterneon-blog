@@ -802,8 +802,13 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 
 			const modal = document.getElementById("nc-dossier-modal");
 			const modalCard = document.getElementById("nc-modal-card");
+			// Portal modal to document.body so parent transform/overflow never clips it
+			if (modal && modal.parentElement !== document.body) {
+				document.querySelectorAll("body > #nc-dossier-modal").forEach((stale) => stale.remove());
+				document.body.appendChild(modal);
+			}
 			const artImg = document.getElementById("nc-d-art");
-			const artButtons = Array.from(root.querySelectorAll("[data-art-mode]"));
+			const artButtons = Array.from(modal ? modal.querySelectorAll("[data-art-mode]") : []);
 			let currentMember = null;
 
 			function setArtMode(mode) {
@@ -905,9 +910,11 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 				modal.setAttribute("aria-hidden", "true");
 			}
 
-			root.querySelectorAll("[data-nc-modal-close]").forEach((el) => {
-				el.addEventListener("click", closeDossier);
-			});
+			if (modal) {
+				modal.querySelectorAll("[data-nc-modal-close]").forEach((el) => {
+					el.addEventListener("click", closeDossier);
+				});
+			}
 
 			document.getElementById("nc-d-goto-map")?.addEventListener("click", () => {
 				if (!currentMember) return;
@@ -941,10 +948,13 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 				if (districtMap.has(did)) window.setTimeout(() => openDistrict(did, true), 120);
 			}
 
-			// Cleanup clock on Swup navigation away
+			// Cleanup clock & portaled modal on Swup navigation away
 			document.addEventListener(
 				"swup:willReplaceContent",
-				() => window.clearInterval(clockTimer),
+				() => {
+					window.clearInterval(clockTimer);
+					if (modal && modal.parentElement === document.body) modal.remove();
+				},
 				{ once: true },
 			);
 		}
@@ -955,7 +965,28 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 	})();
 </script>
 
-<style>
+<style is:global>
+	/* Full-width immersive canvas on /night-city/ (hide left & right blog sidebars) */
+	@media (min-width: 1024px) {
+		body:has(#night-city-root) #main-grid {
+			grid-template-columns: minmax(0, 1fr) !important;
+			max-width: min(1440px, 96vw) !important;
+		}
+		body:has(#night-city-root) #left-sidebar-wrapper,
+		body:has(#night-city-root) #left-sidebar-dynamic,
+		body:has(#night-city-root) #right-sidebar-static,
+		body:has(#night-city-root) #right-sidebar-dynamic,
+		body:has(#night-city-root) #right-sidebar {
+			display: none !important;
+		}
+		body:has(#night-city-root) #swup-container,
+		body:has(#night-city-root) #content-wrapper {
+			grid-column: 1 / -1 !important;
+			width: 100% !important;
+			max-width: 100% !important;
+		}
+	}
+
 	.nc-shell {
 		padding: 1.15rem;
 		border-radius: var(--radius-large);
@@ -1112,8 +1143,8 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 	.nc-map-viewport {
 		position: relative;
 		width: 100%;
-		height: min(74vh, 720px);
-		min-height: 520px;
+		height: min(78vh, 780px);
+		min-height: 540px;
 		border-radius: 0.95rem;
 		overflow: hidden;
 		background: #040a14;
@@ -1140,9 +1171,9 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 	/* Locked 16:9 frame guarantees pixel-accurate SVG polygon & pin alignment at every screen ratio */
 	.nc-map-frame {
 		position: relative;
-		width: min(100%, calc(100% * 16 / 9));
+		height: 100%;
+		max-width: 100%;
 		aspect-ratio: 16 / 9;
-		max-height: 100%;
 	}
 
 	.nc-map-backdrop {
@@ -1638,7 +1669,7 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		color: #d2e0ef;
 	}
 
-	:global(.nc-resident-jump) {
+	.nc-resident-jump {
 		width: 100%;
 		display: flex;
 		align-items: center;
@@ -1654,12 +1685,12 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		transition: all 0.2s ease;
 	}
 
-	:global(.nc-resident-jump:hover) {
+	.nc-resident-jump:hover {
 		transform: translateY(-1px);
 		border-color: var(--mc, #70f5e0);
 	}
 
-	:global(.nc-resident-jump img) {
+	.nc-resident-jump img {
 		width: 42px;
 		height: 42px;
 		border-radius: 50%;
@@ -1669,13 +1700,13 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		flex-shrink: 0;
 	}
 
-	:global(.nc-resident-jump small) {
+	.nc-resident-jump small {
 		display: block;
 		font-size: 0.68rem;
 		color: var(--mc, #70f5e0);
 	}
 
-	:global(.nc-resident-jump strong) {
+	.nc-resident-jump strong {
 		font-size: 0.82rem;
 	}
 
@@ -1685,7 +1716,7 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		gap: 0.45rem;
 	}
 
-	:global(.nc-intel-link) {
+	.nc-intel-link {
 		display: block;
 		padding: 0.55rem 0.78rem;
 		border-radius: 0.55rem;
@@ -1698,7 +1729,7 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		transition: all 0.18s ease;
 	}
 
-	:global(.nc-intel-link:hover) {
+	.nc-intel-link:hover {
 		background: rgba(112, 245, 224, 0.2);
 		border-color: #70f5e0;
 		color: #ffffff;
@@ -2173,7 +2204,7 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		gap: 0.5rem;
 	}
 
-	:global(.nc-action-btn) {
+	.nc-action-btn {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -2189,7 +2220,7 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		transition: all 0.18s ease;
 	}
 
-	:global(.nc-action-btn:hover) {
+	.nc-action-btn:hover {
 		border-color: var(--mc, #70f5e0);
 		color: var(--mc, #70f5e0);
 	}
@@ -2280,14 +2311,14 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		gap: 0.65rem;
 	}
 
-	:global(.nc-stat-row) {
+	.nc-stat-row {
 		padding: 0.48rem 0.6rem;
 		border-radius: 0.55rem;
 		background: rgba(14, 24, 42, 0.72);
 		border: 1px solid rgba(255, 255, 255, 0.08);
 	}
 
-	:global(.nc-stat-label) {
+	.nc-stat-label {
 		display: flex;
 		justify-content: space-between;
 		font-size: 0.72rem;
@@ -2295,14 +2326,14 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		margin-bottom: 0.32rem;
 	}
 
-	:global(.nc-stat-track) {
+	.nc-stat-track {
 		height: 5px;
 		border-radius: 999px;
 		background: rgba(255, 255, 255, 0.1);
 		overflow: hidden;
 	}
 
-	:global(.nc-stat-track i) {
+	.nc-stat-track i {
 		display: block;
 		height: 100%;
 		border-radius: 999px;
@@ -2315,20 +2346,20 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		gap: 0.45rem;
 	}
 
-	:global(.nc-cw-chip) {
+	.nc-cw-chip {
 		padding: 0.5rem 0.7rem;
 		border-radius: 0.55rem;
 		background: rgba(12, 22, 38, 0.78);
 		border: 1px solid color-mix(in srgb, var(--mc, #70f5e0) 26%, rgba(255, 255, 255, 0.08));
 	}
 
-	:global(.nc-cw-chip strong) {
+	.nc-cw-chip strong {
 		display: block;
 		font-size: 0.8rem;
 		color: #f3f9ff;
 	}
 
-	:global(.nc-cw-chip span) {
+	.nc-cw-chip span {
 		display: block;
 		margin-top: 0.15rem;
 		font-size: 0.74rem;
