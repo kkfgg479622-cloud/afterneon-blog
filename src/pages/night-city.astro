@@ -78,69 +78,71 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 			<div id="nc-map-viewport" class="nc-map-viewport">
 				<!-- Pan/Zoom Stage -->
 				<div id="nc-map-canvas" class="nc-map-canvas">
-					<img
-						src={NIGHT_CITY_MAP_IMAGE}
-						alt="夜之城 2077 七大行政区俯视地图"
-						class="nc-map-backdrop"
-						draggable="false"
-					/>
-					<div class="nc-map-vignette" aria-hidden="true"></div>
+					<div class="nc-map-frame">
+						<img
+							src={NIGHT_CITY_MAP_IMAGE}
+							alt="夜之城 2077 七大行政区战术矢量地图"
+							class="nc-map-backdrop"
+							draggable="false"
+						/>
 
-					<!-- SVG Vector District Polygons -->
-					<svg
-						class="nc-map-svg"
-						viewBox="0 0 1600 900"
-						preserveAspectRatio="xMidYMid meet"
-						aria-label="夜之城行政区边界图层"
-					>
-						<defs>
-							<pattern id="nc-scan-grid" width="16" height="16" patternUnits="userSpaceOnUse">
-								<path
-									d="M 16 0 L 0 0 0 16"
-									fill="none"
-									stroke="rgba(112, 245, 224, 0.14)"
-									stroke-width="0.7"
-								/>
-							</pattern>
-						</defs>
+						<!-- SVG Vector District Polygons -->
+						<svg
+							class="nc-map-svg"
+							viewBox="0 0 1600 900"
+							preserveAspectRatio="none"
+							aria-label="夜之城行政区边界图层"
+						>
+							<defs>
+								<pattern id="nc-scan-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+									<path
+										d="M 16 0 L 0 0 0 16"
+										fill="none"
+										stroke="rgba(112, 245, 224, 0.14)"
+										stroke-width="0.7"
+									/>
+								</pattern>
+							</defs>
 
-						{NIGHT_CITY_DISTRICTS.map((d) => (
-							<g
-								class="nc-district-group"
-								data-district-id={d.id}
-								data-category={d.category}
-								style={`--dc: ${d.color};`}
-							>
-								<polygon class="nc-district-poly" points={d.polygon} />
-								<polygon class="nc-district-grid" points={d.polygon} fill="url(#nc-scan-grid)" />
-							</g>
-						))}
-					</svg>
+							{NIGHT_CITY_DISTRICTS.map((d) => (
+								<g
+									class="nc-district-group"
+									data-district-id={d.id}
+									data-category={d.category}
+									style={`--dc: ${d.color};`}
+								>
+									<polygon class="nc-district-poly" points={d.polygon} />
+									<polygon class="nc-district-grid" points={d.polygon} fill="url(#nc-scan-grid)" />
+								</g>
+							))}
+						</svg>
 
-					<!-- Interactive Map Pins -->
-					<div class="nc-pins-layer">
-						{NIGHT_CITY_DISTRICTS.map((d) => (
-							<button
-								type="button"
-								class:list={[
-									"nc-pin",
-									!d.isCoreDistrict && "nc-pin--secret",
-								]}
-								data-district-id={d.id}
-								data-category={d.category}
-								style={`left: ${(d.pin.x / 1600) * 100}%; top: ${(d.pin.y / 900) * 100}%; --dc: ${d.color};`}
-							>
-								<span class="nc-pin-tag">
-									<span class="nc-pin-dot"></span>
-									<span class="nc-pin-name">{d.name}</span>
-									<span class="nc-pin-en">{d.enName}</span>
-								</span>
-								<span class="nc-pin-stem" aria-hidden="true"></span>
-								<span class="nc-pin-beacon" aria-hidden="true"></span>
-							</button>
-						))}
+						<!-- Interactive Map Pins (counter-scaled on zoom so pins stay crisp!) -->
+						<div class="nc-pins-layer">
+							{NIGHT_CITY_DISTRICTS.map((d) => (
+								<button
+									type="button"
+									class:list={[
+										"nc-pin",
+										!d.isCoreDistrict && "nc-pin--secret",
+									]}
+									data-district-id={d.id}
+									data-category={d.category}
+									style={`left: ${(d.pin.x / 1600) * 100}%; top: ${(d.pin.y / 900) * 100}%; --dc: ${d.color};`}
+								>
+									<span class="nc-pin-tag">
+										<span class="nc-pin-dot"></span>
+										<span class="nc-pin-name">{d.name}</span>
+										<span class="nc-pin-en">{d.enName}</span>
+									</span>
+									<span class="nc-pin-stem" aria-hidden="true"></span>
+									<span class="nc-pin-beacon" aria-hidden="true"></span>
+								</button>
+							))}
+						</div>
 					</div>
 				</div>
+				<div class="nc-map-vignette" aria-hidden="true"></div>
 
 				<!-- Left Collapsible Cyberpunk 2077 Filter Panel -->
 				<aside id="nc-filter-panel" class="nc-filter-panel" aria-label="地图信号筛选">
@@ -199,6 +201,7 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 
 				<!-- Bottom-Right Map Zoom Controls -->
 				<div class="nc-zoom-controls" aria-label="地图缩放控制">
+					<span id="nc-zoom-readout" class="nc-zoom-readout">100%</span>
 					<button type="button" id="nc-zoom-in" class="nc-zoom-btn" aria-label="放大地图">+</button>
 					<button type="button" id="nc-zoom-out" class="nc-zoom-btn" aria-label="缩小地图">−</button>
 					<button type="button" id="nc-zoom-reset" class="nc-zoom-btn nc-zoom-btn--text" aria-label="重置视角">复原</button>
@@ -496,11 +499,15 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 				}, 3800);
 			}
 
+			const zoomReadout = document.getElementById("nc-zoom-readout");
+			const MIN_ZOOM = 0.9;
+			const MAX_ZOOM = 3.5;
+
 			function clampPan() {
 				if (!viewport) return;
 				const rect = viewport.getBoundingClientRect();
-				const maxPanX = Math.max(80, (rect.width * (scale - 1)) / 2 + 120);
-				const maxPanY = Math.max(60, (rect.height * (scale - 1)) / 2 + 90);
+				const maxPanX = Math.max(120, (rect.width * scale) / 2);
+				const maxPanY = Math.max(90, (rect.height * scale) / 2);
 				panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
 				panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
 			}
@@ -510,18 +517,23 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 				clampPan();
 				canvas.style.transition = smooth ? "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)" : "none";
 				canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+				canvas.style.setProperty("--inv-scale", (1 / Math.max(0.85, Math.pow(scale, 0.78))).toFixed(4));
+				if (zoomReadout) zoomReadout.textContent = `${Math.round(scale * 100)}%`;
 			}
+			applyTransform(false);
 
 			function focusDistrictOnMap(d) {
 				if (!viewport || !d) return;
-				const rect = viewport.getBoundingClientRect();
-				const targetScale = 1.48;
+				const frame = canvas?.querySelector(".nc-map-frame");
+				const rect = (frame || viewport).getBoundingClientRect();
+				const baseW = rect.width / scale;
+				const baseH = rect.height / scale;
+				const targetScale = 1.85;
 				scale = targetScale;
-				// Shift slightly left so right drawer doesn't cover the pin
 				const normX = d.pin.x / 1600 - 0.5;
 				const normY = d.pin.y / 900 - 0.5;
-				panX = -normX * rect.width * scale - rect.width * 0.08;
-				panY = -normY * rect.height * scale;
+				panX = -normX * baseW * scale - viewport.clientWidth * 0.1;
+				panY = -normY * baseH * scale;
 				applyTransform(true);
 			}
 
@@ -653,18 +665,26 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 				});
 			});
 
-			// Pan & Zoom bindings
+			// Pan & Cursor-Centered Zoom bindings
 			if (viewport) {
 				viewport.addEventListener(
 					"wheel",
 					(ev) => {
-						// Allow scrolling inside intel drawer without zooming map
 						if (ev.target && ev.target.closest && ev.target.closest("#nc-intel-drawer")) {
 							return;
 						}
 						ev.preventDefault();
-						const delta = ev.deltaY < 0 ? 0.16 : -0.16;
-						scale = Math.max(0.85, Math.min(2.4, +(scale + delta).toFixed(2)));
+						const rect = viewport.getBoundingClientRect();
+						const cx = ev.clientX - rect.left - rect.width / 2;
+						const cy = ev.clientY - rect.top - rect.height / 2;
+						const prevScale = scale;
+						const factor = ev.deltaY < 0 ? 1.15 : 1 / 1.15;
+						const nextScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +(prevScale * factor).toFixed(3)));
+						if (nextScale === prevScale) return;
+						const ratio = nextScale / prevScale;
+						panX = cx - (cx - panX) * ratio;
+						panY = cy - (cy - panY) * ratio;
+						scale = nextScale;
 						applyTransform(false);
 					},
 					{ passive: false },
@@ -706,11 +726,11 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 			}
 
 			document.getElementById("nc-zoom-in")?.addEventListener("click", () => {
-				scale = Math.min(2.4, +(scale + 0.25).toFixed(2));
+				scale = Math.min(MAX_ZOOM, +(scale * 1.28).toFixed(2));
 				applyTransform(true);
 			});
 			document.getElementById("nc-zoom-out")?.addEventListener("click", () => {
-				scale = Math.max(0.85, +(scale - 0.25).toFixed(2));
+				scale = Math.max(MIN_ZOOM, +(scale / 1.28).toFixed(2));
 				applyTransform(true);
 			});
 			document.getElementById("nc-zoom-reset")?.addEventListener("click", () => {
@@ -1104,19 +1124,30 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 	}
 
 	.nc-map-canvas {
+		--inv-scale: 1;
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
+		display: grid;
+		place-items: center;
 		transform-origin: center center;
+	}
+
+	/* Locked 16:9 frame guarantees pixel-accurate SVG polygon & pin alignment at every screen ratio */
+	.nc-map-frame {
+		position: relative;
+		width: min(100%, calc(100% * 16 / 9));
+		aspect-ratio: 16 / 9;
+		max-height: 100%;
 	}
 
 	.nc-map-backdrop {
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
+		object-fit: fill;
 		display: block;
-		filter: saturate(1.06) contrast(1.04) brightness(0.86);
+		filter: contrast(1.04) saturate(1.08);
 	}
 
 	.nc-map-vignette {
@@ -1180,7 +1211,8 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 
 	.nc-pin {
 		position: absolute;
-		transform: translate(-50%, -100%);
+		transform: translate(-50%, -100%) scale(var(--inv-scale, 1));
+		transform-origin: center bottom;
 		display: inline-flex;
 		flex-direction: column;
 		align-items: center;
@@ -1190,7 +1222,7 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		cursor: pointer;
 		pointer-events: auto;
 		z-index: 2;
-		transition: opacity 0.25s ease, transform 0.2s ease;
+		transition: opacity 0.25s ease;
 	}
 
 	.nc-pin.is-dimmed {
@@ -1430,7 +1462,21 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 		bottom: 0.85rem;
 		z-index: 5;
 		display: inline-flex;
+		align-items: center;
 		gap: 0.35rem;
+	}
+
+	.nc-zoom-readout {
+		height: 2rem;
+		display: inline-flex;
+		align-items: center;
+		padding: 0 0.55rem;
+		border-radius: 0.45rem;
+		border: 1px solid rgba(112, 245, 224, 0.22);
+		background: rgba(7, 14, 26, 0.86);
+		color: #70f5e0;
+		font-family: ui-monospace, Consolas, monospace;
+		font-size: 0.72rem;
 	}
 
 	.nc-zoom-btn {
