@@ -522,6 +522,33 @@ const managerConfigStr = JSON.stringify({
     }
 
     // ── Audio events → broadcast ─────────────────────────────
+    var lrcSyncTimer = null;
+
+    function syncLyricsNow() {
+        if (state.lyrics.length === 0 || isNaN(audio.currentTime)) return;
+        var ct = audio.currentTime + 0.08;
+        var idx = -1;
+        for (var i = 0; i < state.lyrics.length; i++) {
+            if (ct >= state.lyrics[i].time) idx = i;
+            else break;
+        }
+        if (idx !== state.currentLrcIndex) {
+            state.currentLrcIndex = idx;
+            emit('fm:lrc-index', { index: idx });
+        }
+    }
+
+    function startLrcSyncLoop() {
+        if (lrcSyncTimer) return;
+        lrcSyncTimer = window.setInterval(syncLyricsNow, 80);
+    }
+
+    function stopLrcSyncLoop() {
+        if (!lrcSyncTimer) return;
+        window.clearInterval(lrcSyncTimer);
+        lrcSyncTimer = null;
+    }
+
     audio.addEventListener('timeupdate', function () {
         if (isNaN(audio.duration)) return;
         var ct = audio.currentTime;
@@ -536,27 +563,21 @@ const managerConfigStr = JSON.stringify({
             durationStr: formatTime(dur)
         });
 
-        // Lyrics sync
-        if (state.lyrics.length > 0) {
-            var idx = -1;
-            for (var i = 0; i < state.lyrics.length; i++) {
-                if (ct >= state.lyrics[i].time) idx = i;
-                else break;
-            }
-            if (idx !== state.currentLrcIndex) {
-                state.currentLrcIndex = idx;
-                emit('fm:lrc-index', { index: idx });
-            }
-        }
+        syncLyricsNow();
     });
 
+    audio.addEventListener('seeked', syncLyricsNow);
+    audio.addEventListener('pause', stopLrcSyncLoop);
+
     audio.addEventListener('ended', function () {
+        stopLrcSyncLoop();
         setLoading(false);
         state.isPlaying = false;
         playNext(true);
     });
 
     audio.addEventListener('error', function () {
+        stopLrcSyncLoop();
         setLoading(false);
         state.isPlaying = false;
         state.error = 'Audio playback error';
@@ -571,6 +592,8 @@ const managerConfigStr = JSON.stringify({
     audio.addEventListener('playing', function () {
         setLoading(false);
         state.isPlaying = true;
+        startLrcSyncLoop();
+        syncLyricsNow();
         emitPlayState();
     });
 

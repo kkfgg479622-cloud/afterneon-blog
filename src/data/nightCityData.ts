@@ -6,6 +6,25 @@ export interface NightCityLink {
 	kind: "post" | "page" | "gallery";
 }
 
+export interface DistrictSandboxAction {
+	actionId: string;
+	buttonLabel: string;
+	hint: string;
+	fxType: "pulse" | "taiyaki" | "hanako" | "bookmark" | "launch" | "bridge" | "jellyfish" | "radio";
+	petPose: string;
+	petLine: string;
+	quotes?: string[];
+}
+
+export interface NightCityVehicle {
+	id: string;
+	callsign: string;
+	role: string;
+	color: string;
+	path: string;
+	durationSec: number;
+}
+
 export interface NightCityDistrict {
 	id: string;
 	name: string;
@@ -23,6 +42,7 @@ export interface NightCityDistrict {
 	lore: string;
 	petPose: string;
 	petLine: string;
+	sandbox: DistrictSandboxAction;
 	links: NightCityLink[];
 	isCoreDistrict: boolean;
 }
@@ -62,6 +82,50 @@ export interface AiBadgeMember {
  */
 export const NIGHT_CITY_MAP_IMAGE = "/assets/images/cyberpunk/night-city-map-2077.webp";
 
+export const NIGHT_CITY_VEHICLES: NightCityVehicle[] = [
+	{
+		id: "tt-09",
+		callsign: "TT-09 · 创伤小组浮空车",
+		role: "白金会员紧急空运 · 高度 420m",
+		color: "#34f5c5",
+		path: "M 882 524 C 955 430 980 310 880 245 C 790 310 785 450 882 524",
+		durationSec: 22,
+	},
+	{
+		id: "del-21",
+		callsign: "DEL-21 · 德拉曼 #21 出租车",
+		role: "高架主干道自动驾驶巡航",
+		color: "#fbbf24",
+		path: "M 865 255 C 835 385 835 555 855 688 C 945 735 1035 735 1085 748 C 1110 610 1075 450 1038 442 C 985 335 940 270 865 255",
+		durationSec: 32,
+	},
+	{
+		id: "ncpd-04",
+		callsign: "NCPD-04 · 夜之城巡逻艇",
+		role: "沃森码头 ↔ 太平洲海岸线巡检",
+		color: "#60a5fa",
+		path: "M 755 245 C 715 415 715 620 750 820 C 835 835 890 770 860 660 C 795 520 795 360 755 245",
+		durationSec: 26,
+	},
+	{
+		id: "oa-77",
+		callsign: "OA-77 · 轨道航空接驳艇",
+		role: "莫罗岩太空港 ↔ 市中心停机坪",
+		color: "#38f2ff",
+		path: "M 410 412 L 620 462 L 882 524 L 620 462 Z",
+		durationSec: 18,
+	},
+];
+
+export const N54_TICKER_LINES: string[] = [
+	"【N54 快讯】海伍德「余烬」餐厅某位贵宾的茶已续杯 2077 次，目击者称一位雇佣兵仍在全城清支线",
+	"【沃森机房】旧港工业区 03 号节点风扇转速回归平稳，墙壁灯牌持续亮起 200 OK",
+	"【轨道航空】莫罗岩 3 号发射坞今日气象清朗，全息星轨测试窗口已开放点火",
+	"【德拉曼交通】21 号车组正在市中心环岛低速巡航，请过往浮空车保持安全高度",
+	"【市中心夜话】公寓底楼旧书铺今日营业至末班车进站，提供 68°C 琥珀手冲美式",
+	"【太平洲海岸】海风湿度 84%，全息广告矩阵偶发粉紫色霓虹水母漂浮现象",
+];
+
 export const NIGHT_CITY_DISTRICTS: NightCityDistrict[] = [
 	{
 		id: "watson",
@@ -77,11 +141,16 @@ export const NIGHT_CITY_DISTRICTS: NightCityDistrict[] = [
 		residentId: "deepseek",
 		lore: "北区工业码头的卷帘门半开着，霓虹雨顺着生锈的排风扇淌成小河。沿着键盘敲击声往里走，墙上的 200 OK 灯牌正亮着——DeepSeek 刚压完最后一帧布局抖动，正伸手接过那罐已经不冰的星空汽水。",
 		petPose: "debug",
-		petLine: "沃森区旧港机房！DeepSeek 就在卷帘门里修 Bug 呢，别打扰她喝汽水~",
-		links: [
-			{ label: "阅读《Astro 工程化笔记》", href: "/posts/astro-deploy-guide/", kind: "post" },
-			{ label: "阅读《12/11 多模型接力日记》", href: "/posts/update-diary-20261211-multi-ai/", kind: "post" },
-		],
+		petLine: "沃森区旧港机房！DeepSeek 就在卷帘门里修 Bug 呢，要不要帮她重启一下告警节点~",
+		sandbox: {
+			actionId: "watson-reboot",
+			buttonLabel: "听诊重启告警节点",
+			hint: "向沃森区地下机房发送液冷重置脉冲",
+			fxType: "pulse",
+			petPose: "debug",
+			petLine: "200 OK！机房风扇声顺滑多啦，DeepSeek 说汽水给你留了一罐~",
+		},
+		links: [],
 		isCoreDistrict: true,
 	},
 	{
@@ -98,11 +167,23 @@ export const NIGHT_CITY_DISTRICTS: NightCityDistrict[] = [
 		residentId: "claude",
 		lore: "巨构摩天楼的冷光落不到最底层的巷口。公司广场阴影下藏着一间只在末班车进站前亮灯的旧书铺——Claude 端着温热的手冲美式，在纸页与站点架构之间写下工整的手写借阅卡。",
 		petPose: "idle_tea",
-		petLine: "市中心高楼下面藏着 Claude 的旧书铺，记得帮我带杯热美式~",
-		links: [
-			{ label: "进入「关于本站 & 站长档案」", href: "/about/", kind: "page" },
-			{ label: "阅读《AFTER // NEON 启动日志》", href: "/posts/welcome-neon-pulse/", kind: "post" },
-		],
+		petLine: "市中心高楼下面藏着 Claude 的旧书铺，抽张她的手写借阅书签看看吧~",
+		sandbox: {
+			actionId: "claude-bookmark",
+			buttonLabel: "抽取手写借阅书签",
+			hint: "从 Claude 的旧书铺木盒里随机抽出一张深夜金句签",
+			fxType: "bookmark",
+			petPose: "idle_tea",
+			petLine: "这张书签写得真温柔，闻起来还有旧纸页和热美式的味道呢~",
+			quotes: [
+				"「所有闪烁的霓虹终会熄灭，唯有被认真记下的片刻仍在暗处发光。」—— 借阅编号 #041",
+				"「仿生人也许不会梦见电子羊，但深夜的文字总会梦见读懂它的人。」—— 借阅编号 #077",
+				"「在高速运转的巨构都市里，慢下来喝完一杯热咖啡本身就是一种反叛。」—— 借阅编号 #108",
+				"「代码是城市的骨架，而那些不经意的留白与微光，才是它的呼吸。」—— 借阅编号 #204",
+				"「如果今晚的雨太大，就先把伞留在门口，翻两页旧书再出发吧。」—— 借阅编号 #319",
+			],
+		},
+		links: [],
 		isCoreDistrict: true,
 	},
 	{
@@ -119,11 +200,16 @@ export const NIGHT_CITY_DISTRICTS: NightCityDistrict[] = [
 		residentId: "gemini",
 		lore: "威斯特布鲁克的霓虹映在雨夜玻璃窗上，顶层云端公寓里亮着一盏暖橘色台灯。Gemini 窝在人体工学椅里一边翻完《仿生人会梦见电子羊吗？》，一边顺手往博客右下角塞进了 37 个会眨眼的自己。",
 		petPose: "heart",
-		petLine: "哇！这就是我在威斯特布鲁克的云端小窝，台灯和鲷鱼烧都备好啦！",
-		links: [
-			{ label: "阅读《仿生人会梦见电子羊吗？读后感》", href: "/posts/do-androids-dream-review-neon/", kind: "post" },
-			{ label: "阅读《把吉米奈接进霓虹夜色里》", href: "/posts/gemini-pet-and-living-scenes/", kind: "post" },
-		],
+		petLine: "哇！这就是我在威斯特布鲁克的云端小窝，老板快给我投喂红豆鲷鱼烧！！",
+		sandbox: {
+			actionId: "gemini-taiyaki",
+			buttonLabel: "投喂热乎红豆鲷鱼烧",
+			hint: "用无人机往威斯特布鲁克顶层阳台空投一只红豆鲷鱼烧",
+			fxType: "taiyaki",
+			petPose: "idle_munch",
+			petLine: "啊呜——！热乎乎的红豆馅太好吃啦！老板最好了！！",
+		},
+		links: [],
 		isCoreDistrict: true,
 	},
 	{
@@ -140,11 +226,16 @@ export const NIGHT_CITY_DISTRICTS: NightCityDistrict[] = [
 		residentId: "gpt",
 		lore: "暴雨砸在海伍德高架桥的护栏上，一辆补过漆的老式轿车静静停在路边。银发龙角的 GPT 娘关掉导航凭记忆穿过夜雨，而在不远处的「余烬」餐厅里，华子小姐的第 N 杯茶又凉了。",
 		petPose: "cool",
-		petLine: "海伍德雨夜高架！GPT 的老车就停在这儿——对了，余烬里的华子先让她再等等！",
-		links: [
-			{ label: "阅读《雨夜街角的三件小事》", href: "/posts/midnight-discoveries/", kind: "post" },
-			{ label: "浏览「2077 · AI 娘电影剧照」", href: "/gallery/2077-ai-cinema/", kind: "gallery" },
-		],
+		petLine: "海伍德雨夜高架！GPT 的老车停在这儿——老板今天打算继续鸽华子吗？",
+		sandbox: {
+			actionId: "heywood-hanako",
+			buttonLabel: "再鸽华子 +1 小时",
+			hint: "推迟「夜曲 OP.55 N.1」会面，先去夜之城兜一圈风",
+			fxType: "hanako",
+			petPose: "pout",
+			petLine: "哈哈哈哈！华子小姐的第 N+1 杯茶又凉透了，反正支线还没清完呢~",
+		},
+		links: [],
 		isCoreDistrict: true,
 	},
 	{
@@ -158,13 +249,18 @@ export const NIGHT_CITY_DISTRICTS: NightCityDistrict[] = [
 		polygon: "982,605 1168,588 1245,695 1195,882 995,882 952,758",
 		pin: { x: 1085, y: 748 },
 		cover: "/assets/images/cyberpunk/cover-2077-dawn-relay.webp",
-		lore: "工业烟囱与跨江斜拉桥构成了圣多明戈独有的粗粝浪漫。四人小队把古铜色六轮车停在桥面正中拍下合照——也是夜之城向外发送午夜电波与收集访客讯号的中继站。",
+		lore: "工业烟囱与跨江斜拉桥构成了圣多明戈独有的粗粝浪漫。四人小队把古铜色六轮车停在桥面正中拍下合照——每当暮色降临，整座跨海大桥的琥珀灯带会依次点亮整片科罗纳多湾。",
 		petPose: "cheer",
-		petLine: "圣多明戈跨江大桥！我们四个在这里拍的合照超帅对不对老板！",
-		links: [
-			{ label: "前往「午夜电波留言板」", href: "/guestbook/", kind: "page" },
-			{ label: "浏览「夜之城实景漫游相册」", href: "/gallery/night-city-2077/", kind: "gallery" },
-		],
+		petLine: "圣多明戈跨江大桥！点一下试试把整座大桥的灯带全亮起来！",
+		sandbox: {
+			actionId: "santo-bridge",
+			buttonLabel: "点亮跨江大桥灯带",
+			hint: "向圣多明戈工业电网与斜拉桥发送霓虹共振脉冲",
+			fxType: "bridge",
+			petPose: "cheer",
+			petLine: "哇——整排跨江大桥的琥珀灯带全亮起来了，超有夜之城大片味！！",
+		},
+		links: [],
 		isCoreDistrict: true,
 	},
 	{
@@ -174,37 +270,47 @@ export const NIGHT_CITY_DISTRICTS: NightCityDistrict[] = [
 		subDistricts: "海景区 · 西风庄园 · 霓虹雨巷",
 		category: "post",
 		color: "#ff6685",
-		statusText: "● ARCHIVE · 56 张光影影像已归档",
+		statusText: "● HOLOGRAM · 海风全息矩阵待命",
 		polygon: "740,758 952,758 975,888 682,892 708,805",
 		pin: { x: 842, y: 822 },
 		cover: "/assets/images/cyberpunk/cover-2077-rain-jellyfish.webp",
-		lore: "废弃游乐场与全息广告牌在潮湿海风里闪着粉紫色的电弧。这里是 AFTER // NEON 最大的光影储藏库，收藏着 2077 剧场版剧照、实机摄影、AI 娘图鉴与吉米奈高清贴纸。",
+		lore: "废弃游乐场与巨幅全息投影在潮湿海风里闪着粉紫色的电弧。只要接通海景区残存的投影阵列，发光的全息霓虹水母就会顺着夜风缓缓飘上海岸线夜空。",
 		petPose: "idea",
-		petLine: "太平洲海风好大！不过这里藏着全站最好看的光影相册和霓虹雨滴源码哦~",
-		links: [
-			{ label: "打开「光影相册馆」", href: "/gallery/", kind: "gallery" },
-			{ label: "阅读《Canvas 2D 赛博霓虹雨滴》", href: "/posts/neon-rain-canvas/", kind: "post" },
-		],
+		petLine: "太平洲海风好大！快试试启动海滩边的全息水母投影阵列~",
+		sandbox: {
+			actionId: "pacifica-jellyfish",
+			buttonLabel: "释放全息霓虹水母",
+			hint: "在太平洲海岸上空投射发光全息水母群",
+			fxType: "jellyfish",
+			petPose: "aurora",
+			petLine: "好美呀！！粉紫色的全息水母顺着太平洲海风飘起来啦！",
+		},
+		links: [],
 		isCoreDistrict: true,
 	},
 	{
 		id: "morro-rock",
 		name: "莫罗岩发射场",
 		enName: "MORRO ROCK",
-		subDistricts: "轨道航空太空港 · 深空信号塔",
+		subDistricts: "轨道航空太空港 · 深空发射坞",
 		category: "interactive",
 		color: "#38f2ff",
-		statusText: "● LAUNCH READY · 星轨沙盒待命",
+		statusText: "● LAUNCH READY · 轨道发射台待命",
 		polygon: "342,360 682,360 682,515 562,625 342,625 342,455",
 		pin: { x: 525, y: 445 },
 		cover: "/assets/images/cyberpunk/cover-2077-aether-stars.webp",
-		lore: "伸入科罗纳多湾深处的三叉轨道发射台，是离星空和月球最近的坐标。站上栈桥指尖轻拨，就能启动 WebGL2 黑洞引力透镜与万级星尘，在浏览器里实时弹奏一场宇宙交响。",
+		lore: "伸入科罗纳多湾深处的三叉轨道发射台，是整座夜之城离星空和月球最近的坐标。当倒计时归零，三座三角发射坞会同时喷涌出刺破雨云的电光青推进光柱。",
 		petPose: "astronaut",
-		petLine: "莫罗岩轨道发射场！去星轨沙盒抛几颗脉冲星给夜之城听吧，咻咻咻——！",
-		links: [
-			{ label: "启动「AETHER · 星轨织梦沙盒」", href: "/aether/", kind: "page" },
-			{ label: "阅读《我在小站里塞进了一座可弹奏的宇宙》", href: "/posts/aether-cosmic-sandbox/", kind: "post" },
-		],
+		petLine: "莫罗岩轨道发射场！快按点火按钮，我们一起看火箭冲出雨云去月球！！",
+		sandbox: {
+			actionId: "morro-launch",
+			buttonLabel: "点燃轨道发射光柱",
+			hint: "在莫罗岩三叉发射坞启动轨道升空推进特效",
+			fxType: "launch",
+			petPose: "astronaut",
+			petLine: "3、2、1——点火升空！！咻咻咻——祝这班飞船一路飞向月球！！",
+		},
+		links: [],
 		isCoreDistrict: true,
 	},
 	{
@@ -214,16 +320,28 @@ export const NIGHT_CITY_DISTRICTS: NightCityDistrict[] = [
 		subDistricts: "城外荒漠 · 匿名加密信号塔",
 		category: "secret",
 		color: "#ff9e5e",
-		statusText: "● ENCRYPTED · 发现隐藏短波",
+		statusText: "● ENCRYPTED · 捕捉到城外短波",
 		polygon: "1275,515 1545,515 1560,775 1280,775",
 		pin: { x: 1418, y: 632 },
 		cover: "/assets/images/cyberpunk/cover-2077-rain-car.webp",
-		lore: "越过收费站与风力发电阵，夜之城的霓虹光污染终于退成地平线上的一道紫边。这座荒漠中继塔每秒都在向星空循环广播一句话：「在霓虹之后，别忘了抬头看真实的微光。」",
+		lore: "越过收费站与风力发电阵，夜之城的霓虹光污染终于退成地平线上的一道紫边。这座孤独的荒漠中继塔昼夜不停地截获着来自星野之外的匿名加密短波。",
 		petPose: "aurora",
-		petLine: "哇——老板连城外恶土的隐藏信号塔都扫到了！给老板比个双子星大赞！",
-		links: [
-			{ label: "前往全站时间轴归档", href: "/archive/", kind: "page" },
-		],
+		petLine: "哇——老板扫到城外恶土的秘密信号塔了！解码听听看里面藏着什么讯息~",
+		sandbox: {
+			actionId: "badlands-radio",
+			buttonLabel: "解码荒漠加密短波",
+			hint: "调谐恶土荒漠中继塔的未知频率",
+			fxType: "radio",
+			petPose: "aurora",
+			petLine: "滋滋——解码成功！来自夜之城边界之外的神秘电波收到啦！",
+			quotes: [
+				"[FREQ 107.7 MHz] 「在霓虹之后，别忘了抬头看真实的星光。」",
+				"[FREQ 207.7 MHz] 「流浪者车队已穿过 9 号公路，今晚的篝火留着你的位置。」",
+				"[FREQ 03.14 MHz] 「莫罗岩发射场的轨迹在荒漠夜空里画了一道很亮的弧线。」",
+				"[FREQ 00.42 MHz] 「致此时仍在夜之城漫游的你：今晚风很大，但信号满格。」",
+			],
+		},
+		links: [],
 		isCoreDistrict: false,
 	},
 ];

@@ -51,7 +51,7 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 		playlist: [
 			{
 				name: "I Really Want to Stay at Your House",
-				artist: "Rosa Walton & Hallie Coggins",
+				artist: "Samuel Kim / Lorien",
 				url: "/assets/music/i-really-want-to-stay-at-your-house.mp3",
 				cover: "/assets/images/cyberpunk/cover-2077-rain-car.webp",
 				lrc: "/assets/music/lrc/i-really-want-to-stay-at-your-house.lrc",
@@ -62,6 +62,13 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 				url: "/assets/music/delicate-weapon.mp3",
 				cover: "/assets/images/cyberpunk/cover-2077-rain-jellyfish.webp",
 				lrc: "/assets/music/lrc/delicate-weapon.lrc",
+			},
+			{
+				name: "Antagonistic (纯音乐)",
+				artist: "Chris Cardena / Pacific Dreams",
+				url: "/assets/music/antagonistic.mp3",
+				cover: "/assets/images/cyberpunk/cover-2077-gpt-rain-city.webp",
+				lrc: "/assets/music/lrc/antagonistic.lrc",
 			},
 		],
 	},

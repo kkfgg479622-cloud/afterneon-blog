@@ -3,8 +3,10 @@ import { Icon } from "astro-icon/components";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import {
 	AI_BADGE_MEMBERS,
+	N54_TICKER_LINES,
 	NIGHT_CITY_DISTRICTS,
 	NIGHT_CITY_MAP_IMAGE,
+	NIGHT_CITY_VEHICLES,
 } from "@/data/nightCityData";
 
 const title = "夜之城 · NIGHT CITY";
@@ -115,7 +117,34 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 									<polygon class="nc-district-grid" points={d.polygon} fill="url(#nc-scan-grid)" />
 								</g>
 							))}
+
+							<!-- MODULE A: Live Patrolling Night City AVs & Delamain Cabs -->
+							<g class="nc-traffic-layer" aria-label="夜之城实时浮空车巡航">
+								{NIGHT_CITY_VEHICLES.map((v) => (
+									<g
+										class="nc-vehicle"
+										data-callsign={v.callsign}
+										data-role={v.role}
+										style={`--vc: ${v.color};`}
+									>
+										<path class="nc-vehicle-route" d={v.path} fill="none" />
+										<g class="nc-vehicle-craft">
+											<circle class="nc-vehicle-halo" r="14" />
+											<circle class="nc-vehicle-core" r="4.5" />
+											<animateMotion
+												dur={`${v.durationSec}s`}
+												repeatCount="indefinite"
+												rotate="auto"
+												path={v.path}
+											/>
+										</g>
+									</g>
+								))}
+							</g>
 						</svg>
+
+						<!-- MODULE C: On-Map Interactive Visual FX Layer -->
+						<div id="nc-fx-layer" class="nc-fx-layer" aria-hidden="true"></div>
 
 						<!-- Interactive Map Pins (counter-scaled on zoom so pins stay crisp!) -->
 						<div class="nc-pins-layer">
@@ -189,9 +218,12 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 					<span class="nc-quest-title">夜曲 OP.55 N.1</span>
 					<span class="nc-quest-sub">
 						<span class="nc-quest-bang">!</span>
-						<span>在余烬与华子见面（已等待 ∞）</span>
+						<span id="nc-hanako-counter-text">在余烬与华子见面（已等待 2077 小时）</span>
 					</span>
 				</button>
+
+				<!-- Live Vehicle Telemetry Pill -->
+				<div id="nc-vehicle-hud" class="nc-vehicle-hud" aria-live="polite"></div>
 
 				<!-- Bottom-Left Exploration Progress HUD -->
 				<div class="nc-progress-hud" aria-live="polite">
@@ -222,11 +254,27 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 						<h2 id="nc-intel-name" class="nc-intel-name"></h2>
 						<div id="nc-intel-sub" class="nc-intel-sub"></div>
 						<p id="nc-intel-lore" class="nc-intel-lore"></p>
+						<div id="nc-intel-sandbox" class="nc-intel-sandbox"></div>
 						<div id="nc-intel-resident-wrap" class="nc-intel-resident-wrap"></div>
-						<div id="nc-intel-links" class="nc-intel-links"></div>
 					</div>
 				</aside>
 			</div>
+
+			<!-- MODULE A: N54 Live Night City Ticker -->
+			<div id="nc-ticker-bar" class="nc-ticker-bar">
+				<span class="nc-ticker-badge">N54 LIVE</span>
+				<div class="nc-ticker-track">
+					<div class="nc-ticker-inner">
+						{N54_TICKER_LINES.concat(N54_TICKER_LINES).map((line) => (
+							<span class="nc-ticker-item">{line}</span>
+						))}
+					</div>
+				</div>
+				<button type="button" id="nc-ticker-toggle" class="nc-ticker-toggle" title="暂停/恢复滚动">
+					暂停
+				</button>
+			</div>
+
 			<p class="nc-fan-credit">
 				非商业个人创意展示 · 地图底图取自个人《赛博朋克 2077》实机截图并去除 UI 净化，Cyberpunk 2077 © CD PROJEKT RED。
 			</p>
@@ -576,7 +624,7 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 				const subEl = document.getElementById("nc-intel-sub");
 				const loreEl = document.getElementById("nc-intel-lore");
 				const resWrap = document.getElementById("nc-intel-resident-wrap");
-				const linksWrap = document.getElementById("nc-intel-links");
+				const sandboxWrap = document.getElementById("nc-intel-sandbox");
 
 				if (coverEl) {
 					coverEl.src = d.cover;
@@ -593,6 +641,38 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 				if (nameEl) nameEl.textContent = d.name;
 				if (subEl) subEl.textContent = d.subDistricts;
 				if (loreEl) loreEl.textContent = d.lore;
+
+				// Render Module C: In-Place District Interactive Sandbox Toy
+				if (sandboxWrap && d.sandbox) {
+					sandboxWrap.innerHTML = "";
+					const box = document.createElement("div");
+					box.className = "nc-sandbox-console";
+					box.style.setProperty("--dc", d.color);
+
+					const btn = document.createElement("button");
+					btn.type = "button";
+					btn.className = "nc-sandbox-btn";
+					btn.textContent = `✦ ${d.sandbox.buttonLabel}`;
+
+					const hint = document.createElement("div");
+					hint.className = "nc-sandbox-hint";
+					hint.textContent = d.sandbox.hint;
+
+					const out = document.createElement("div");
+					out.className = "nc-sandbox-output";
+					out.textContent = getSandboxStatusLine(d);
+
+					btn.addEventListener("click", () => {
+						const resultMsg = triggerDistrictSandbox(d);
+						out.textContent = resultMsg;
+						out.classList.add("is-lit");
+					});
+
+					box.appendChild(btn);
+					box.appendChild(hint);
+					box.appendChild(out);
+					sandboxWrap.appendChild(box);
+				}
 
 				if (resWrap) {
 					resWrap.innerHTML = "";
@@ -615,17 +695,6 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 						});
 						resWrap.appendChild(btn);
 					}
-				}
-
-				if (linksWrap) {
-					linksWrap.innerHTML = "";
-					(d.links || []).forEach((lk) => {
-						const a = document.createElement("a");
-						a.href = lk.href;
-						a.className = "nc-intel-link";
-						a.textContent = lk.label + " ↗";
-						linksWrap.appendChild(a);
-					});
 				}
 
 				if (drawer) {
@@ -765,11 +834,177 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 				});
 			});
 
+			// =================================================================
+			// MODULE A & C: LIVE TRAFFIC TOOLTIPS, TICKER & SANDBOX FX ENGINE
+			// =================================================================
+			const fxLayer = document.getElementById("nc-fx-layer");
+			const vehicleHud = document.getElementById("nc-vehicle-hud");
+			const hanakoTextEl = document.getElementById("nc-hanako-counter-text");
+
+			const sandboxKey = "afterneon_nc_sandbox_v1";
+			let sbState = { watsonFixes: 0, taiyaki: 0, hanakoHours: 2077, launches: 0, bridgeLit: 0, jellyfish: 0, quoteIdx: 0, radioIdx: 0 };
+			try {
+				const parsed = JSON.parse(sessionStorage.getItem(sandboxKey) || "{}");
+				if (parsed && typeof parsed === "object") sbState = Object.assign(sbState, parsed);
+			} catch (_) {}
+
+			function saveSbState() {
+				try {
+					sessionStorage.setItem(sandboxKey, JSON.stringify(sbState));
+				} catch (_) {}
+			}
+
+			function syncHanakoTracker() {
+				if (hanakoTextEl) {
+					hanakoTextEl.textContent = `在余烬与华子见面（已等待 ${sbState.hanakoHours} 小时）`;
+				}
+			}
+			syncHanakoTracker();
+
+			function spawnMapFx(d, fxType) {
+				if (!fxLayer || !d) return;
+				const leftPct = `${(d.pin.x / 1600) * 100}%`;
+				const topPct = `${(d.pin.y / 900) * 100}%`;
+
+				const ring = document.createElement("div");
+				ring.className = `nc-fx-ring nc-fx-ring--${fxType}`;
+				ring.style.left = leftPct;
+				ring.style.top = topPct;
+				ring.style.setProperty("--dc", d.color);
+				fxLayer.appendChild(ring);
+				window.setTimeout(() => ring.remove(), 1400);
+
+				if (fxType === "taiyaki") {
+					for (let i = 0; i < 3; i++) {
+						const tag = document.createElement("div");
+						tag.className = "nc-fx-float";
+						tag.style.left = `${(d.pin.x / 1600) * 100 + (i - 1) * 2.5}%`;
+						tag.style.top = topPct;
+						tag.style.animationDelay = `${i * 120}ms`;
+						tag.textContent = i === 1 ? "✦ +1 红豆鲷鱼烧" : "★";
+						fxLayer.appendChild(tag);
+						window.setTimeout(() => tag.remove(), 1700);
+					}
+				} else if (fxType === "launch") {
+					const beam = document.createElement("div");
+					beam.className = "nc-fx-beam";
+					beam.style.left = leftPct;
+					beam.style.top = topPct;
+					fxLayer.appendChild(beam);
+					window.setTimeout(() => beam.remove(), 2200);
+				} else if (fxType === "jellyfish") {
+					for (let i = 0; i < 5; i++) {
+						const jelly = document.createElement("div");
+						jelly.className = "nc-fx-jelly";
+						jelly.style.left = `${(d.pin.x / 1600) * 100 + (i - 2) * 3.4}%`;
+						jelly.style.top = `${(d.pin.y / 900) * 100 + (i % 2) * 2}%`;
+						jelly.style.animationDelay = `${i * 160}ms`;
+						fxLayer.appendChild(jelly);
+						window.setTimeout(() => jelly.remove(), 2800);
+					}
+				}
+			}
+
+			function getSandboxStatusLine(d) {
+				const t = d.sandbox?.fxType;
+				if (t === "pulse") return `● 节点状态：${sbState.watsonFixes > 0 ? `200 OK（本次已巡检重启 ${sbState.watsonFixes} 次）` : "待巡检 · 风扇微响"}`;
+				if (t === "taiyaki") return `● 云端投喂记录：已空投 ${sbState.taiyaki} 只热乎红豆鲷鱼烧`;
+				if (t === "hanako") return `● 余烬实时计时：华子已等待 ${sbState.hanakoHours} 小时`;
+				if (t === "launch") return `● 轨道发射台：已执行 ${sbState.launches} 次升空点火`;
+				if (t === "bridge") return `● 跨江大桥电网：已共振点亮 ${sbState.bridgeLit} 次`;
+				if (t === "jellyfish") return `● 全息投影阵列：已释放 ${sbState.jellyfish} 批霓虹水母`;
+				if (t === "bookmark") return "● 点击上方按钮，从旧书铺木盒抽取一张深夜书签";
+				if (t === "radio") return "● 点击上方按钮，调谐城外荒漠匿名短波";
+				return "";
+			}
+
+			function triggerDistrictSandbox(d) {
+				const sb = d.sandbox;
+				if (!sb) return "";
+				spawnMapFx(d, sb.fxType);
+				nudgePet(sb.petPose, sb.petLine);
+
+				if (sb.fxType === "pulse") {
+					sbState.watsonFixes += 1;
+					saveSbState();
+					showToast(`● 沃森机房重启成功 · 200 OK（第 ${sbState.watsonFixes} 次）`);
+					return `● 200 OK · 液冷转速平稳（累计修复 ${sbState.watsonFixes} 次）`;
+				}
+				if (sb.fxType === "taiyaki") {
+					sbState.taiyaki += 1;
+					saveSbState();
+					showToast(`✦ 无人机已向云端公寓投喂第 ${sbState.taiyaki} 只红豆鲷鱼烧！`);
+					return `● Gemini 吃得好开心！累计投喂 ${sbState.taiyaki} 只红豆鲷鱼烧`;
+				}
+				if (sb.fxType === "hanako") {
+					sbState.hanakoHours += 1;
+					saveSbState();
+					syncHanakoTracker();
+					showToast(`夜曲 OP.55 N.1 · 华子等待时长已更新为 ${sbState.hanakoHours} 小时！`);
+					return `● 余烬实况：华子已经等你 ${sbState.hanakoHours} 小时了（支线要紧！）`;
+				}
+				if (sb.fxType === "launch") {
+					sbState.launches += 1;
+					saveSbState();
+					showToast(`★ 莫罗岩 3 号发射坞点火成功！轨道飞船已冲出云层（第 ${sbState.launches} 次）`);
+					return `● 升空轨道稳定 · 已完成 ${sbState.launches} 次轨道点火`;
+				}
+				if (sb.fxType === "bridge") {
+					sbState.bridgeLit += 1;
+					saveSbState();
+					showToast("✦ 圣多明戈跨江大桥琥珀灯带全线共振点亮！");
+					return `● 跨海斜拉桥灯带全亮（累计点亮 ${sbState.bridgeLit} 次）`;
+				}
+				if (sb.fxType === "jellyfish") {
+					sbState.jellyfish += 1;
+					saveSbState();
+					showToast("✦ 太平洲海风全息投影已释放粉紫霓虹水母群！");
+					return `● 海岸线上空正飘浮全息霓虹水母（第 ${sbState.jellyfish} 批）`;
+				}
+				if (sb.fxType === "bookmark" && sb.quotes && sb.quotes.length) {
+					const q = sb.quotes[sbState.quoteIdx % sb.quotes.length];
+					sbState.quoteIdx += 1;
+					saveSbState();
+					showToast("✦ 已从 Claude 旧书铺抽出一张手写书签");
+					return q;
+				}
+				if (sb.fxType === "radio" && sb.quotes && sb.quotes.length) {
+					const q = sb.quotes[sbState.radioIdx % sb.quotes.length];
+					sbState.radioIdx += 1;
+					saveSbState();
+					showToast("✦ 荒漠中继塔短波解码成功！");
+					return q;
+				}
+				return "";
+			}
+
+			// Vehicle hover telemetry
+			root.querySelectorAll(".nc-vehicle").forEach((vg) => {
+				vg.addEventListener("mouseenter", () => {
+					if (!vehicleHud) return;
+					const cs = vg.getAttribute("data-callsign") || "";
+					const role = vg.getAttribute("data-role") || "";
+					vehicleHud.innerHTML = `<strong>${cs}</strong><span>${role}</span>`;
+					vehicleHud.classList.add("is-visible");
+				});
+				vg.addEventListener("mouseleave", () => {
+					vehicleHud?.classList.remove("is-visible");
+				});
+			});
+
+			// N54 Ticker pause/resume
+			const tickerBar = document.getElementById("nc-ticker-bar");
+			const tickerToggle = document.getElementById("nc-ticker-toggle");
+			tickerToggle?.addEventListener("click", () => {
+				const paused = tickerBar?.classList.toggle("is-paused");
+				tickerToggle.textContent = paused ? "继续" : "暂停";
+			});
+
 			// Hanako at Embers Easter Egg
 			document.getElementById("nc-hanako-quest")?.addEventListener("click", () => {
 				openDistrict("heywood", true);
-				showToast("夜曲 OP.55 N.1 · 余烬里的华子又等了一杯茶——先清完夜之城支线再说！");
-				nudgePet("pout", "老板先别急着去余烬见华子嘛！支线和工牌室还没逛完呢~");
+				const hw = districtMap.get("heywood");
+				if (hw) triggerDistrictSandbox(hw);
 			});
 
 			// =================================================================
@@ -1514,11 +1749,256 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 	}
 
 	.nc-fan-credit {
-		margin: 0.55rem 0 0;
+		margin: 0.5rem 0 0;
 		font-size: 0.72rem;
 		color: rgba(154, 178, 204, 0.72);
 		text-align: right;
 		letter-spacing: 0.02em;
+	}
+
+	/* MODULE A: Living Night City Vehicles & N54 Ticker */
+	.nc-vehicle {
+		cursor: pointer;
+	}
+
+	.nc-vehicle-route {
+		stroke: color-mix(in srgb, var(--vc, #38f2ff) 24%, transparent);
+		stroke-width: 1.4;
+		stroke-dasharray: 4 7;
+		pointer-events: none;
+	}
+
+	.nc-vehicle:hover .nc-vehicle-route {
+		stroke: color-mix(in srgb, var(--vc, #38f2ff) 65%, transparent);
+	}
+
+	.nc-vehicle-halo {
+		fill: color-mix(in srgb, var(--vc, #38f2ff) 24%, transparent);
+		animation: nc-av-pulse 1.8s ease-in-out infinite;
+	}
+
+	.nc-vehicle-core {
+		fill: var(--vc, #38f2ff);
+		stroke: #ffffff;
+		stroke-width: 1.2;
+		filter: drop-shadow(0 0 6px var(--vc, #38f2ff));
+	}
+
+	@keyframes nc-av-pulse {
+		0%, 100% { opacity: 0.35; }
+		50% { opacity: 0.85; }
+	}
+
+	.nc-vehicle-hud {
+		position: absolute;
+		top: 0.85rem;
+		left: 50%;
+		transform: translate(-50%, -8px);
+		opacity: 0;
+		pointer-events: none;
+		z-index: 6;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.4rem 0.85rem;
+		border-radius: 999px;
+		background: rgba(6, 14, 26, 0.92);
+		border: 1px solid rgba(56, 242, 255, 0.45);
+		backdrop-filter: blur(8px);
+		font-size: 0.74rem;
+		color: #d6f4ff;
+		transition: all 0.2s ease;
+	}
+
+	.nc-vehicle-hud.is-visible {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+
+	.nc-vehicle-hud strong {
+		color: #38f2ff;
+		font-family: ui-monospace, Consolas, monospace;
+	}
+
+	.nc-ticker-bar {
+		margin-top: 0.65rem;
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		padding: 0.38rem 0.65rem;
+		border-radius: 0.55rem;
+		background: rgba(8, 16, 30, 0.92);
+		border: 1px solid rgba(112, 245, 224, 0.24);
+		overflow: hidden;
+	}
+
+	.nc-ticker-badge {
+		padding: 0.14rem 0.48rem;
+		border-radius: 0.3rem;
+		background: #ff4766;
+		color: #ffffff;
+		font-family: ui-monospace, Consolas, monospace;
+		font-size: 0.68rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		flex-shrink: 0;
+	}
+
+	.nc-ticker-track {
+		flex: 1;
+		overflow: hidden;
+		mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
+	}
+
+	.nc-ticker-inner {
+		display: inline-flex;
+		gap: 3rem;
+		white-space: nowrap;
+		font-size: 0.76rem;
+		color: #cde2f5;
+		animation: nc-ticker-scroll 46s linear infinite;
+	}
+
+	.nc-ticker-bar.is-paused .nc-ticker-inner {
+		animation-play-state: paused;
+	}
+
+	@keyframes nc-ticker-scroll {
+		0% { transform: translateX(0); }
+		100% { transform: translateX(-50%); }
+	}
+
+	.nc-ticker-toggle {
+		padding: 0.16rem 0.5rem;
+		border-radius: 0.35rem;
+		border: 1px solid rgba(112, 245, 224, 0.28);
+		background: rgba(112, 245, 224, 0.08);
+		color: #8df6e6;
+		font-size: 0.7rem;
+		cursor: pointer;
+		flex-shrink: 0;
+	}
+
+	/* MODULE C: Interactive District Console & On-Map FX */
+	.nc-sandbox-console {
+		margin-bottom: 0.85rem;
+		padding: 0.75rem;
+		border-radius: 0.68rem;
+		background: color-mix(in srgb, var(--dc, #70f5e0) 9%, rgba(8, 16, 30, 0.92));
+		border: 1px solid color-mix(in srgb, var(--dc, #70f5e0) 42%, transparent);
+	}
+
+	.nc-sandbox-btn {
+		width: 100%;
+		padding: 0.58rem 0.85rem;
+		border-radius: 0.5rem;
+		border: 1px solid var(--dc, #70f5e0);
+		background: color-mix(in srgb, var(--dc, #70f5e0) 20%, rgba(7, 16, 28, 0.9));
+		color: #ffffff;
+		font-size: 0.82rem;
+		font-weight: 700;
+		cursor: pointer;
+		transition: all 0.18s ease;
+	}
+
+	.nc-sandbox-btn:hover {
+		background: var(--dc, #70f5e0);
+		color: #05101b;
+		box-shadow: 0 0 18px color-mix(in srgb, var(--dc, #70f5e0) 48%, transparent);
+	}
+
+	.nc-sandbox-hint {
+		margin-top: 0.42rem;
+		font-size: 0.7rem;
+		color: #93abc5;
+	}
+
+	.nc-sandbox-output {
+		margin-top: 0.5rem;
+		padding: 0.48rem 0.6rem;
+		border-radius: 0.45rem;
+		background: rgba(4, 10, 20, 0.8);
+		border-left: 2.5px solid var(--dc, #70f5e0);
+		font-size: 0.76rem;
+		line-height: 1.55;
+		color: #d6e9fb;
+	}
+
+	.nc-fx-layer {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		overflow: hidden;
+		z-index: 4;
+	}
+
+	.nc-fx-ring {
+		position: absolute;
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		border: 2.5px solid var(--dc, #70f5e0);
+		box-shadow: 0 0 18px var(--dc, #70f5e0);
+		transform: translate(-50%, -50%) scale(0.4);
+		animation: nc-ring-expand 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+	}
+
+	@keyframes nc-ring-expand {
+		0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+		100% { opacity: 0; transform: translate(-50%, -50%) scale(7.5); }
+	}
+
+	.nc-fx-float {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		padding: 0.2rem 0.55rem;
+		border-radius: 999px;
+		background: rgba(255, 94, 196, 0.9);
+		color: #ffffff;
+		font-size: 0.74rem;
+		font-weight: 800;
+		white-space: nowrap;
+		box-shadow: 0 0 16px rgba(255, 94, 196, 0.7);
+		animation: nc-float-up 1.6s ease-out forwards;
+	}
+
+	@keyframes nc-float-up {
+		0% { opacity: 0; transform: translate(-50%, 0) scale(0.75); }
+		20% { opacity: 1; }
+		100% { opacity: 0; transform: translate(-50%, -72px) scale(1.06); }
+	}
+
+	.nc-fx-beam {
+		position: absolute;
+		width: 14px;
+		height: 240px;
+		transform: translate(-50%, -100%);
+		background: linear-gradient(180deg, transparent, rgba(56, 242, 255, 0.95), #ffffff);
+		box-shadow: 0 0 28px #38f2ff;
+		border-radius: 999px;
+		animation: nc-beam-rise 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+	}
+
+	@keyframes nc-beam-rise {
+		0% { opacity: 0; height: 24px; }
+		25% { opacity: 1; height: 260px; }
+		100% { opacity: 0; transform: translate(-50%, -195%) scaleX(0.35); }
+	}
+
+	.nc-fx-jelly {
+		position: absolute;
+		width: 18px;
+		height: 22px;
+		border-radius: 50% 50% 35% 35%;
+		background: radial-gradient(circle at 50% 35%, #ff9ce6, #38f2ff);
+		box-shadow: 0 0 16px #ff5ec4;
+		animation: nc-jelly-drift 2.7s ease-out forwards;
+	}
+
+	@keyframes nc-jelly-drift {
+		0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
+		20% { opacity: 0.95; }
+		100% { opacity: 0; transform: translate(-50%, -115px) scale(1.15); }
 	}
 
 	.nc-zoom-btn {
