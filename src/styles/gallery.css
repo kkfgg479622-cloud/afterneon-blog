@@ -1,0 +1,53 @@
+/* Gallery masonry responsive layout */
+@media (min-width: 640px) {
+	.gallery-masonry {
+		column-width: var(--col-width, 240px) !important;
+		column-count: auto !important;
+	}
+}
+
+/* ---------- 相册网格：自适应列宽（最小 260px） ---------- */
+/*
+ * 原来的 lg:grid-cols-3 在 1024px+ 硬性铺三列，
+ * 而内容列在 1280px 视口下只有约 500px 宽，
+ * 单张卡片被压到 150px 左右，导致标题裁切、角标与文字重叠。
+ * 改用 auto-fill + minmax，列数随可用宽度自然增减。
+ */
+.gallery-grid {
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+}
+
+/* ---------- 相册页：宽屏布局 ---------- */
+/*
+ * 相册页是非文章页，右侧栏（统计/日历）对浏览相册没有帮助，
+ * 但主网格仍为它预留 17.5rem，把内容挤到约 480px，
+ * 再被原来的 lg:grid-cols-3 切成 3 列，单卡只剩 150px 左右。
+ * 这里只在相册页、1280px 以上：取消第三列 + 隐藏右侧栏，
+ * 让内容列拿到全部剩余宽度（约 950px），卡片得以铺到 260px 以上。
+ */
+@media (min-width: 1280px) {
+	body:has(.gallery-page) #main-grid {
+		grid-template-columns: 17.5rem minmax(0, 1fr) !important;
+	}
+
+	body:has(.gallery-page) #right-sidebar {
+		display: none !important;
+	}
+
+	/*
+	 * 宽屏后正文一直铺到窗口右边，会撞上右下角的桌宠与悬浮按钮。
+	 * 这里给内容列留一条右侧安全带，并让桌宠在相册页缩小一档且保持在悬浮按钮左侧，
+	 * 保证卡片、桌宠与悬浮按钮三者互不重叠。
+	 */
+	body:has(.gallery-page) #content-wrapper {
+		padding-right: 12.5rem;
+	}
+
+	body:has(.gallery-page) .gp-pet {
+		--gp-size: 128px;
+		right: 72px;
+		bottom: 14px;
+	}
+}

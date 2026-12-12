@@ -1,0 +1,129 @@
+---
+import WidgetLayout from "@/components/common/WidgetLayout.astro";
+import type { WidgetComponentConfig } from "@/types/config";
+
+interface Props {
+	class?: string;
+	style?: string;
+	widgetConfig?: WidgetComponentConfig;
+}
+
+const { class: className, style } = Astro.props;
+---
+
+<WidgetLayout
+	id="quote-of-the-day"
+	name="今日一言"
+	class={className}
+	style={style}
+>
+	<daily-quote>
+		<blockquote>
+			<span class="quote-mark" aria-hidden="true">“</span>
+			<span class="quote-text">所有那些瞬间都将消逝在时间里，就像雨中的泪水。</span>
+			<span class="quote-mark" aria-hidden="true">”</span>
+		</blockquote>
+		<cite class="quote-author">—— 《银翼杀手》</cite>
+	</daily-quote>
+</WidgetLayout>
+
+<style>
+	daily-quote {
+		display: block;
+		padding: 0.2rem 0.25rem 0.1rem;
+	}
+
+	blockquote {
+		margin: 0;
+		color: var(--content-regular);
+		font-size: 0.9rem;
+		font-style: italic;
+		line-height: 1.75;
+		transition: color 180ms ease;
+	}
+
+	daily-quote:hover blockquote {
+		color: var(--primary);
+	}
+
+	.quote-mark {
+		margin: 0 0.12rem;
+		color: var(--primary);
+		font-family: Georgia, "Times New Roman", serif;
+		font-size: 1.45rem;
+		font-style: normal;
+		line-height: 0;
+		opacity: 0.55;
+		vertical-align: -0.12em;
+	}
+
+	.quote-author {
+		display: block;
+		margin-top: 0.55rem;
+		color: var(--content-meta);
+		font-size: 0.75rem;
+		font-style: normal;
+		text-align: right;
+	}
+</style>
+
+<script>
+	const quotes = [
+		["所有那些瞬间都将消逝在时间里，就像雨中的泪水。", "《银翼杀手》"],
+		["港湾上空的天色，像一台调谐在死频道上的电视机。", "《神经漫游者》"],
+		["网络无限宽广，而灵魂总能找到共振的频率。", "《攻壳机动队》"],
+		["高科技的极点，是把孤独也染成霓虹的颜色。", "赛博日志 // 2077"],
+		["在由 0 和 1 构筑的雨夜里，每一行代码都是灯火。", "CyberRunner"],
+		["未来早已降临，只是分布得尚不均匀。", "威廉·吉布森"],
+		["真正的自由，是在算法洪流中依然保有自己的坐标。", "《黑客帝国》"],
+		["霓虹会熄灭，但记录下来的思想会永远在线。", "AFTER // NEON"],
+	] as const;
+
+	class DailyQuote extends HTMLElement {
+		private midnightTimer?: number;
+
+		connectedCallback() {
+			this.showTodayQuote();
+			this.scheduleMidnightRefresh();
+		}
+
+		disconnectedCallback() {
+			if (this.midnightTimer) window.clearTimeout(this.midnightTimer);
+		}
+
+		private showTodayQuote() {
+			const now = new Date();
+			const dayNumber = Math.floor(
+				Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) /
+					86_400_000,
+			);
+			const quoteIndex = dayNumber % quotes.length;
+			const [text, author] = quotes[quoteIndex];
+			const textElement = this.querySelector<HTMLElement>(".quote-text");
+			const authorElement =
+				this.querySelector<HTMLElement>(".quote-author");
+
+			if (textElement) textElement.textContent = text;
+			if (authorElement) authorElement.textContent = `—— ${author}`;
+		}
+
+		private scheduleMidnightRefresh() {
+			const now = new Date();
+			const nextMidnight = new Date(
+				now.getFullYear(),
+				now.getMonth(),
+				now.getDate() + 1,
+			);
+			const delay = nextMidnight.getTime() - now.getTime() + 100;
+
+			this.midnightTimer = window.setTimeout(() => {
+				this.showTodayQuote();
+				this.scheduleMidnightRefresh();
+			}, delay);
+		}
+	}
+
+	if (!customElements.get("daily-quote")) {
+		customElements.define("daily-quote", DailyQuote);
+	}
+</script>

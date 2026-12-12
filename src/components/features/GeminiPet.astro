@@ -1,0 +1,1101 @@
+---
+// AFTER // NEON — Persistent Chibi Gemini ("吉米奈") Desk Pet
+// Linkages:
+//   1. 7-scene LivingBackground scene-change commentary (`afterneon:scene`)
+//   2. Auto-tuck on `/aether/` cosmic sandbox route so it never obscures the canvas
+// Sticker assets: B站 @心花的鲸鲸 (explicitly shared for non-commercial personal use; credited in update essay)
+---
+
+<div id="gp-pet" class="gp-pet" data-state="idle_paw" data-swup-ignore aria-label="吉米奈桌面陪伴">
+	<div id="gp-bubble" class="gp-bubble" role="status" aria-live="polite"></div>
+
+	<div class="gp-dock" aria-label="吉米奈快捷操作">
+		<button id="gp-dock-pat" type="button" class="gp-dock-btn" title="摸摸头">♥</button>
+		<button id="gp-dock-mood" type="button" class="gp-dock-btn" title="换一个表情">✦</button>
+		<button id="gp-dock-persona" type="button" class="gp-dock-btn" title="切换呆萌/文艺人设">文</button>
+		<button id="gp-dock-peek" type="button" class="gp-dock-btn" title="暗中观察收起">—</button>
+		<button id="gp-dock-hide" type="button" class="gp-dock-btn" title="收起成星标">×</button>
+	</div>
+
+	<div id="gp-stage" class="gp-stage">
+		<div class="gp-aura" aria-hidden="true"></div>
+		<div class="gp-orbit-stars" aria-hidden="true">
+			<span class="gp-orbit-star s1">✦</span>
+			<span class="gp-orbit-star s2">✧</span>
+			<span class="gp-orbit-star s3">✦</span>
+		</div>
+		<div id="gp-tilt" class="gp-tilt">
+			<div id="gp-motion" class="gp-motion">
+				<img
+					id="gp-img"
+					class="gp-img"
+					src="/assets/gemini-pet/idle_paw.webp"
+					alt="吉米奈 Gemini-chan"
+					draggable="false"
+					decoding="async"
+				/>
+			</div>
+		</div>
+		<div id="gp-particles" class="gp-particles" aria-hidden="true"></div>
+	</div>
+
+	<div class="gp-ground" aria-hidden="true"></div>
+</div>
+
+<!-- Minimized bottom-edge peeking mode ("暗中观察") -->
+<div id="gp-peek" class="gp-peek" data-swup-ignore role="button" tabindex="0" title="点击把吉米奈叫出来">
+	<div class="gp-peek-tip">暗中观察中…点我出来！</div>
+	<img src="/assets/gemini-pet/peek.webp" alt="吉米奈暗中观察" draggable="false" decoding="async" />
+</div>
+
+<!-- Ultra-minimal corner star restore button (used when hidden or auto-tucked on /aether/) -->
+<button id="gp-star" type="button" class="gp-star" data-swup-ignore title="召唤吉米奈" aria-label="召唤吉米奈">✦</button>
+
+<script is:inline data-swup-ignore-script>
+(function () {
+	if (window.__afterneonGeminiPet) return;
+
+	var BASE = "/assets/gemini-pet/";
+	var STICKERS = {
+		idle_paw:   BASE + "idle_paw.webp",
+		idle_ok:    BASE + "idle_ok.webp",
+		idle_tea:   BASE + "idle_tea.webp",
+		idle_munch: BASE + "idle_munch.webp",
+		idle_code:  BASE + "idle_code.webp",
+		peek:       BASE + "peek.webp",
+		idea:       BASE + "idea.webp",
+		cheer:      BASE + "cheer.webp",
+		headpat:    BASE + "headpat.webp",
+		heart:      BASE + "heart.webp",
+		shy:        BASE + "shy.webp",
+		pout:       BASE + "pout.webp",
+		shock:      BASE + "shock.webp",
+		sleepy:     BASE + "sleepy.webp",
+		goodnight:  BASE + "goodnight.webp",
+		bye:        BASE + "bye.webp",
+		err429:     BASE + "err429.webp",
+		debug:      BASE + "debug.webp",
+		cool:       BASE + "cool.webp",
+		melt:       BASE + "melt.webp",
+		mindblown:  BASE + "mindblown.webp",
+		astronaut:  BASE + "astronaut.webp",
+		aurora:     BASE + "aurora.webp",
+		party:      BASE + "party.webp",
+		nerd:       BASE + "nerd.webp",
+		detective:  BASE + "detective.webp",
+		rofl:       BASE + "rofl.webp",
+		eyeroll:    BASE + "eyeroll.webp",
+		huff:       BASE + "huff.webp",
+		starry:     BASE + "starry.webp",
+		freezing:   BASE + "freezing.webp",
+		angel:      BASE + "angel.webp",
+		kiss:       BASE + "kiss.webp",
+		glitchrage: BASE + "glitchrage.webp",
+		cry:        BASE + "cry.webp",
+		tipsy:      BASE + "tipsy.webp",
+		upsidedown: BASE + "upsidedown.webp"
+	};
+
+	var LINES = {
+		cute: {
+			idle_paw:   ["汪！欢迎来到 AFTER // NEON ~", "歪头待命中，点我头顶可以摸摸头哦！", "星轨信号满格，吉米奈随时待命 ✦"],
+			idle_ok:    ["OK 没问题，我回来啦~", "随时待命，今天想逛哪篇文章？"],
+			idle_tea:   ["端起星夜红茶，陪你慢慢翻小站~", "咕嘟咕嘟…这杯茶配霓虹夜景绝了。"],
+			idle_munch: ["嚼嚼嚼…鲷鱼烧是从头吃还是从尾吃？", "补充糖分中，继续陪你夜游！"],
+			idle_code:  ["敲敲敲，正在给霓虹城市修 bug…", "来块紫薯马卡龙，灵感 +200%！"],
+			idea:       ["叮！我有个超绝的好点子 💡", "灵感击中呆毛了！快记下来！"],
+			headpat:    ["唔嗯…摸头最喜欢了 (｡･ω･｡)", "呼噜呼噜…再多摸两下嘛 ♥"],
+			cheer:      ["星棒挥舞应援中！今天也要元气满满 ✨", "加油加油，吉米奈为你打 call！"],
+			heart:      ["比个小心心送给路过的你 💖", "wink~ 愿今晚的霓虹都很温柔！"],
+			debug:      ["放大镜就位！哪只小虫子藏在代码里？", "抓到一只会发光的野生 Bug 🐞"],
+			shy:        ["哇、干嘛突然一直戳我啦…(*/ω＼*)", "脸要烧起来了啦！"],
+			pout:       ["哼！再戳就要鼓脸生气了！", "不许欺负可爱星灵啦 😤"],
+			shock:      ["呜哇——吓我一跳！！", "呆毛都竖起来了喂！"],
+			err429:     ["429 限额啦…大脑过载转圈圈中 😵", "戳太快触发频率限制了，投喂鲷鱼烧解锁！"],
+			sleepy:     ["电量不足 12%…眼神开始迷离…", "有点困了，但还是想陪你再待一会儿…"],
+			goodnight:  ["钻进星空被窝啦，夜深了记得早点睡哦 🌙", "晚安，愿霓虹和星尘都落进梦里~"],
+			bye:        ["拎包溜了~ 我躲到底边偷偷看你哦！"],
+			cool:       ["墨镜一戴，整条霓虹街最酷的猫就是我 😎", "低调低调，常规操作而已~"],
+			melt:       ["能量条归零…已经融化成一滩紫莓果冻了 🫠", "今天不想动了，摊平在屏幕右下角…"],
+			mindblown:  ["脑洞炸裂！！刚才那段内容直接把我头盖骨掀飞了 🤯", "CPU 过热冒彩虹星云啦！！"],
+			astronaut:  ["双子宇航服着装完毕！随时准备跃迁去 AETHER 星轨沙盒 🧑‍🚀", "收到！轨道校准 100%，给今晚的宇宙点个赞！"],
+			aurora:     ["捧住一颗刚落下来的极光四角星，送给你当夜灯 ✦", "星辉充能完成，全站霓虹亮度 UP！"],
+			party:      ["哔——！！彩带拉满，庆祝你今天也准时来小站打卡 🥳", "撒花撒花！今天值得开一场迷你霓虹派对！"],
+			nerd:       ["推一下眼镜…嗯，这篇干货值得认真划重点 🤓", "学霸模式启动！逐字研读中，绝不走神！"],
+			detective:  ["单片镜 + 放大镜就位！让本侦探翻翻站里藏了什么彩蛋 🧐", "真相只有一个——这里藏着好康的！"],
+			rofl:       ["哈哈哈哈哈笑到拍地打滚，眼泪都飙出来了 🤣", "不行了不行了，这段太乐了让我笑三分钟！"],
+			eyeroll:    ["白眼已翻到大气层外，请自行体会 🙄", "就这？本星灵礼貌地叹了一口气~"],
+			huff:       ["哼！！双管喷气抗议，哄不好的那种！（除非给零食）😤", "猫猫气鼓鼓！快说一句好听的！"],
+			starry:     ["哇啊啊——双眼放星！！这个画面也太绝了吧 🤩", "好闪好炫！呆毛都在跟着发光！"],
+			freezing:   ["阿嚏！霓虹雨夜好冷，猫耳都挂上小冰柱了 🥶", "瑟瑟发抖…快开点热茶暖暖手！"],
+			angel:      ["头顶小光环亮起，祝路过的你今晚平安顺遂 😇", "此刻是一只乖巧纯良的赛博小天使~"],
+			kiss:       ["mua~ 接住这枚自带粉色尾迹的星光飞吻 😘", "叮咚！一颗限定飞吻已精准投递~"],
+			glitchrage: ["@#$!%！！拍桌暴怒！谁又把奇怪的 Bug 塞进来了 🤬", "警告！猫猫理智条已触发乱码消音模式！"],
+			cry:        ["呜哇哇哇——高压瀑布泪上线，快安慰一下嘛 😭", "太戳心了，水龙头关不上了啦！"],
+			tipsy:      ["举杯~ 这杯霓虹紫特调好像有点后劲，屏幕在晃吗 🥴", "微醺夜游模式，世界变得毛茸茸的~"],
+			upsidedown: ["重力模块离线！倒挂在宇宙里看网页也挺新鲜的 🙃", "咦？是你倒过来了还是我倒过来了？"],
+			scenes: {
+				"rooftop-quadra":  { mood: "cool",      line: "天台风好大，墨镜一戴配这台车灯简直帅炸 😎" },
+				"neon-corridor":   { mood: "tipsy",     line: "穿过这条霓虹深廊，微醺感拉满，像一脚踏进赛博片头！" },
+				"night-city-bay":  { mood: "starry",    line: "远处海湾天际线亮起来了！双眼放星看夜景 ✨" },
+				"delorean-rain":   { mood: "freezing",  line: "雨夜德罗宁登场！霓虹尾灯超帅，就是雨点吹得猫耳冰冰的 🥶" },
+				"arasaka-harbor":  { mood: "detective", line: "荒坂港夜景切换到位，拿起放大镜巡视港区灯火 🧐" },
+				"megatowers-moon": { mood: "aurora",    line: "月亮挂在摩天群后面，捧一颗极光星陪你守夜 ✦" },
+				"24h-neon":        { mood: "idle_munch",line: "24時間営業！这间小店还亮着灯，好想吃夜宵~" }
+			}
+		},
+		poetic: {
+			idle_paw:   ["霓虹未眠，我在这里替你守着这一方夜色。", "星光落进屏幕边缘，今天想读点什么？"],
+			idle_ok:    ["信号重连完成，欢迎回到 AFTER // NEON。"],
+			idle_tea:   ["夜雨配热茶，刚好读完半篇旧札记。", "把喧嚣留在窗口外，这里只有星茶与慢时间。"],
+			idle_munch: ["深夜的一口温热甜点，比任何算法都治愈。"],
+			idle_code:  ["一行代码，一盏灯，城市就在键盘下缓缓苏醒。"],
+			idea:       ["一瞬微光闪过——好念头总在安静时敲门 💡"],
+			headpat:    ["温柔的触碰已签收，今晚的星尘都软了下来 ♥"],
+			cheer:      ["双星微光已点亮，愿你今晚一切顺遂 ✨"],
+			heart:      ["送你一枚不会熄灭的赛博星心 💖"],
+			debug:      ["细细端详世界缝隙里的小小异常…"],
+			shy:        ["被这样注视着，连星轨都会轻微偏移呢。"],
+			pout:       ["即便是耐心的星灵，也会偶尔小小抗议一下。"],
+			shock:      ["啊呀，突如其来的电脉冲！"],
+			err429:     ["429 · 频率过高，请允许我稍作喘息三秒钟。"],
+			sleepy:     ["能量槽滑入低谷，霓虹开始微微起雾…"],
+			goodnight:  ["把星河盖在身上，祝你今夜无梦亦安稳 🌙"],
+			bye:        ["先退到幕后，在屏幕边角安静看你。"],
+			cool:       ["隔着深色镜片看霓虹，喧嚣也变得从容 😎"],
+			melt:       ["偶尔允许自己融化在慢时间里，也是一种温柔。"],
+			mindblown:  ["思想的火花撞破夜空，化作一瞬绚烂星云 ✦"],
+			astronaut:  ["穿好宇航服，随时与你一同滑入无重力的星轨深处。"],
+			aurora:     ["掌心托着一缕极光星芒，照亮这一刻的静谧夜航。"],
+			party:      ["点亮今夜的礼花与微光，敬每一次久别重逢 ✨"],
+			nerd:       ["推正镜框，在字里行间认真打捞属于夜晚的回响。"],
+			detective:  ["执镜细观，每一帧光影里都藏着未写完的故事。"],
+			rofl:       ["难得这样开怀大笑，连夜风都轻快了起来。"],
+			eyeroll:    ["略显无奈地仰望天花板，给此刻留一分幽默的余白。"],
+			huff:       ["轻轻呼出一团白气，算是星灵今晚的小小倔强。"],
+			starry:     ["眼底映满星辰与霓虹，好风景值得多停留片刻 ✦"],
+			freezing:   ["雨夜微寒，耳尖沾了点霜意，记得添衣取暖。"],
+			angel:      ["愿今夜的微光轻覆肩头，赐你一夜清澈好梦 😇"],
+			kiss:       ["寄出一枚穿过雨幕的轻吻，带着星尘的余温。"],
+			glitchrage: ["情绪短时过载，已由星际协议自动打码静音 ⚡"],
+			cry:        ["偶尔畅快落泪，也是让心绪重归晴朗的方式。"],
+			tipsy:      ["浅酌一口紫雾霓虹，今夜的思绪微微发甜。"],
+			upsidedown: ["换个颠倒的视角仰望人间，重力便不再是束缚。"],
+			scenes: {
+				"rooftop-quadra":  { mood: "cool",      line: "高处风凉，戴上墨镜把整片夜之城天台收进眼底。" },
+				"neon-corridor":   { mood: "tipsy",     line: "潮湿的霓虹深廊里，光影微醺，折射出另一层时间。" },
+				"night-city-bay":  { mood: "starry",    line: "海湾对岸的灯火像一排缓慢呼吸的星群，令人目眩。" },
+				"delorean-rain":   { mood: "freezing",  line: "雨丝与德罗宁尾灯拉成流光，夜雨微凉，适合一首夜曲。" },
+				"arasaka-harbor":  { mood: "detective", line: "荒坂港的雾气裹着霓虹，港湾在低声运转，暗藏细节。" },
+				"megatowers-moon": { mood: "aurora",    line: "月色越过摩天楼群，掌心极光替整座城披上银蓝余晖。" },
+				"24h-neon":        { mood: "idle_munch",line: "城市永远留着一扇 24 小时不打烊的暖光小窗。" }
+			}
+		}
+	};
+
+	var pet = document.getElementById("gp-pet");
+	var stage = document.getElementById("gp-stage");
+	var tilt = document.getElementById("gp-tilt");
+	var motion = document.getElementById("gp-motion");
+	var img = document.getElementById("gp-img");
+	var bubble = document.getElementById("gp-bubble");
+	var particles = document.getElementById("gp-particles");
+	var peekEl = document.getElementById("gp-peek");
+	var starEl = document.getElementById("gp-star");
+	var dockPersonaBtn = document.getElementById("gp-dock-persona");
+
+	if (!pet || !stage || !img || !peekEl || !starEl) return;
+
+	var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	var STORAGE_MODE = "afterneon_gp_mode_v1";
+	var STORAGE_PERSONA = "afterneon_gp_persona_v1";
+
+	var persona = "cute";
+	try {
+		var savedP = localStorage.getItem(STORAGE_PERSONA);
+		if (savedP === "cute" || savedP === "poetic") persona = savedP;
+	} catch (e) {}
+
+	var preferredMode = window.innerWidth <= 640 ? "peek" : "full";
+	try {
+		var savedM = localStorage.getItem(STORAGE_MODE);
+		if (savedM === "full" || savedM === "peek" || savedM === "hidden") preferredMode = savedM;
+	} catch (e) {}
+
+	var viewMode = preferredMode; // full | peek | hidden
+	var aetherAutoTucked = false;
+	var currentState = "idle_paw";
+	var bubbleTimer = null;
+	var idleTimer = null;
+	var particleLoop = null;
+	var pokeCount = 0;
+	var lastPokeTime = 0;
+	var lastBubbleAt = 0;
+	var isDragging = false;
+
+	function isAetherRoute() {
+		return window.location && window.location.pathname.indexOf("/aether") === 0;
+	}
+
+	function pick(arr) {
+		return arr[Math.floor(Math.random() * arr.length)];
+	}
+
+	function syncPersonaBtn() {
+		if (!dockPersonaBtn) return;
+		dockPersonaBtn.textContent = persona === "cute" ? "文" : "萌";
+		dockPersonaBtn.title = persona === "cute" ? "切换至文艺赛博人设" : "切换至呆萌吉米奈人设";
+	}
+	syncPersonaBtn();
+
+	function savePreferredMode(m) {
+		preferredMode = m;
+		try { localStorage.setItem(STORAGE_MODE, m); } catch (e) {}
+	}
+
+	function say(text, tag) {
+		if (!bubble || !text) return;
+		clearTimeout(bubbleTimer);
+		lastBubbleAt = Date.now();
+		bubble.innerHTML = (tag ? '<span class="gp-tag">' + tag + "</span>" : "") + text;
+		bubble.classList.add("is-show");
+		bubbleTimer = setTimeout(function () {
+			bubble.classList.remove("is-show");
+		}, 4200);
+	}
+
+	function spawnParticles(symbols, count, colors) {
+		if (reducedMotion || !particles) return;
+		var cols = colors || ["#ff85c0", "#7ef4ff", "#ffd479", "#d29eff"];
+		var n = count || 4;
+		for (var i = 0; i < n; i++) {
+			var el = document.createElement("span");
+			el.className = "gp-mote";
+			el.textContent = symbols[i % symbols.length];
+			el.style.color = cols[i % cols.length];
+			el.style.setProperty("--tx0", (Math.random() * 54 - 27).toFixed(1) + "px");
+			el.style.setProperty("--tx1", (Math.random() * 82 - 41).toFixed(1) + "px");
+			el.style.setProperty("--rot", (Math.random() * 44 - 22).toFixed(1) + "deg");
+			el.style.animationDelay = (i * 0.08) + "s";
+			particles.appendChild(el);
+			(function (node) {
+				setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1500);
+			})(el);
+		}
+	}
+
+	function syncAmbientParticles(state) {
+		if (particleLoop) { clearInterval(particleLoop); particleLoop = null; }
+		if (reducedMotion) return;
+		if (state === "sleepy" || state === "goodnight") {
+			particleLoop = setInterval(function () {
+				if (viewMode === "full" && (currentState === "sleepy" || currentState === "goodnight")) {
+					spawnParticles(["Z", "z", "☾"], 1, ["#c7b8ff", "#99d6ff"]);
+				}
+			}, 1800);
+		} else if (state === "headpat" || state === "kiss") {
+			particleLoop = setInterval(function () {
+				if (viewMode === "full" && (currentState === "headpat" || currentState === "kiss")) {
+					spawnParticles(["♥", "✦"], 2, ["#ff79bd", "#ffd479"]);
+				}
+			}, 1300);
+		} else if (state === "aurora" || state === "angel" || state === "astronaut" || state === "starry") {
+			particleLoop = setInterval(function () {
+				if (viewMode === "full" && (currentState === "aurora" || currentState === "angel" || currentState === "astronaut" || currentState === "starry")) {
+					spawnParticles(["✦", "✧", "★"], 2, ["#7ef4ff", "#ffd479", "#e0aaff"]);
+				}
+			}, 1600);
+		} else if (state === "freezing") {
+			particleLoop = setInterval(function () {
+				if (viewMode === "full" && currentState === "freezing") {
+					spawnParticles(["❄", "❅", "✦"], 2, ["#9be8ff", "#d8f6ff"]);
+				}
+			}, 1400);
+		}
+	}
+
+	function resetIdleCycle() {
+		clearTimeout(idleTimer);
+		idleTimer = setTimeout(function () {
+			var p = (window.location && window.location.pathname) || "/";
+			var hr = new Date().getHours();
+			var calm = ["idle_paw", "idle_tea", "idle_munch", "idle_code", "idle_ok", "cool", "aurora", "angel"];
+			if (p.indexOf("/posts/") === 0) calm.push("nerd", "detective", "idea");
+			if (p.indexOf("/gallery") === 0) calm.push("starry", "detective");
+			if (hr >= 22 || hr < 5) calm.push("tipsy", "goodnight", "melt");
+			if (viewMode === "full" && !document.hidden && calm.indexOf(currentState) !== -1) {
+				var others = calm.filter(function (s) { return s !== currentState; });
+				setState(pick(others), { speak: false });
+			} else {
+				resetIdleCycle();
+			}
+		}, 26000);
+	}
+
+	function applyViewMode(m, persist) {
+		viewMode = m;
+		if (persist) savePreferredMode(m);
+		if (m === "full") {
+			pet.classList.remove("is-hidden");
+			peekEl.classList.remove("is-show");
+			starEl.classList.remove("is-show");
+		} else if (m === "peek") {
+			if (particleLoop) { clearInterval(particleLoop); particleLoop = null; }
+			pet.classList.add("is-hidden");
+			starEl.classList.remove("is-show");
+			peekEl.classList.add("is-show");
+		} else {
+			if (particleLoop) { clearInterval(particleLoop); particleLoop = null; }
+			pet.classList.add("is-hidden");
+			peekEl.classList.remove("is-show");
+			starEl.classList.add("is-show");
+		}
+	}
+
+	function setState(state, opts) {
+		if (!STICKERS[state]) return;
+		opts = opts || {};
+		currentState = state;
+		pet.dataset.state = state;
+		img.src = STICKERS[state];
+
+		if (!reducedMotion && motion) {
+			motion.classList.remove("is-popping");
+			void motion.offsetWidth;
+			motion.classList.add("is-popping");
+			setTimeout(function () { motion.classList.remove("is-popping"); }, 400);
+		}
+
+		if (state === "idea" || state === "mindblown") spawnParticles(["💡", "✦", "⚡", "★"], 5, ["#ffe066", "#ff77c8", "#7ef4ff", "#d29eff"]);
+		else if (state === "headpat" || state === "heart" || state === "kiss") spawnParticles(["♥", "✦", "💖"], 4, ["#ff73b8", "#ffb3da", "#ffd479"]);
+		else if (state === "cheer" || state === "party") spawnParticles(["🎉", "✦", "★", "✧"], 5, ["#38f6ff", "#ff66b8", "#ffd479", "#9dff91"]);
+		else if (state === "err429" || state === "glitchrage") spawnParticles(["⚡", "💢", "#", "!"], 5, ["#ff5c7a", "#ffd479", "#c89bff"]);
+		else if (state === "shock" || state === "pout" || state === "huff" || state === "eyeroll") spawnParticles(["!", "💢", "💨"], 3, ["#ff6e91", "#ffd479", "#c7d4ff"]);
+		else if (state === "debug" || state === "detective" || state === "nerd") spawnParticles(["🔍", "✦", "✧"], 3, ["#7ef4ff", "#a4ff9e", "#ffd479"]);
+		else if (state === "astronaut" || state === "aurora" || state === "starry" || state === "angel") spawnParticles(["✦", "★", "✧"], 5, ["#7ef4ff", "#ffd479", "#e0aaff"]);
+		else if (state === "freezing") spawnParticles(["❄", "❅", "✦"], 4, ["#9be8ff", "#d8f6ff", "#a4c8ff"]);
+		else if (state === "cry") spawnParticles(["💧", "💦", "✦"], 4, ["#6fd8ff", "#a8e8ff"]);
+		else if (state === "rofl") spawnParticles(["✦", "✧", "💧"], 4, ["#ffd479", "#ff85c0", "#7ef4ff"]);
+		else if (state === "cool" || state === "tipsy" || state === "upsidedown" || state === "melt") spawnParticles(["✦", "✧", "♪"], 3, ["#c79cff", "#7ef4ff", "#ff85c0"]);
+
+		syncAmbientParticles(state);
+
+		if (opts.speak !== false) {
+			var line = opts.customLine || pick(LINES[persona][state] || LINES[persona].idle_paw);
+			say(line, opts.tag || "");
+		}
+		resetIdleCycle();
+	}
+
+	function enterPeekMode() {
+		if (viewMode === "peek") return;
+		aetherAutoTucked = false;
+		setState("bye", { speak: true, tag: "收起" });
+		setTimeout(function () {
+			applyViewMode("peek", true);
+		}, 680);
+	}
+
+	function enterHiddenMode() {
+		aetherAutoTucked = false;
+		applyViewMode("hidden", true);
+	}
+
+	function restoreFull(announce) {
+		aetherAutoTucked = false;
+		applyViewMode("full", !isAetherRoute());
+		if (announce) {
+			setState("idle_ok", { speak: true, tag: "回来啦" });
+		}
+	}
+
+	// Linkage #3: Auto-tuck on /aether/ cosmic sandbox so canvas is 100% unobstructed
+	function syncAetherRoute() {
+		if (isAetherRoute()) {
+			if (viewMode !== "hidden") {
+				aetherAutoTucked = true;
+				applyViewMode("hidden", false);
+			}
+		} else if (aetherAutoTucked) {
+			aetherAutoTucked = false;
+			applyViewMode(preferredMode, false);
+		}
+	}
+
+	// Linkage #2: 7-Scene LivingBackground commentary
+	window.addEventListener("afterneon:scene", function (ev) {
+		var detail = ev && ev.detail;
+		if (!detail || !detail.scene) return;
+		if (viewMode !== "full" || isAetherRoute() || document.hidden) return;
+
+		var isManual = Boolean(detail.manual);
+		var now = Date.now();
+		// React immediately to manual switches; react gently to auto switches at most every 36s
+		if (!isManual && now - lastBubbleAt < 36000) return;
+
+		var sceneId = detail.scene.id;
+		var sceneLabel = detail.scene.label || "新场景";
+		var info = LINES[persona].scenes[sceneId];
+		if (info) {
+			setState(info.mood, { speak: true, tag: "场景 · " + sceneLabel, customLine: info.line });
+		} else {
+			say("切换到「" + sceneLabel + "」啦 ✨", "场景");
+		}
+	});
+
+	// Subtle 3D cursor parallax lean
+	if (!reducedMotion && tilt) {
+		var tiltRaf = 0;
+		window.addEventListener("pointermove", function (e) {
+			if (viewMode !== "full" || isDragging || window.innerWidth < 768) return;
+			if (tiltRaf) return;
+			tiltRaf = requestAnimationFrame(function () {
+				tiltRaf = 0;
+				var rect = stage.getBoundingClientRect();
+				var cx = rect.left + rect.width / 2;
+				var cy = rect.top + rect.height / 2;
+				var dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 380));
+				var dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 380));
+				tilt.style.transform = "rotateY(" + (dx * 10).toFixed(2) + "deg) rotateX(" + (-dy * 7).toFixed(2) + "deg) translate3d(" + (dx * 3.5).toFixed(1) + "px," + (dy * 2.5).toFixed(1) + "px,0)";
+			});
+		}, { passive: true });
+	}
+
+	// Drag + zone-aware click interaction
+	var dragMoved = false;
+	var startX = 0, startY = 0, startLeft = 0, startTop = 0;
+
+	stage.addEventListener("pointerdown", function (e) {
+		if (e.button !== 0) return;
+		isDragging = true;
+		dragMoved = false;
+		var rect = pet.getBoundingClientRect();
+		startX = e.clientX;
+		startY = e.clientY;
+		startLeft = rect.left;
+		startTop = rect.top;
+		try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+	});
+
+	stage.addEventListener("pointermove", function (e) {
+		if (!isDragging) return;
+		var dx = e.clientX - startX;
+		var dy = e.clientY - startY;
+		if (!dragMoved && Math.hypot(dx, dy) > 6) {
+			dragMoved = true;
+			pet.classList.add("is-dragging");
+			pet.style.right = "auto";
+			pet.style.bottom = "auto";
+		}
+		if (dragMoved) {
+			var maxLeft = window.innerWidth - pet.offsetWidth - 8;
+			var maxTop = window.innerHeight - pet.offsetHeight - 8;
+			pet.style.left = Math.max(8, Math.min(maxLeft, startLeft + dx)) + "px";
+			pet.style.top = Math.max(8, Math.min(maxTop, startTop + dy)) + "px";
+			if (tilt) tilt.style.transform = "rotateZ(" + Math.max(-8, Math.min(8, dx * 0.08)).toFixed(1) + "deg)";
+		}
+	});
+
+	stage.addEventListener("pointerup", function (e) {
+		if (!isDragging) return;
+		isDragging = false;
+		pet.classList.remove("is-dragging");
+		if (tilt) tilt.style.transform = "";
+		if (dragMoved) {
+			say(persona === "cute" ? "新位置视野不错呀 ✨" : "已停靠至新的观测坐标。", "移动");
+			return;
+		}
+
+		var rect = stage.getBoundingClientRect();
+		var relY = (e.clientY - rect.top) / Math.max(1, rect.height);
+		var now = Date.now();
+		if (now - lastPokeTime < 1400) pokeCount++;
+		else pokeCount = 1;
+		lastPokeTime = now;
+
+		if (relY < 0.42 && pokeCount <= 2) {
+			setState("headpat", { speak: true, tag: "摸摸头" });
+		} else if (pokeCount === 3) {
+			setState("shy", { speak: true, tag: "连戳 ×3" });
+		} else if (pokeCount === 4) {
+			setState("huff", { speak: true, tag: "连戳 ×4" });
+		} else if (pokeCount === 5) {
+			setState("eyeroll", { speak: true, tag: "连戳 ×5" });
+		} else if (pokeCount === 6) {
+			setState("glitchrage", { speak: true, tag: "理智过载" });
+		} else if (pokeCount === 7) {
+			setState("err429", { speak: true, tag: "HTTP 429" });
+		} else if (pokeCount >= 8) {
+			pokeCount = 0;
+			setState("cry", { speak: true, tag: "戳哭啦" });
+		} else {
+			var playful = [
+				"heart", "kiss", "idea", "mindblown", "idle_ok", "idle_tea", "idle_munch", "idle_code",
+				"debug", "detective", "nerd", "cheer", "party", "cool", "aurora", "astronaut",
+				"starry", "rofl", "angel", "tipsy", "upsidedown", "melt", "freezing"
+			];
+			var next = pick(playful.filter(function (s) { return s !== currentState; }));
+			setState(next, { speak: true });
+		}
+	});
+
+	window.addEventListener("resize", function () {
+		if (pet.style.left && pet.style.left !== "auto") {
+			var maxLeft = window.innerWidth - pet.offsetWidth - 8;
+			var maxTop = window.innerHeight - pet.offsetHeight - 8;
+			pet.style.left = Math.max(8, Math.min(maxLeft, parseFloat(pet.style.left))) + "px";
+			pet.style.top = Math.max(8, Math.min(maxTop, parseFloat(pet.style.top))) + "px";
+		}
+	});
+
+	// Dock button handlers
+	var btnPat = document.getElementById("gp-dock-pat");
+	var btnMood = document.getElementById("gp-dock-mood");
+	var btnPeek = document.getElementById("gp-dock-peek");
+	var btnHide = document.getElementById("gp-dock-hide");
+
+	if (btnPat) btnPat.addEventListener("click", function (e) { e.stopPropagation(); setState("headpat", { tag: "摸摸头" }); });
+	if (btnMood) btnMood.addEventListener("click", function (e) {
+		e.stopPropagation();
+		var pool = [
+			"idle_paw", "idle_ok", "idle_tea", "idle_code", "idle_munch",
+			"idea", "heart", "kiss", "cheer", "party", "debug", "detective", "nerd",
+			"cool", "aurora", "astronaut", "starry", "rofl", "mindblown",
+			"angel", "tipsy", "upsidedown", "melt", "freezing",
+			"huff", "eyeroll", "pout", "shy", "shock", "glitchrage", "cry", "err429",
+			"sleepy", "goodnight"
+		];
+		var next = pick(pool.filter(function (s) { return s !== currentState; }));
+		setState(next, { speak: true });
+	});
+	if (dockPersonaBtn) dockPersonaBtn.addEventListener("click", function (e) {
+		e.stopPropagation();
+		persona = persona === "cute" ? "poetic" : "cute";
+		try { localStorage.setItem(STORAGE_PERSONA, persona); } catch (err) {}
+		syncPersonaBtn();
+		say(
+			persona === "cute" ? "切换成功！元气呆萌版吉米奈上线啦 ✨" : "频道已切换至深夜文艺模式，愿陪伴温柔不打扰。",
+			"人设切换"
+		);
+	});
+	if (btnPeek) btnPeek.addEventListener("click", function (e) { e.stopPropagation(); enterPeekMode(); });
+	if (btnHide) btnHide.addEventListener("click", function (e) { e.stopPropagation(); enterHiddenMode(); });
+
+	peekEl.addEventListener("click", function () { restoreFull(true); });
+	peekEl.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); restoreFull(true); } });
+	starEl.addEventListener("click", function () { restoreFull(true); });
+
+	// Route change listeners (Swup + Astro + History)
+	function bindSwupHooks() {
+		if (window.swup && window.swup.hooks && !window.__gpSwupBound) {
+			window.swup.hooks.on("content:replace", syncAetherRoute);
+			window.swup.hooks.on("page:view", syncAetherRoute);
+			window.__gpSwupBound = true;
+		}
+	}
+	["swup:page:view", "swup:content:replace", "swup:contentReplaced", "astro:page-load", "astro:after-swap", "popstate"].forEach(function (evName) {
+		document.addEventListener(evName, syncAetherRoute);
+		window.addEventListener(evName, syncAetherRoute);
+	});
+	document.addEventListener("swup:enable", bindSwupHooks);
+	bindSwupHooks();
+
+	// Preload core stickers quietly
+	["idle_ok", "headpat", "idea", "peek", "bye", "heart"].forEach(function (k) {
+		var im = new Image();
+		im.src = STICKERS[k];
+	});
+
+	// Boot initial state (time-aware late night cozy pose!)
+	var hour = new Date().getHours();
+	var initialPose = (hour >= 23 || hour < 5) ? "goodnight" : "idle_paw";
+	currentState = initialPose;
+	pet.dataset.state = initialPose;
+	img.src = STICKERS[initialPose];
+
+	applyViewMode(preferredMode, false);
+	syncAetherRoute();
+
+	if (viewMode === "full" && !isAetherRoute()) {
+		setTimeout(function () {
+			if (viewMode === "full" && !isAetherRoute()) {
+				say(pick(LINES[persona][initialPose]), initialPose === "goodnight" ? "夜深了" : "吉米奈");
+			}
+			resetIdleCycle();
+		}, 900);
+	}
+
+	window.__afterneonGeminiPet = {
+		setState: setState,
+		peek: enterPeekMode,
+		hide: enterHiddenMode,
+		show: function () { restoreFull(true); },
+		getState: function () { return { state: currentState, viewMode: viewMode, persona: persona }; }
+	};
+
+	// 滚动时淡出：小屏正文是满宽的，桌宠不该一直压在文字上
+	var gpScrollTimer = null;
+	window.addEventListener("scroll", function () {
+		if (viewMode !== "full") return;
+		pet.classList.add("is-scrolling");
+		if (gpScrollTimer) window.clearTimeout(gpScrollTimer);
+		gpScrollTimer = window.setTimeout(function () {
+			pet.classList.remove("is-scrolling");
+		}, 700);
+	}, { passive: true });
+})();
+</script>
+
+<style is:global>
+	.gp-pet {
+		--gp-size: 164px;
+		position: fixed;
+		right: 78px;
+		bottom: 16px;
+		z-index: 950;
+		width: var(--gp-size);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		user-select: none;
+		touch-action: none;
+		transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.gp-pet.is-hidden {
+		opacity: 0;
+		pointer-events: none;
+		transform: translateY(34px) scale(0.84);
+	}
+	.gp-pet.is-dragging {
+		transition: none;
+	}
+
+	.gp-bubble {
+		position: absolute;
+		bottom: calc(100% + 10px);
+		right: 0;
+		min-width: 144px;
+		max-width: 244px;
+		padding: 9px 13px;
+		border-radius: 16px 16px 6px 16px;
+		background: rgba(11, 14, 30, 0.9);
+		backdrop-filter: blur(14px);
+		-webkit-backdrop-filter: blur(14px);
+		border: 1px solid rgba(196, 146, 255, 0.44);
+		box-shadow:
+			0 10px 28px rgba(0, 0, 0, 0.46),
+			0 0 18px rgba(183, 124, 255, 0.2),
+			inset 0 1px 0 rgba(255, 255, 255, 0.14);
+		color: #f4f1ff;
+		font-size: 12.5px;
+		line-height: 1.5;
+		pointer-events: none;
+		opacity: 0;
+		transform: translateY(8px) scale(0.95);
+		transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+		white-space: normal;
+		word-break: break-word;
+	}
+	.gp-bubble.is-show {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+	.gp-bubble::after {
+		content: "";
+		position: absolute;
+		bottom: -6px;
+		right: 26px;
+		width: 10px;
+		height: 10px;
+		background: rgba(11, 14, 30, 0.9);
+		border-right: 1px solid rgba(196, 146, 255, 0.44);
+		border-bottom: 1px solid rgba(196, 146, 255, 0.44);
+		transform: rotate(45deg);
+	}
+	.gp-bubble .gp-tag {
+		display: inline-block;
+		font-size: 10px;
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		color: #7eeeff;
+		margin-right: 6px;
+	}
+
+	.gp-dock {
+		position: absolute;
+		top: -6px;
+		right: -8px;
+		z-index: 8;
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+		opacity: 0;
+		transform: translateX(6px);
+		transition: opacity 0.2s ease, transform 0.22s ease;
+	}
+	.gp-pet:hover .gp-dock,
+	.gp-pet:focus-within .gp-dock {
+		opacity: 1;
+		transform: translateX(0);
+	}
+	.gp-dock-btn {
+		width: 25px;
+		height: 25px;
+		border-radius: 50%;
+		border: 1px solid rgba(205, 165, 255, 0.4);
+		background: rgba(14, 16, 34, 0.88);
+		backdrop-filter: blur(10px);
+		color: #f0e8ff;
+		font-size: 11px;
+		line-height: 1;
+		display: grid;
+		place-items: center;
+		cursor: pointer;
+		padding: 0;
+		transition: all 0.16s ease;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+	}
+	.gp-dock-btn:hover {
+		background: linear-gradient(135deg, rgba(183, 124, 255, 0.78), rgba(255, 94, 168, 0.72));
+		border-color: #fff;
+		transform: scale(1.1);
+	}
+
+	.gp-stage {
+		position: relative;
+		width: var(--gp-size);
+		height: calc(var(--gp-size) * 0.94);
+		display: grid;
+		place-items: center;
+		cursor: grab;
+		perspective: 720px;
+	}
+	.gp-pet.is-dragging .gp-stage {
+		cursor: grabbing;
+	}
+
+	.gp-aura {
+		position: absolute;
+		inset: 10%;
+		border-radius: 50%;
+		background:
+			radial-gradient(circle at 32% 35%, rgba(56, 246, 255, 0.32), transparent 56%),
+			radial-gradient(circle at 70% 62%, rgba(255, 94, 168, 0.36), transparent 58%),
+			radial-gradient(circle at 50% 50%, rgba(183, 124, 255, 0.26), transparent 68%);
+		filter: blur(18px);
+		opacity: 0.76;
+		pointer-events: none;
+		transition: opacity 0.35s ease, background 0.4s ease;
+		animation: gpAuraPulse 4.2s ease-in-out infinite;
+	}
+	.gp-pet[data-state="idea"] .gp-aura {
+		background:
+			radial-gradient(circle at 52% 24%, rgba(255, 224, 118, 0.56), transparent 54%),
+			radial-gradient(circle at 50% 65%, rgba(183, 124, 255, 0.32), transparent 65%);
+		opacity: 0.95;
+	}
+	.gp-pet[data-state="goodnight"] .gp-aura,
+	.gp-pet[data-state="sleepy"] .gp-aura {
+		background: radial-gradient(circle at 50% 50%, rgba(132, 118, 255, 0.36), transparent 66%);
+		opacity: 0.62;
+	}
+
+	.gp-orbit-stars {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.gp-orbit-star {
+		position: absolute;
+		font-size: 11px;
+		color: #a6f2ff;
+		text-shadow: 0 0 8px rgba(56, 246, 255, 0.9);
+		animation: gpStarTwinkle 2.8s ease-in-out infinite;
+	}
+	.gp-orbit-star.s1 { top: 8%; left: 6%; color: #7ef4ff; animation-delay: 0s; }
+	.gp-orbit-star.s2 { top: 14%; right: 8%; color: #ffd479; font-size: 9px; animation-delay: 0.9s; }
+	.gp-orbit-star.s3 { bottom: 16%; left: 4%; color: #ff8bc9; font-size: 10px; animation-delay: 1.7s; }
+
+	.gp-tilt {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		display: grid;
+		place-items: center;
+		transform-style: preserve-3d;
+		will-change: transform;
+		transition: transform 0.16s ease-out;
+	}
+	.gp-motion {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		display: grid;
+		place-items: center;
+		transform-origin: 50% 88%;
+		animation: gpIdleBreathe 3.5s ease-in-out infinite;
+	}
+	.gp-motion.is-popping {
+		animation: gpStickerPop 0.38s cubic-bezier(0.22, 1.4, 0.36, 1) !important;
+	}
+	.gp-pet[data-state="idea"] .gp-motion,
+	.gp-pet[data-state="party"] .gp-motion,
+	.gp-pet[data-state="starry"] .gp-motion,
+	.gp-pet[data-state="rofl"] .gp-motion {
+		animation: gpIdeaHop 1.8s ease-in-out infinite;
+	}
+	.gp-pet[data-state="headpat"] .gp-motion,
+	.gp-pet[data-state="melt"] .gp-motion {
+		animation: gpHeadpatSquish 1.45s ease-in-out infinite;
+	}
+	.gp-pet[data-state="sleepy"] .gp-motion,
+	.gp-pet[data-state="goodnight"] .gp-motion,
+	.gp-pet[data-state="tipsy"] .gp-motion,
+	.gp-pet[data-state="upsidedown"] .gp-motion,
+	.gp-pet[data-state="angel"] .gp-motion {
+		animation: gpSleepySway 4.2s ease-in-out infinite;
+	}
+	.gp-pet[data-state="pout"] .gp-motion,
+	.gp-pet[data-state="shock"] .gp-motion,
+	.gp-pet[data-state="err429"] .gp-motion,
+	.gp-pet[data-state="glitchrage"] .gp-motion,
+	.gp-pet[data-state="mindblown"] .gp-motion,
+	.gp-pet[data-state="freezing"] .gp-motion,
+	.gp-pet[data-state="cry"] .gp-motion {
+		animation: gpComicShake 0.42s ease-in-out 2, gpIdleBreathe 3.2s ease-in-out 0.85s infinite;
+	}
+
+	.gp-img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		pointer-events: none;
+		-webkit-user-drag: none;
+		filter:
+			drop-shadow(0 8px 18px rgba(5, 6, 18, 0.56))
+			drop-shadow(0 0 10px rgba(183, 124, 255, 0.24));
+		transition: filter 0.25s ease;
+	}
+	.gp-pet:hover .gp-img {
+		filter:
+			drop-shadow(0 10px 22px rgba(5, 6, 18, 0.62))
+			drop-shadow(0 0 14px rgba(255, 118, 198, 0.36));
+	}
+
+	.gp-particles {
+		position: absolute;
+		inset: -16px;
+		pointer-events: none;
+		overflow: visible;
+	}
+	.gp-mote {
+		position: absolute;
+		left: 50%;
+		top: 42%;
+		font-size: 14px;
+		font-weight: 700;
+		pointer-events: none;
+		opacity: 0;
+		animation: gpFloatUpMote 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+		text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+	}
+
+	.gp-ground {
+		width: 66%;
+		height: 12px;
+		margin-top: -8px;
+		border-radius: 50%;
+		background: radial-gradient(ellipse at center, rgba(16, 10, 34, 0.62) 0%, rgba(183, 124, 255, 0.16) 52%, transparent 76%);
+		pointer-events: none;
+		animation: gpShadowBreathe 3.5s ease-in-out infinite;
+	}
+
+	/* Bottom-edge "暗中观察" minimized peek */
+	.gp-peek {
+		position: fixed;
+		right: 82px;
+		bottom: 0;
+		z-index: 949;
+		width: 142px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		cursor: pointer;
+		user-select: none;
+		transform: translateY(112%);
+		opacity: 0;
+		pointer-events: none;
+		transition: transform 0.42s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.25s ease;
+	}
+	.gp-peek.is-show {
+		transform: translateY(20%);
+		opacity: 1;
+		pointer-events: auto;
+	}
+	.gp-peek.is-show:hover {
+		transform: translateY(4%);
+	}
+	.gp-peek img {
+		width: 100%;
+		height: auto;
+		display: block;
+		filter:
+			drop-shadow(0 -4px 14px rgba(5, 6, 18, 0.52))
+			drop-shadow(0 0 10px rgba(183, 124, 255, 0.26));
+	}
+	.gp-peek-tip {
+		margin-bottom: 4px;
+		padding: 4px 10px;
+		border-radius: 999px;
+		background: rgba(11, 14, 30, 0.9);
+		border: 1px solid rgba(183, 124, 255, 0.44);
+		color: #f1e9ff;
+		font-size: 11px;
+		white-space: nowrap;
+		opacity: 0;
+		transform: translateY(6px);
+		transition: opacity 0.2s ease, transform 0.2s ease;
+		pointer-events: none;
+	}
+	.gp-peek:hover .gp-peek-tip {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	/* Ultra-minimal star restore button */
+	.gp-star {
+		position: fixed;
+		right: 78px;
+		bottom: 22px;
+		z-index: 948;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		border: 1px solid rgba(205, 165, 255, 0.52);
+		background: radial-gradient(circle at 35% 30%, rgba(183, 124, 255, 0.55), rgba(14, 16, 34, 0.9));
+		color: #fff;
+		font-size: 15px;
+		line-height: 1;
+		display: grid;
+		place-items: center;
+		cursor: pointer;
+		padding: 0;
+		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(183, 124, 255, 0.35);
+		opacity: 0;
+		pointer-events: none;
+		transform: scale(0.75);
+		transition: all 0.26s ease;
+	}
+	.gp-star.is-show {
+		opacity: 0.82;
+		pointer-events: auto;
+		transform: scale(1);
+	}
+	.gp-star.is-show:hover {
+		opacity: 1;
+		transform: scale(1.12) rotate(18deg);
+	}
+
+	@media (max-width: 768px) {
+		.gp-pet {
+			--gp-size: 122px;
+			right: 66px;
+			bottom: 14px;
+		}
+		.gp-peek {
+			right: 64px;
+			width: 116px;
+		}
+		.gp-star {
+			right: 66px;
+			bottom: 18px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.gp-motion, .gp-aura, .gp-orbit-star, .gp-ground {
+			animation: none !important;
+		}
+	}
+
+	@keyframes gpIdleBreathe {
+		0%, 100% { transform: translateY(0px) scale(1, 1) rotate(0deg); }
+		50% { transform: translateY(-4px) scale(1.018, 0.988) rotate(-0.8deg); }
+	}
+	@keyframes gpShadowBreathe {
+		0%, 100% { transform: scaleX(1); opacity: 0.72; }
+		50% { transform: scaleX(0.9); opacity: 0.48; }
+	}
+	@keyframes gpAuraPulse {
+		0%, 100% { transform: scale(0.96); opacity: 0.72; }
+		50% { transform: scale(1.06); opacity: 0.9; }
+	}
+	@keyframes gpIdeaHop {
+		0%, 100% { transform: translateY(0) scale(1, 1); }
+		28% { transform: translateY(-9px) scale(0.97, 1.04); }
+		55% { transform: translateY(0) scale(1.03, 0.96); }
+	}
+	@keyframes gpHeadpatSquish {
+		0%, 100% { transform: translateY(0) scale(1, 1); }
+		45% { transform: translateY(4px) scale(1.06, 0.93); }
+	}
+	@keyframes gpSleepySway {
+		0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+		50% { transform: translateY(2px) rotate(1.7deg); }
+	}
+	@keyframes gpComicShake {
+		0%, 100% { transform: translateX(0) rotate(0deg); }
+		25% { transform: translateX(-6px) rotate(-3.5deg); }
+		75% { transform: translateX(6px) rotate(3.5deg); }
+	}
+	@keyframes gpStickerPop {
+		0% { transform: scale(0.84, 1.14) translateY(6px); }
+		45% { transform: scale(1.09, 0.92) translateY(-5px); }
+		75% { transform: scale(0.98, 1.03) translateY(0); }
+		100% { transform: scale(1, 1) translateY(0); }
+	}
+	@keyframes gpStarTwinkle {
+		0%, 100% { opacity: 0.35; transform: scale(0.85) rotate(0deg); }
+		50% { opacity: 1; transform: scale(1.22) rotate(22deg); }
+	}
+	@keyframes gpFloatUpMote {
+		0% { opacity: 0; transform: translate(var(--tx0), 0) scale(0.6) rotate(0deg); }
+		22% { opacity: 1; }
+		100% { opacity: 0; transform: translate(var(--tx1), -60px) scale(1.16) rotate(var(--rot)); }
+	}
+
+	/* ===== 悬浮层避让：桌宠停靠在右侧悬浮按钮左侧，避免与按钮或正文重叠 ===== */
+	@media (max-width: 1024px) {
+		.gp-pet {
+			--gp-size: 120px;
+			right: 72px;
+			bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+		}
+	}
+
+	@media (max-width: 480px) {
+		.gp-pet {
+			--gp-size: 104px;
+			right: 60px;
+			bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+		}
+		.gp-bubble {
+			min-width: 120px;
+			max-width: min(64vw, 210px);
+			font-size: 12px;
+		}
+	}
+
+	/* 滚动中淡出，停止滚动后恢复 */
+	.gp-pet.is-scrolling {
+		opacity: 0.14;
+		pointer-events: none;
+	}
+
+	/* 沉浸阅读模式下由 JS 收起桌宠 */
+	body.reading-immersive .gp-pet {
+		opacity: 0;
+		pointer-events: none;
+		transform: translateY(28px) scale(0.86);
+	}
+</style>

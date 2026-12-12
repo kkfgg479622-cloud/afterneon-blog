@@ -1,0 +1,61 @@
+import type { GalleryConfig } from "@/types/galleryConfig";
+
+export const galleryConfig: GalleryConfig = {
+	columnWidth: 280,
+	albums: [
+		{
+			id: "2077-ai-cinema",
+			name: "2077 · AI 娘电影剧照",
+			description: "以陪伴建站的 AI 娘们为主角创作的赛博朋克 2077 剧场版光影：高架六轮车小队合照、暖灯独读、深空拨星轨、深夜车库与破晓天台。",
+			date: "2026-12-12",
+			location: "Night City // AI Squad",
+			tags: ["2077", "AI 娘", "电影感"],
+			cover: "/gallery/2077-ai-cinema/cover.webp",
+		},
+		{
+			id: "night-city-2077",
+			name: "夜之城实景漫游 · Night City 2077",
+			description: "《赛博朋克 2077》游戏实机取景与夜之城摄影精选：全息锦鲤、科罗纳多大桥、彼得化学大坝与白昼雾霾下的巨构反差。",
+			date: "2026-12-12",
+			location: "Night City // 实机取景",
+			tags: ["2077", "赛博都市", "实景"],
+			cover: "/gallery/night-city-2077/cover.webp",
+		},
+		{
+			id: "ai-girl-portraits",
+			name: "AI 娘群像图鉴 · AI Girls",
+			description: "Gemini、DeepSeek、Claude、GPT、Grok、Kimi、Qwen 与 GLM——八位风格各异的 AI 娘角色群像收藏。",
+			date: "2026-12-12",
+			location: "AFTER // NEON 档案室",
+			tags: ["AI 娘", "角色设定", "收藏"],
+			cover: "/gallery/ai-girl-portraits/cover.webp",
+		},
+		{
+			id: "gemini-stickers-hd",
+			name: "吉米奈高精贴纸原稿 · 16 态",
+			description: "以网站桌宠画风重绘的 16 张高清吉米奈贴纸原画：宇航服、极光星、派对、微醺、倒挂失重与拍桌乱码。",
+			date: "2026-12-11",
+			location: "Gemini Pet // 贴纸工坊",
+			tags: ["吉米奈", "贴纸", "AI 娘"],
+			cover: "/gallery/gemini-stickers-hd/cover.webp",
+		},
+		{
+			id: "neon-midnight",
+			name: "霓虹夜行 · Neon Midnight",
+			description: "雨后的城市天际线、潮湿街巷与折射在水洼里的青粉霓虹。",
+			date: "2026-12-01",
+			location: "Night City // 雨夜切片",
+			tags: ["霓虹", "雨夜", "赛博都市"],
+			cover: "/gallery/neon-midnight/cover.jpg",
+		},
+		{
+			id: "desk-solitude",
+			name: "深夜案头 · Midnight Desk",
+			description: "窗外雨线滑落，一杯热咖啡与屏幕微光里的独处时刻。",
+			date: "2026-12-02",
+			location: "Studio // 零点窗畔",
+			tags: ["独处", "日常", "光影"],
+			cover: "/gallery/desk-solitude/cover.jpg",
+		},
+	],
+};

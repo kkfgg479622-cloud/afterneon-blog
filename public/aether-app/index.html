@@ -1,0 +1,3210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER · 星轨织梦 — Interactive Cosmic Audio-Visual Sandbox</title>
+  <style>
+:root {
+  --bg: #03050c;
+  --glass: rgba(9, 13, 28, 0.56);
+  --glass-hover: rgba(18, 25, 52, 0.72);
+  --border: rgba(140, 178, 255, 0.16);
+  --border-strong: rgba(162, 205, 255, 0.34);
+  --text: #eef3ff;
+  --muted: rgba(196, 212, 245, 0.65);
+  --cyan: #66e3ff;
+  --violet: #a98bff;
+  --gold: #ffd479;
+  --rose: #ff77a8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+#gl-canvas, #hud-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hud-canvas {
+  pointer-events: none;
+}
+
+/* Shared Glassmorphism */
+.ui-panel {
+  position: fixed;
+  z-index: 20;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Top Bar */
+#top-bar {
+  top: 18px;
+  left: 18px;
+  padding: 11px 18px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.brand-emblem {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 30% 30%, rgba(102, 227, 255, 0.35), rgba(169, 139, 255, 0.16) 65%, rgba(15, 20, 42, 0.6));
+  border: 1px solid rgba(130, 210, 255, 0.35);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  color: var(--cyan);
+  text-shadow: 0 0 12px rgba(102, 227, 255, 0.9);
+  box-shadow: 0 0 22px rgba(102, 227, 255, 0.18);
+}
+
+.brand h1 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.15;
+  color: #fff;
+}
+
+.brand h1 .cn {
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+  margin-left: 6px;
+}
+
+.subtitle {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+}
+
+.telemetry {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stat b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.dot.cyan { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.dot.gold { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.dot.violet { background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+
+/* Top Right Preset Bar */
+#preset-bar {
+  top: 18px;
+  right: 18px;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.preset-btn {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.preset-btn:hover {
+  color: #fff;
+  background: rgba(130, 175, 255, 0.12);
+}
+
+.preset-btn.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(102, 227, 255, 0.22), rgba(169, 139, 255, 0.24));
+  border-color: rgba(120, 210, 255, 0.42);
+  box-shadow: 0 0 18px rgba(102, 227, 255, 0.16);
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+  background: rgba(130, 175, 255, 0.18);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+/* Audio Awakening Banner */
+#audio-banner {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(11, 18, 38, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(102, 227, 255, 0.34);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(102, 227, 255, 0.14);
+  font-size: 12.5px;
+  color: #dce9ff;
+  pointer-events: none;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+#audio-banner b {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+#audio-banner.hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-10px);
+}
+
+.pulse-ring {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 0 0 rgba(102, 227, 255, 0.7);
+  animation: pulse 1.8s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(102, 227, 255, 0.75); }
+  70% { box-shadow: 0 0 0 10px rgba(102, 227, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(102, 227, 255, 0); }
+}
+
+/* Bottom Dock */
+#dock {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 15px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 28px);
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+
+@media (max-width: 1080px) {
+  #dock { flex-wrap: wrap; }
+}
+
+.dock-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.group-label {
+  font-size: 10.5px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  display: flex;
+  justify-content: space-between;
+}
+
+.group-label b {
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-control {
+  display: flex;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(140, 178, 255, 0.14);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.seg-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.seg-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.seg-btn.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(102, 227, 255, 0.24), rgba(169, 139, 255, 0.24));
+  border-color: rgba(125, 215, 255, 0.45);
+}
+
+.seg-btn.danger.active {
+  background: linear-gradient(135deg, rgba(255, 119, 168, 0.28), rgba(169, 139, 255, 0.3));
+  border-color: rgba(255, 135, 185, 0.55);
+}
+
+.inline-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-btn {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(140, 178, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.18s ease;
+}
+
+.mini-btn:hover {
+  color: #fff;
+  background: rgba(130, 175, 255, 0.18);
+  border-color: var(--border-strong);
+}
+
+.mini-btn.active {
+  color: var(--cyan);
+  border-color: rgba(102, 227, 255, 0.44);
+  background: rgba(102, 227, 255, 0.14);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 82px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(155, 190, 255, 0.22);
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cyan);
+  border: 2px solid #091024;
+  box-shadow: 0 0 10px rgba(102, 227, 255, 0.85);
+  cursor: pointer;
+}
+
+select {
+  height: 30px;
+  min-width: 102px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border-radius: 8px;
+  border: 1px solid rgba(140, 178, 255, 0.22);
+  background: rgba(12, 18, 38, 0.88);
+  color: var(--text);
+  font-size: 12px;
+  padding: 0 8px;
+  outline: none;
+  cursor: pointer;
+}
+
+select:hover {
+  border-color: var(--border-strong);
+}
+
+/* Zen Mode */
+body.zen .ui-panel,
+body.zen #audio-banner {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-10px);
+}
+
+body.zen #dock {
+  transform: translateX(-50%) translateY(18px);
+}
+
+#zen-hint {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(8, 12, 24, 0.65);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+body.zen #zen-hint.show {
+  opacity: 0.9;
+}
+
+#zen-hint b {
+  color: var(--cyan);
+}
+
+/* Toast */
+#toast {
+  position: fixed;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 30;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(10, 16, 36, 0.84);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(102, 227, 255, 0.36);
+  color: #eef6ff;
+  font-size: 12.5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 1180px) {
+  #preset-bar {
+    top: 78px;
+    left: 18px;
+    right: auto;
+    max-width: calc(100vw - 36px);
+    flex-wrap: wrap;
+  }
+  #audio-banner, #toast {
+    top: 136px;
+  }
+}
+
+@media (max-width: 780px) {
+  .telemetry { display: none; }
+}
+
+/* ================= 移动端 / 触控优化 ================= */
+
+/* 触控提示：只显示与当前输入方式匹配的一套 */
+.hint-touch { display: none; }
+
+@media (pointer: coarse) {
+  .hint-mouse { display: none; }
+  .hint-touch { display: inline; }
+}
+
+/* 预设栏：小屏改为单行横向滚动，不再换行堆积 */
+@media (max-width: 1180px) {
+  #preset-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #preset-bar::-webkit-scrollbar {
+    display: none;
+  }
+  #preset-bar .preset-btn,
+  #preset-bar .icon-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* 工具面板：小屏可折叠，折叠后只留一个按钮，把空间还给星空 */
+#dock-toggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  #dock-toggle {
+    display: inline-flex;
+  }
+
+  #dock {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+    bottom: 10px;
+  }
+
+  body.dock-collapsed #dock {
+    padding: 5px 8px;
+  }
+
+  body.dock-collapsed #dock .dock-group {
+    display: none;
+  }
+}
+
+/* 欢迎提示条：小屏单行、不遮挡预设栏，并自动消失（JS 负责） */
+@media (max-width: 780px) {
+  #audio-banner {
+    top: 132px;
+    max-width: calc(100vw - 24px);
+    padding: 7px 12px;
+    font-size: 11.5px;
+    border-radius: 14px;
+    text-align: center;
+    line-height: 1.4;
+  }
+}
+
+/* 系统减少动态效果偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring {
+    animation: none;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="hud-canvas"></canvas>
+  </div>
+
+  <!-- Top Left Title & Live Telemetry -->
+  <header id="top-bar" class="ui-panel">
+    <div class="brand">
+      <div class="brand-emblem">✦</div>
+      <div>
+        <h1>AETHER <span class="cn">星轨织梦</span></h1>
+        <p class="subtitle">引力即旋律 · 光轨即和声</p>
+      </div>
+    </div>
+    <div class="telemetry">
+      <span class="stat"><i class="dot cyan"></i>星体 <b id="stat-bodies">0</b></span>
+      <span class="stat"><i class="dot gold"></i>星尘 <b id="stat-dust">0</b></span>
+      <span class="stat"><i class="dot violet"></i><b id="stat-fps">60</b> FPS</span>
+    </div>
+  </header>
+
+  <!-- Top Right Presets & Quick Actions -->
+  <nav id="preset-bar" class="ui-panel">
+    <button class="preset-btn active" data-preset="binary" title="快捷键 1">1 双星圆舞</button>
+    <button class="preset-btn" data-preset="blackhole" title="快捷键 2">2 视界交响</button>
+    <button class="preset-btn" data-preset="threebody" title="快捷键 3">3 三体混沌</button>
+    <button class="preset-btn" data-preset="orrery" title="快捷键 4">4 黄金八音盒</button>
+    <button class="preset-btn" data-preset="void" title="快捷键 5">5 创世空白</button>
+    <div class="divider"></div>
+    <button id="btn-snapshot" class="icon-btn" title="保存当前宇宙为高清壁纸 (P)">📷</button>
+    <button id="btn-zen" class="icon-btn" title="纯净观赏模式 (H)">👁</button>
+    <a id="btn-back-site" href="/" class="preset-btn" style="display:none;text-decoration:none;border-color:rgba(102,227,255,0.35);color:#aef4ff;" title="返回 AFTER // NEON 主站">← 返回小站</a>
+  </nav>
+  <script>
+    if (window.self === window.top) {
+      var backBtn = document.getElementById('btn-back-site');
+      if (backBtn) backBtn.style.display = 'inline-flex';
+    }
+  </script>
+
+  <!-- Floating Audio Awakening Prompt (dismisses on first click) -->
+  <div id="audio-banner">
+    <span class="pulse-ring"></span>
+    <span class="hint-mouse">点击屏幕任意处唤醒宇宙交响 · <b>左键拖拽</b>发射星体 · <b>右键拖拽</b>播撒星尘</span>
+    <span class="hint-touch">轻点唤醒宇宙交响 · <b>单指拖拽</b>发射星体 · 切到<b>星尘画笔</b>后拖拽播撒星尘</span>
+  </div>
+
+  <!-- Bottom Control Dock -->
+  <footer id="dock" class="ui-panel">
+    <button id="dock-toggle" class="mini-btn" type="button" aria-expanded="true" title="收起/展开工具面板">
+      ▾
+    </button>
+    <!-- Creation Tool -->
+    <div class="dock-group">
+      <span class="group-label">造物工具</span>
+      <div class="seg-control" id="tool-select">
+        <button class="seg-btn active" data-tool="sling" title="左键拖拽发射星体，滚轮或下方调质量">✦ 发射星体</button>
+        <button class="seg-btn" data-tool="dust" title="左键拖拽播撒会受引力牵引的星云尘埃">☄ 星尘画笔</button>
+        <button class="seg-btn" data-tool="well" title="左键按住制造临时引力漩涡">◎ 引力之手</button>
+      </div>
+    </div>
+
+    <!-- Body Archetype -->
+    <div class="dock-group" id="body-group">
+      <span class="group-label">星体类型</span>
+      <div class="seg-control" id="type-select">
+        <button class="seg-btn" data-type="moon">卫星</button>
+        <button class="seg-btn active" data-type="planet">行星</button>
+        <button class="seg-btn" data-type="star">恒星</button>
+        <button class="seg-btn" data-type="pulsar">脉冲星</button>
+        <button class="seg-btn danger" data-type="blackhole">黑洞</button>
+      </div>
+    </div>
+
+    <!-- Time & Physics -->
+    <div class="dock-group">
+      <span class="group-label">时间流速 <b id="speed-label">1.0×</b></span>
+      <div class="inline-row">
+        <button id="btn-pause" class="mini-btn" title="暂停/继续 (Space)">⏸</button>
+        <input id="speed-slider" type="range" min="0.1" max="2.5" step="0.1" value="1.0" />
+        <button id="btn-pulse" class="mini-btn" title="释放引力波脉冲 (E)">⚡</button>
+        <button id="btn-reset" class="mini-btn" title="重置当前预设 (R)">↺</button>
+      </div>
+    </div>
+
+    <!-- Audio & Scale -->
+    <div class="dock-group">
+      <span class="group-label">星轨调式</span>
+      <div class="inline-row">
+        <button id="btn-audio" class="mini-btn active" title="开启/静音宇宙音乐 (M)">🔊</button>
+        <select id="scale-select">
+          <option value="pentatonic">星海五声</option>
+          <option value="lydian">利底亚梦境</option>
+          <option value="dorian">深空叙事</option>
+          <option value="hirajoshi">幽玄和风</option>
+          <option value="wholeTone">星云幻境</option>
+        </select>
+        <button id="btn-drone" class="mini-btn active" title="深空环境音底开关">〰</button>
+        <button id="btn-meridians" class="mini-btn active" title="显示/隐藏共鸣星环 (G)">◎</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Minimal Zen Hint (only shown in Zen mode) -->
+  <div id="zen-hint">按 <b>H</b> 恢复界面 · <b>Space</b> 暂停时间 · <b>P</b> 保存壁纸</div>
+
+  <!-- Toast Notification -->
+  <div id="toast"></div>
+
+  <script>
+    // 移动端 UI：工具面板可折叠 + 欢迎提示自动消失
+    (function () {
+      var dock = document.getElementById('dock');
+      var toggle = document.getElementById('dock-toggle');
+      var banner = document.getElementById('audio-banner');
+      var KEY = 'aether.dock.collapsed';
+      var small = window.matchMedia('(max-width: 900px)');
+
+      function applyCollapsed(collapsed) {
+        document.body.classList.toggle('dock-collapsed', collapsed);
+        if (toggle) {
+          toggle.textContent = collapsed ? '▴' : '▾';
+          toggle.setAttribute('aria-expanded', String(!collapsed));
+        }
+      }
+
+      if (toggle) {
+        var stored = null;
+        try {
+          stored = localStorage.getItem(KEY);
+        } catch (err) {
+          stored = null;
+        }
+        // 没有存过偏好时：小屏默认收起，给星空让出空间
+        applyCollapsed(stored === null ? small.matches : stored === '1');
+
+        toggle.addEventListener('click', function () {
+          var next = !document.body.classList.contains('dock-collapsed');
+          applyCollapsed(next);
+          try {
+            localStorage.setItem(KEY, next ? '1' : '0');
+          } catch (err) {
+            /* 隐私模式下忽略 */
+          }
+        });
+      }
+
+      // 欢迎提示条：8 秒后自动淡出，避免长期压在画面上
+      if (banner) {
+        setTimeout(function () {
+          banner.classList.add('hidden');
+        }, 8000);
+      }
+    })();
+  </script>
+
+  <!-- Bundled Single-File Standalone Build -->
+  <script>
+// === src\audio.js ===
+(function () {
+  'use strict';
+  window.Aether = window.Aether || {};
+
+  // Curated harmonic scales in semitones relative to root (D3 = 146.83 Hz / C3 = 130.81 Hz)
+  const SCALES = {
+    pentatonic: { root: 130.81, intervals: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31] },
+    lydian:     { root: 130.81, intervals: [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24] },
+    dorian:     { root: 146.83, intervals: [0, 2, 3, 5, 7, 9, 10, 12, 14, 15, 17, 19, 21, 22, 24] },
+    hirajoshi:  { root: 146.83, intervals: [0, 2, 3, 7, 8, 12, 14, 15, 19, 20, 24, 26, 27, 31] },
+    wholeTone:  { root: 130.81, intervals: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26] }
+  };
+
+  class CosmicAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.droneEnabled = true;
+      this.scaleName = 'pentatonic';
+      this.unlocked = false;
+      this.masterGain = null;
+      this.dryBus = null;
+      this.reverbBus = null;
+      this.delayBus = null;
+      this.droneGain = null;
+      this.droneOscs = [];
+      this.activeVoices = 0;
+      this.maxVoices = 24;
+      this.lastNoteTime = 0;
+    }
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        this.unlocked = true;
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      this.ctx = ctx;
+
+      // Master compressor -> master gain -> speakers
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 18;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.008;
+      comp.release.value = 0.25;
+
+      this.masterGain = ctx.createGain();
+      this.masterGain.gain.value = this.enabled ? 0.72 : 0.0001;
+      comp.connect(this.masterGain);
+      this.masterGain.connect(ctx.destination);
+
+      // Dry bus
+      this.dryBus = ctx.createGain();
+      this.dryBus.gain.value = 0.65;
+      this.dryBus.connect(comp);
+
+      // Lush stereo algorithmic convolution reverb
+      const convolver = ctx.createConvolver();
+      convolver.buffer = this._createCosmicIR(ctx, 3.6, 2.4);
+      const revFilter = ctx.createBiquadFilter();
+      revFilter.type = 'lowpass';
+      revFilter.frequency.value = 4200;
+      this.reverbBus = ctx.createGain();
+      this.reverbBus.gain.value = 0.62;
+      this.reverbBus.connect(convolver);
+      convolver.connect(revFilter);
+      revFilter.connect(comp);
+
+      // Dotted stereo ping-pong delay
+      const delayL = ctx.createDelay(1.2);
+      const delayR = ctx.createDelay(1.2);
+      delayL.delayTime.value = 0.34;
+      delayR.delayTime.value = 0.51;
+      const fbL = ctx.createGain();
+      const fbR = ctx.createGain();
+      fbL.gain.value = 0.32;
+      fbR.gain.value = 0.28;
+      const dFilter = ctx.createBiquadFilter();
+      dFilter.type = 'lowpass';
+      dFilter.frequency.value = 2600;
+      const merger = ctx.createChannelMerger(2);
+
+      this.delayBus = ctx.createGain();
+      this.delayBus.gain.value = 0.28;
+      this.delayBus.connect(dFilter);
+      dFilter.connect(delayL);
+      delayL.connect(fbL);
+      fbL.connect(delayR);
+      delayR.connect(fbR);
+      fbR.connect(delayL);
+      delayL.connect(merger, 0, 0);
+      delayR.connect(merger, 0, 1);
+      merger.connect(comp);
+
+      // Evolving ambient cosmic drone
+      this._setupDrone(ctx, comp);
+      this.unlocked = true;
+    }
+
+    _createCosmicIR(ctx, seconds, decay) {
+      const rate = ctx.sampleRate;
+      const length = Math.floor(rate * seconds);
+      const buf = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < length; i++) {
+          const t = i / length;
+          const env = Math.pow(1 - t, decay) * Math.min(1, i / (rate * 0.04));
+          const white = Math.random() * 2 - 1;
+          // Progressive high-frequency absorption for velvety tail
+          const alpha = 0.12 + 0.35 * (1 - t);
+          lp = lp + alpha * (white - lp);
+          data[i] = lp * env;
+        }
+      }
+      return buf;
+    }
+
+    _setupDrone(ctx, destination) {
+      this.droneGain = ctx.createGain();
+      this.droneGain.gain.value = this.droneEnabled ? 0.11 : 0.0001;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 340;
+      filter.Q.value = 1.6;
+
+      // Slow breathing LFO on drone filter
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.065;
+      lfoGain.gain.value = 140;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start();
+
+      filter.connect(this.droneGain);
+      this.droneGain.connect(destination);
+      this.droneGain.connect(this.reverbBus);
+
+      const ratios = [0.5, 0.749, 1.0, 1.502]; // Sub root, warm fifth, root, shimmering fifth
+      const types = ['sine', 'triangle', 'sine', 'sine'];
+      const gains = [0.45, 0.22, 0.3, 0.14];
+      const base = SCALES[this.scaleName].root;
+
+      ratios.forEach((r, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = types[idx];
+        osc.frequency.value = base * r;
+        osc.detune.value = (idx - 1.5) * 4.5;
+        g.gain.value = gains[idx];
+        osc.connect(g);
+        g.connect(filter);
+        osc.start();
+        this.droneOscs.push({ osc, ratio: r });
+      });
+    }
+
+    setScale(name) {
+      if (!SCALES[name]) return;
+      this.scaleName = name;
+      if (this.ctx && this.droneOscs.length) {
+        const now = this.ctx.currentTime;
+        const base = SCALES[name].root;
+        this.droneOscs.forEach(item => {
+          item.osc.frequency.setTargetAtTime(base * item.ratio, now, 0.8);
+        });
+      }
+    }
+
+    setEnabled(val) {
+      this.enabled = !!val;
+      if (this.ctx && this.masterGain) {
+        this.masterGain.gain.setTargetAtTime(this.enabled ? 0.72 : 0.0001, this.ctx.currentTime, 0.08);
+      }
+    }
+
+    setDroneEnabled(val) {
+      this.droneEnabled = !!val;
+      if (this.ctx && this.droneGain) {
+        this.droneGain.gain.setTargetAtTime(this.droneEnabled ? 0.11 : 0.0001, this.ctx.currentTime, 0.35);
+      }
+    }
+
+    _noteFreq(index, octaveShift = 0) {
+      const scale = SCALES[this.scaleName] || SCALES.pentatonic;
+      const arr = scale.intervals;
+      const idx = ((Math.round(index) % arr.length) + arr.length) % arr.length;
+      const semitones = arr[idx] + octaveShift * 12;
+      return scale.root * Math.pow(2, semitones / 12);
+    }
+
+    _makePan(ctx, panVal) {
+      const clamped = Math.max(-0.9, Math.min(0.9, panVal || 0));
+      if (typeof ctx.createStereoPanner === 'function') {
+        const p = ctx.createStereoPanner();
+        p.pan.value = clamped;
+        return p;
+      }
+      return ctx.createGain();
+    }
+
+    playOrbitNote(body, speedNorm = 0.5, pan = 0) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (this.activeVoices >= this.maxVoices) return;
+      if (now - this.lastNoteTime < 0.045) return;
+      this.lastNoteTime = now;
+
+      const ctx = this.ctx;
+      const type = body.type || 'planet';
+      // Smaller bodies play higher celestial notes; larger bodies play deeper notes
+      const noteIdx = body.noteIndex !== undefined ? body.noteIndex : Math.floor(Math.random() * 10);
+      let octave = 1;
+      let dur = 1.9;
+      let amp = 0.16;
+
+      if (type === 'moon') { octave = 2; dur = 1.3; amp = 0.11; }
+      else if (type === 'planet') { octave = 1; dur = 2.0; amp = 0.16; }
+      else if (type === 'star') { octave = 0; dur = 3.2; amp = 0.20; }
+      else if (type === 'pulsar') { octave = 2; dur = 1.6; amp = 0.14; }
+      else if (type === 'blackhole') { octave = -1; dur = 3.8; amp = 0.24; }
+
+      const freq = this._noteFreq(noteIdx, octave);
+      const velocityBoost = 0.72 + Math.min(0.65, speedNorm * 0.55);
+
+      this.activeVoices++;
+      const panner = this._makePan(ctx, pan);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(amp * velocityBoost, now + (type === 'star' || type === 'blackhole' ? 0.14 : 0.014));
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      // Carrier oscillator
+      const osc = ctx.createOscillator();
+      osc.type = (type === 'planet' || type === 'star') ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      // Subtle FM crystalline shimmer modulator
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      mod.type = 'sine';
+      mod.frequency.setValueAtTime(freq * (type === 'pulsar' ? 3 : 2), now);
+      const modAmt = type === 'moon' ? freq * 0.6 : type === 'pulsar' ? freq * 1.1 : freq * 0.28;
+      modGain.gain.setValueAtTime(modAmt, now);
+      modGain.gain.exponentialRampToValueAtTime(0.01, now + dur * 0.45);
+      mod.connect(modGain);
+      modGain.connect(osc.frequency);
+
+      // Gentle low-pass filter envelope
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(Math.min(9000, freq * 5.2), now);
+      filt.frequency.exponentialRampToValueAtTime(Math.max(320, freq * 1.4), now + dur);
+
+      osc.connect(filt);
+      filt.connect(env);
+      env.connect(panner);
+      panner.connect(this.dryBus);
+      panner.connect(this.reverbBus);
+      if (type === 'moon' || type === 'pulsar') panner.connect(this.delayBus);
+
+      osc.start(now);
+      mod.start(now);
+      osc.stop(now + dur + 0.08);
+      mod.stop(now + dur + 0.08);
+      osc.onended = () => {
+        this.activeVoices = Math.max(0, this.activeVoices - 1);
+      };
+
+      // Pulsar triggers a delicate shimmering fifth harmonic sparkle
+      if (type === 'pulsar' && this.activeVoices < this.maxVoices - 1) {
+        this._playSparkle(ctx, freq * 1.5, now + 0.08, 0.07, pan);
+      }
+    }
+
+    _playSparkle(ctx, freq, startTime, amp, pan) {
+      this.activeVoices++;
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      const panner = this._makePan(ctx, pan);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+      env.gain.setValueAtTime(0.0001, startTime);
+      env.gain.linearRampToValueAtTime(amp, startTime + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.9);
+      osc.connect(env);
+      env.connect(panner);
+      panner.connect(this.reverbBus);
+      panner.connect(this.delayBus);
+      osc.start(startTime);
+      osc.stop(startTime + 0.95);
+      osc.onended = () => { this.activeVoices = Math.max(0, this.activeVoices - 1); };
+    }
+
+    playLaunch(type, pan = 0) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const freq = this._noteFreq(type === 'blackhole' ? 0 : type === 'star' ? 2 : type === 'planet' ? 5 : 8, 1);
+      const osc = this.ctx.createOscillator();
+      const env = this.ctx.createGain();
+      const panner = this._makePan(this.ctx, pan);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.85, now);
+      osc.frequency.exponentialRampToValueAtTime(freq, now + 0.09);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.11, now + 0.015);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+      osc.connect(env);
+      env.connect(panner);
+      panner.connect(this.dryBus);
+      panner.connect(this.reverbBus);
+      osc.start(now);
+      osc.stop(now + 0.7);
+    }
+
+    playMerger(mass, pan = 0) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      const panner = this._makePan(ctx, pan);
+      panner.connect(this.dryBus);
+      panner.connect(this.reverbBus);
+
+      // Sub impact drop
+      const sub = ctx.createOscillator();
+      const subEnv = ctx.createGain();
+      sub.type = 'sine';
+      const startF = Math.max(68, 145 - Math.min(70, Math.sqrt(mass) * 2.2));
+      sub.frequency.setValueAtTime(startF, now);
+      sub.frequency.exponentialRampToValueAtTime(34, now + 0.75);
+      subEnv.gain.setValueAtTime(0.0001, now);
+      subEnv.gain.linearRampToValueAtTime(0.32, now + 0.012);
+      subEnv.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+      sub.connect(subEnv);
+      subEnv.connect(panner);
+      sub.start(now);
+      sub.stop(now + 1.15);
+
+      // Shimmering triad bloom
+      const baseIdx = Math.floor(Math.random() * 5);
+      [0, 2, 4].forEach((offset, i) => {
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(this._noteFreq(baseIdx + offset, 1), now + i * 0.035);
+        env.gain.setValueAtTime(0.0001, now + i * 0.035);
+        env.gain.linearRampToValueAtTime(0.08, now + i * 0.035 + 0.06);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+        osc.connect(env);
+        env.connect(panner);
+        osc.start(now + i * 0.035);
+        osc.stop(now + 2.5);
+      });
+    }
+
+    playBlackHoleBirth(pan = 0) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      const panner = this._makePan(ctx, pan);
+      panner.connect(this.dryBus);
+      panner.connect(this.reverbBus);
+
+      // Deep singularity boom
+      const sub = ctx.createOscillator();
+      const subEnv = ctx.createGain();
+      sub.type = 'sawtooth';
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(420, now);
+      filt.frequency.exponentialRampToValueAtTime(55, now + 2.8);
+      sub.frequency.setValueAtTime(92, now);
+      sub.frequency.exponentialRampToValueAtTime(28, now + 2.6);
+      subEnv.gain.setValueAtTime(0.0001, now);
+      subEnv.gain.linearRampToValueAtTime(0.36, now + 0.05);
+      subEnv.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+      sub.connect(filt);
+      filt.connect(subEnv);
+      subEnv.connect(panner);
+      sub.start(now);
+      sub.stop(now + 3.3);
+
+      // Ethereal high crystal halo
+      [0, 4, 7].forEach((n, idx) => {
+        this._playSparkle(ctx, this._noteFreq(n, 2), now + 0.12 + idx * 0.08, 0.085, pan);
+      });
+    }
+
+    playPulse() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.6);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.24, now + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+      osc.connect(env);
+      env.connect(this.dryBus);
+      env.connect(this.reverbBus);
+      osc.start(now);
+      osc.stop(now + 0.95);
+    }
+  }
+
+  window.Aether.CosmicAudio = CosmicAudio;
+})();
+
+
+// === src\physics.js ===
+(function () {
+  'use strict';
+  window.Aether = window.Aether || {};
+
+  const ARCHETYPES = {
+    moon: {
+      mass: 12,
+      radius: 4.2,
+      palettes: [
+        [0.72, 0.92, 1.0],
+        [0.86, 0.88, 1.0],
+        [0.62, 0.98, 0.92]
+      ]
+    },
+    planet: {
+      mass: 42,
+      radius: 8.2,
+      palettes: [
+        [0.38, 0.88, 1.0],   // Cerulean
+        [1.0, 0.72, 0.42],   // Amber
+        [0.78, 0.56, 1.0],   // Amethyst
+        [1.0, 0.48, 0.68],   // Rose
+        [0.38, 0.96, 0.78]   // Jade
+      ]
+    },
+    star: {
+      mass: 480,
+      radius: 18,
+      palettes: [
+        [1.0, 0.84, 0.48],   // Solar Gold
+        [0.58, 0.86, 1.0],   // Blue Giant
+        [1.0, 0.56, 0.38]    // Crimson Amber
+      ]
+    },
+    pulsar: {
+      mass: 240,
+      radius: 10.5,
+      palettes: [
+        [0.42, 0.96, 1.0],
+        [0.74, 0.68, 1.0]
+      ]
+    },
+    blackhole: {
+      mass: 1850,
+      radius: 21,
+      palettes: [
+        [1.0, 0.68, 0.34]    // Accretion Gold-Violet tint
+      ]
+    }
+  };
+
+  class CosmicPhysics {
+    constructor() {
+      this.G = 1350;
+      this.softeningSq = 180;
+      this.bodies = [];
+      this.shockwaves = [];
+      this.ripples = [];
+      this.nextId = 1;
+      this.time = 0;
+
+      // Meridian ring angles (6 golden spokes = 60 deg apart)
+      this.meridianCount = 6;
+      this.meridianFlash = new Float32Array(this.meridianCount);
+
+      // Temporary interactive gravity well
+      this.well = { active: false, x: 0, y: 0, strength: 1600 };
+
+      // 12,000 flat typed-array stardust pool for blazing GPU upload
+      this.maxDust = 12000;
+      this.dustCount = 0;
+      this.dustCursor = 0;
+      this.dx = new Float32Array(this.maxDust);
+      this.dy = new Float32Array(this.maxDust);
+      this.dvx = new Float32Array(this.maxDust);
+      this.dvy = new Float32Array(this.maxDust);
+      this.dr = new Float32Array(this.maxDust);
+      this.dg = new Float32Array(this.maxDust);
+      this.db = new Float32Array(this.maxDust);
+      this.dlife = new Float32Array(this.maxDust);
+      this.dmaxLife = new Float32Array(this.maxDust);
+      this.dsize = new Float32Array(this.maxDust);
+
+      // Callbacks wired by main.js
+      this.onNote = null;
+      this.onMerger = null;
+      this.onBlackHoleBirth = null;
+    }
+
+    clear() {
+      this.bodies = [];
+      this.shockwaves = [];
+      this.ripples = [];
+      this.dustCount = 0;
+      this.dustCursor = 0;
+      this.dlife.fill(0);
+      this.meridianFlash.fill(0);
+    }
+
+    addBody(opts) {
+      const type = opts.type || 'planet';
+      const spec = ARCHETYPES[type] || ARCHETYPES.planet;
+      const palette = opts.color || spec.palettes[Math.floor(Math.random() * spec.palettes.length)];
+      const mass = opts.mass !== undefined ? opts.mass : spec.mass;
+      const radius = opts.radius !== undefined ? opts.radius : spec.radius;
+      const angle = Math.atan2(opts.y || 0, opts.x || 0);
+      const sector = this._angleToSector(angle);
+
+      const body = {
+        id: this.nextId++,
+        type,
+        x: opts.x || 0,
+        y: opts.y || 0,
+        vx: opts.vx || 0,
+        vy: opts.vy || 0,
+        ax: 0,
+        ay: 0,
+        mass,
+        radius,
+        color: [palette[0], palette[1], palette[2]],
+        trail: [],
+        maxTrail: type === 'blackhole' ? 45 : type === 'star' ? 140 : 170,
+        noteIndex: opts.noteIndex !== undefined ? opts.noteIndex : (this.nextId * 3) % 12,
+        lastSector: sector,
+        noteCooldown: 0.25,
+        glowPulse: 0.7,
+        spin: Math.random() * Math.PI * 2,
+        spinRate: type === 'pulsar' ? 5.2 : type === 'blackhole' ? 1.4 : 0.4,
+        fixed: !!opts.fixed
+      };
+
+      this.bodies.push(body);
+      return body;
+    }
+
+    spawnDust(x, y, vx, vy, color, size = 2.0, life = 18) {
+      const idx = this.dustCursor;
+      this.dustCursor = (this.dustCursor + 1) % this.maxDust;
+      if (this.dustCount < this.maxDust) this.dustCount++;
+
+      this.dx[idx] = x;
+      this.dy[idx] = y;
+      this.dvx[idx] = vx;
+      this.dvy[idx] = vy;
+      this.dr[idx] = color[0];
+      this.dg[idx] = color[1];
+      this.db[idx] = color[2];
+      this.dlife[idx] = life;
+      this.dmaxLife[idx] = life;
+      this.dsize[idx] = size;
+    }
+
+    spawnDustBurst(x, y, count, color, speedMin = 20, speedMax = 140, baseVx = 0, baseVy = 0) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = speedMin + Math.pow(Math.random(), 1.3) * (speedMax - speedMin);
+        const jitter = 0.8 + Math.random() * 0.4;
+        this.spawnDust(
+          x + Math.cos(a) * (Math.random() * 8),
+          y + Math.sin(a) * (Math.random() * 8),
+          baseVx + Math.cos(a) * spd,
+          baseVy + Math.sin(a) * spd,
+          [
+            Math.min(1, color[0] * jitter + 0.1),
+            Math.min(1, color[1] * jitter + 0.08),
+            Math.min(1, color[2] * jitter + 0.1)
+          ],
+          1.4 + Math.random() * 2.4,
+          7 + Math.random() * 14
+        );
+      }
+    }
+
+    spawnAccretionDisk(cx, cy, centralMass, count, rMin, rMax, colorInner, colorOuter, baseVx = 0, baseVy = 0) {
+      for (let i = 0; i < count; i++) {
+        const t = Math.pow(Math.random(), 1.35);
+        const r = rMin + t * (rMax - rMin);
+        const angle = Math.random() * Math.PI * 2;
+        const vOrb = Math.sqrt((this.G * centralMass) / Math.max(20, r)) * (0.94 + Math.random() * 0.12);
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        const vx = baseVx - Math.sin(angle) * vOrb;
+        const vy = baseVy + Math.cos(angle) * vOrb;
+        const col = [
+          colorInner[0] * (1 - t) + colorOuter[0] * t,
+          colorInner[1] * (1 - t) + colorOuter[1] * t,
+          colorInner[2] * (1 - t) + colorOuter[2] * t
+        ];
+        this.spawnDust(x, y, vx, vy, col, 1.3 + (1 - t) * 2.1, 45 + Math.random() * 60);
+      }
+    }
+
+    triggerGravitationalPulse(cx, cy, strength = 220) {
+      this.shockwaves.push({
+        x: cx,
+        y: cy,
+        radius: 12,
+        maxRadius: 680,
+        alpha: 1.0,
+        color: [0.48, 0.88, 1.0],
+        width: 3.5
+      });
+
+      for (let i = 0; i < this.bodies.length; i++) {
+        const b = this.bodies[i];
+        if (b.fixed) continue;
+        const dx = b.x - cx;
+        const dy = b.y - cy;
+        const dist = Math.hypot(dx, dy) + 30;
+        const kick = (strength * 120) / (dist + 80);
+        const massScale = Math.min(1.2, 45 / Math.sqrt(b.mass + 10));
+        b.vx += (dx / dist) * kick * massScale;
+        b.vy += (dy / dist) * kick * massScale;
+        b.glowPulse = 1.0;
+      }
+
+      for (let i = 0; i < this.dustCount; i++) {
+        if (this.dlife[i] <= 0) continue;
+        const dx = this.dx[i] - cx;
+        const dy = this.dy[i] - cy;
+        const dist = Math.hypot(dx, dy) + 25;
+        if (dist < 620) {
+          const kick = (strength * 140) / (dist + 60);
+          this.dvx[i] += (dx / dist) * kick;
+          this.dvy[i] += (dy / dist) * kick;
+        }
+      }
+    }
+
+    _angleToSector(angle) {
+      let norm = angle / (Math.PI * 2);
+      if (norm < 0) norm += 1;
+      return Math.floor(norm * this.meridianCount) % this.meridianCount;
+    }
+
+    _computeBodyAccels() {
+      const bodies = this.bodies;
+      const n = bodies.length;
+      const G = this.G;
+      const epsSq = this.softeningSq;
+
+      for (let i = 0; i < n; i++) {
+        bodies[i].ax = 0;
+        bodies[i].ay = 0;
+      }
+
+      for (let i = 0; i < n; i++) {
+        const a = bodies[i];
+        for (let j = i + 1; j < n; j++) {
+          const b = bodies[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const distSq = dx * dx + dy * dy + epsSq;
+          const invDist = 1 / Math.sqrt(distSq);
+          const invDist3 = invDist * invDist * invDist;
+          const f = G * invDist3;
+          if (!a.fixed) {
+            a.ax += dx * f * b.mass;
+            a.ay += dy * f * b.mass;
+          }
+          if (!b.fixed) {
+            b.ax -= dx * f * a.mass;
+            b.ay -= dy * f * a.mass;
+          }
+        }
+
+        // Temporary user gravity hand
+        if (this.well.active && !a.fixed) {
+          const dx = this.well.x - a.x;
+          const dy = this.well.y - a.y;
+          const distSq = dx * dx + dy * dy + 650;
+          const invDist = 1 / Math.sqrt(distSq);
+          const f = (G * this.well.strength) * invDist * invDist * invDist;
+          a.ax += dx * f;
+          a.ay += dy * f;
+        }
+      }
+    }
+
+    step(dtRaw, timeScale = 1.0) {
+      const dt = Math.min(0.032, dtRaw) * timeScale;
+      if (dt <= 0) return;
+      this.time += dt;
+
+      const substeps = 4;
+      const subDt = dt / substeps;
+
+      for (let s = 0; s < substeps; s++) {
+        this._computeBodyAccels();
+        const bodies = this.bodies;
+
+        // Velocity Verlet half-kick + drift
+        for (let i = 0; i < bodies.length; i++) {
+          const b = bodies[i];
+          if (b.fixed) continue;
+          b.vx += b.ax * (subDt * 0.5);
+          b.vy += b.ay * (subDt * 0.5);
+          b.x += b.vx * subDt;
+          b.y += b.vy * subDt;
+        }
+
+        // Second half-kick with updated accelerations
+        this._computeBodyAccels();
+        for (let i = 0; i < bodies.length; i++) {
+          const b = bodies[i];
+          if (b.fixed) continue;
+          b.vx += b.ax * (subDt * 0.5);
+          b.vy += b.ay * (subDt * 0.5);
+        }
+
+        this._resolveCollisions();
+      }
+
+      // Update trails, spin, glow, and meridian harmonic resonance
+      for (let i = 0; i < this.meridianCount; i++) {
+        this.meridianFlash[i] *= Math.pow(0.08, dt);
+      }
+
+      for (let i = 0; i < this.bodies.length; i++) {
+        const b = this.bodies[i];
+        b.spin += b.spinRate * dt;
+        b.glowPulse = Math.max(0, b.glowPulse - dt * 1.4);
+        b.noteCooldown = Math.max(0, b.noteCooldown - dt);
+
+        // Record orbital ribbon trail
+        if (b.trail.length === 0 || Math.hypot(b.x - b.trail[b.trail.length - 1].x, b.y - b.trail[b.trail.length - 1].y) > 2.6) {
+          b.trail.push({ x: b.x, y: b.y });
+          if (b.trail.length > b.maxTrail) b.trail.shift();
+        }
+
+        // Pulsar emits subtle stardust sparkles from its poles
+        if (b.type === 'pulsar' && Math.random() < 0.45) {
+          const dir = Math.random() < 0.5 ? b.spin : b.spin + Math.PI;
+          const spd = 70 + Math.random() * 90;
+          this.spawnDust(
+            b.x + Math.cos(dir) * b.radius,
+            b.y + Math.sin(dir) * b.radius,
+            b.vx + Math.cos(dir) * spd,
+            b.vy + Math.sin(dir) * spd,
+            [0.52, 0.96, 1.0],
+            1.6,
+            2.2
+          );
+        }
+
+        // Meridian crossing detection -> musical note!
+        const distFromOrigin = Math.hypot(b.x, b.y);
+        if (distFromOrigin > 26 && b.noteCooldown <= 0) {
+          const sector = this._angleToSector(Math.atan2(b.y, b.x));
+          if (sector !== b.lastSector) {
+            b.lastSector = sector;
+            b.noteCooldown = b.type === 'moon' ? 0.32 : 0.46;
+            b.glowPulse = 1.0;
+            this.meridianFlash[sector] = 1.0;
+
+            const speed = Math.hypot(b.vx, b.vy);
+            this.ripples.push({
+              x: b.x,
+              y: b.y,
+              radius: b.radius + 2,
+              maxRadius: b.radius + 54 + Math.min(48, speed * 0.16),
+              alpha: 0.85,
+              color: b.color
+            });
+
+            if (this.onNote) {
+              this.onNote(b, Math.min(1, speed / 260));
+            }
+          }
+        }
+      }
+
+      // Step stardust particles (single optimized loop)
+      this._stepDust(dt);
+
+      // Step visual shockwaves & ripples
+      for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+        const w = this.shockwaves[i];
+        w.radius += (w.maxRadius - w.radius) * Math.min(1, dt * 3.8) + 85 * dt;
+        w.alpha = Math.max(0, 1 - w.radius / w.maxRadius);
+        if (w.alpha <= 0.01) this.shockwaves.splice(i, 1);
+      }
+
+      for (let i = this.ripples.length - 1; i >= 0; i--) {
+        const rp = this.ripples[i];
+        rp.radius += (rp.maxRadius - rp.radius) * Math.min(1, dt * 4.5) + 18 * dt;
+        rp.alpha = Math.max(0, (1 - rp.radius / rp.maxRadius) * 0.85);
+        if (rp.alpha <= 0.01) this.ripples.splice(i, 1);
+      }
+    }
+
+    _stepDust(dt) {
+      const count = this.dustCount;
+      if (count === 0) return;
+
+      // Gather attractors (stars, blackholes, pulsars, and planets)
+      const attractors = [];
+      for (let j = 0; j < this.bodies.length; j++) {
+        const b = this.bodies[j];
+        if (b.mass >= 25) attractors.push(b);
+      }
+      const aLen = attractors.length;
+      const G = this.G;
+      const wellActive = this.well.active;
+      const wx = this.well.x;
+      const wy = this.well.y;
+      const wStr = G * this.well.strength;
+
+      const dxArr = this.dx, dyArr = this.dy;
+      const vxArr = this.dvx, vyArr = this.dvy;
+      const lifeArr = this.dlife;
+
+      for (let i = 0; i < count; i++) {
+        let life = lifeArr[i];
+        if (life <= 0) continue;
+        life -= dt;
+        if (life <= 0) {
+          lifeArr[i] = 0;
+          continue;
+        }
+        lifeArr[i] = life;
+
+        let x = dxArr[i];
+        let y = dyArr[i];
+        let vx = vxArr[i];
+        let vy = vyArr[i];
+        let ax = 0;
+        let ay = 0;
+        let swallowed = false;
+
+        for (let j = 0; j < aLen; j++) {
+          const b = attractors[j];
+          const rx = b.x - x;
+          const ry = b.y - y;
+          const d2 = rx * rx + ry * ry + 140;
+          if (b.type === 'blackhole' && d2 < b.radius * b.radius * 1.15) {
+            // Relativistic polar jet ejection for 30% of swallowed particles!
+            if (Math.random() < 0.35) {
+              const jetAngle = b.spin * 0.25 + (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.22;
+              const jetSpd = 240 + Math.random() * 190;
+              x = b.x + Math.cos(jetAngle) * (b.radius * 1.35);
+              y = b.y + Math.sin(jetAngle) * (b.radius * 1.35);
+              vx = b.vx + Math.cos(jetAngle) * jetSpd;
+              vy = b.vy + Math.sin(jetAngle) * jetSpd;
+              this.dr[i] = 0.65;
+              this.dg[i] = 0.92;
+              this.db[i] = 1.0;
+              lifeArr[i] = 3.2;
+              this.dmaxLife[i] = 3.2;
+              swallowed = true;
+              break;
+            } else {
+              lifeArr[i] = 0;
+              swallowed = true;
+              break;
+            }
+          }
+          const inv = 1 / Math.sqrt(d2);
+          const f = G * b.mass * inv * inv * inv;
+          ax += rx * f;
+          ay += ry * f;
+        }
+
+        if (swallowed) {
+          dxArr[i] = x; dyArr[i] = y;
+          vxArr[i] = vx; vyArr[i] = vy;
+          continue;
+        }
+
+        if (wellActive) {
+          const rx = wx - x;
+          const ry = wy - y;
+          const d2 = rx * rx + ry * ry + 500;
+          const inv = 1 / Math.sqrt(d2);
+          const f = wStr * inv * inv * inv;
+          // Slight tangential swirl makes the gravity hand feel magical
+          ax += rx * f - ry * f * 0.22;
+          ay += ry * f + rx * f * 0.22;
+        }
+
+        vx += ax * dt;
+        vy += ay * dt;
+        // Subtle velocity cap so nothing teleports to NaN
+        const spd2 = vx * vx + vy * vy;
+        if (spd2 > 640000) {
+          const s = 800 / Math.sqrt(spd2);
+          vx *= s; vy *= s;
+        }
+        x += vx * dt;
+        y += vy * dt;
+
+        dxArr[i] = x; dyArr[i] = y;
+        vxArr[i] = vx; vyArr[i] = vy;
+      }
+    }
+
+    _resolveCollisions() {
+      const bodies = this.bodies;
+      for (let i = 0; i < bodies.length; i++) {
+        const a = bodies[i];
+        if (!a) continue;
+        for (let j = i + 1; j < bodies.length; j++) {
+          const b = bodies[j];
+          if (!b) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const minDist = (a.radius + b.radius) * 0.78;
+          if (dx * dx + dy * dy < minDist * minDist) {
+            // Merge smaller into larger (blackhole always absorbs)
+            let big = a, small = b, removeIdx = j;
+            if (b.type === 'blackhole' && a.type !== 'blackhole') {
+              big = b; small = a; removeIdx = i;
+            } else if (a.type !== 'blackhole' && b.mass > a.mass) {
+              big = b; small = a; removeIdx = i;
+            }
+
+            const totalMass = big.mass + small.mass;
+            if (!big.fixed) {
+              big.vx = (big.vx * big.mass + small.vx * small.mass) / totalMass;
+              big.vy = (big.vy * big.mass + small.vy * small.mass) / totalMass;
+            }
+            big.mass = Math.min(6000, totalMass);
+            big.radius = Math.min(34, Math.cbrt(big.radius * big.radius * big.radius + small.radius * small.radius * small.radius * 0.65));
+            big.glowPulse = 1.0;
+
+            const impactX = (big.x + small.x) * 0.5;
+            const impactY = (big.y + small.y) * 0.5;
+
+            // Check Chandrasekhar collapse into Black Hole!
+            let becameBH = false;
+            if (big.type !== 'blackhole' && big.mass >= 1200) {
+              big.type = 'blackhole';
+              big.radius = Math.max(20, Math.min(28, big.radius));
+              big.color = [1.0, 0.68, 0.36];
+              big.maxTrail = 40;
+              becameBH = true;
+            }
+
+            this.shockwaves.push({
+              x: impactX,
+              y: impactY,
+              radius: big.radius,
+              maxRadius: becameBH ? 520 : Math.min(320, 110 + Math.sqrt(totalMass) * 5.5),
+              alpha: 1.0,
+              color: becameBH ? [0.82, 0.55, 1.0] : small.color,
+              width: becameBH ? 4.5 : 2.6
+            });
+
+            this.spawnDustBurst(
+              impactX,
+              impactY,
+              becameBH ? 320 : Math.min(180, 45 + Math.floor(small.radius * 8)),
+              becameBH ? [1.0, 0.72, 0.4] : small.color,
+              25,
+              becameBH ? 260 : 155,
+              big.vx,
+              big.vy
+            );
+
+            bodies.splice(removeIdx, 1);
+            if (becameBH && this.onBlackHoleBirth) {
+              this.onBlackHoleBirth(big);
+            } else if (this.onMerger) {
+              this.onMerger(big, small);
+            }
+            if (removeIdx === i) {
+              i--;
+              break;
+            } else {
+              j--;
+            }
+          }
+        }
+      }
+    }
+
+    // Symplectic trajectory lookahead for live sling preview
+    predictPath(x0, y0, vx0, vy0, mass, steps = 150) {
+      const pts = [];
+      let x = x0, y = y0, vx = vx0, vy = vy0;
+      const dt = 0.022;
+      const G = this.G;
+      const epsSq = this.softeningSq;
+      const bodies = this.bodies;
+      let hit = false;
+
+      for (let s = 0; s < steps; s++) {
+        let ax = 0, ay = 0;
+        for (let j = 0; j < bodies.length; j++) {
+          const b = bodies[j];
+          const dx = b.x - x;
+          const dy = b.y - y;
+          const d2 = dx * dx + dy * dy + epsSq;
+          if (d2 < (b.radius + 6) * (b.radius + 6)) {
+            hit = true;
+            break;
+          }
+          const inv = 1 / Math.sqrt(d2);
+          const f = G * b.mass * inv * inv * inv;
+          ax += dx * f;
+          ay += dy * f;
+        }
+        if (hit) break;
+        vx += ax * dt;
+        vy += ay * dt;
+        x += vx * dt;
+        y += vy * dt;
+        if (s % 2 === 0) pts.push({ x, y });
+      }
+      return { pts, hit };
+    }
+  }
+
+  window.Aether.ARCHETYPES = ARCHETYPES;
+  window.Aether.CosmicPhysics = CosmicPhysics;
+})();
+
+
+// === src\renderer.js ===
+(function () {
+  'use strict';
+  window.Aether = window.Aether || {};
+
+  const NEBULA_VERT = `#version 300 es
+  in vec2 a_pos;
+  out vec2 v_uv;
+  void main() {
+    v_uv = a_pos * 0.5 + 0.5;
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+  }`;
+
+  const NEBULA_FRAG = `#version 300 es
+  precision highp float;
+  in vec2 v_uv;
+  out vec4 outColor;
+
+  uniform vec2 u_res;
+  uniform float u_time;
+  uniform vec2 u_cam;
+  uniform float u_zoom;
+  uniform int u_bhCount;
+  uniform vec4 u_bh[6]; // xy = screen px, z = screen radius, w = spin
+
+  float hash(vec2 p) {
+    p = fract(p * vec2(234.34, 435.345));
+    p += dot(p, p + 34.23);
+    return fract(p.x * p.y);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+    for (int i = 0; i < 5; i++) {
+      v += a * noise(p);
+      p = rot * p * 2.03 + vec2(13.1, 7.7);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  float starLayer(vec2 uv, float scale, float threshold, float time) {
+    vec2 gv = fract(uv * scale) - 0.5;
+    vec2 id = floor(uv * scale);
+    float h = hash(id);
+    if (h < threshold) return 0.0;
+    vec2 off = vec2(hash(id + 11.7) - 0.5, hash(id + 29.3) - 0.5) * 0.65;
+    float d = length(gv - off);
+    float twinkle = 0.68 + 0.32 * sin(time * (1.2 + h * 3.5) + h * 62.8);
+    float core = exp(-d * d * 190.0);
+    float halo = exp(-d * d * 28.0) * 0.25;
+    return (core + halo) * twinkle * smoothstep(threshold, 1.0, h);
+  }
+
+  void main() {
+    vec2 fragPx = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
+    vec2 warpedPx = fragPx;
+    float photonGlow = 0.0;
+    float shadowMask = 1.0;
+
+    // Real-time Schwarzschild gravitational lensing around active black holes!
+    for (int i = 0; i < 6; i++) {
+      if (i >= u_bhCount) break;
+      vec2 bhPos = u_bh[i].xy;
+      float rs = max(10.0, u_bh[i].z);
+      vec2 delta = warpedPx - bhPos;
+      float dist = length(delta);
+      if (dist < rs * 9.0) {
+        float safeD = max(dist, rs * 0.65);
+        float deflect = (rs * rs * 1.55) / safeD;
+        warpedPx -= (delta / max(dist, 0.001)) * deflect;
+        // Shimmering Einstein photon ring
+        float ringDist = abs(dist - rs * 1.32);
+        photonGlow += exp(-ringDist * ringDist / (rs * rs * 0.035)) * 0.72;
+        photonGlow += exp(-abs(dist - rs * 1.85) / (rs * 0.45)) * 0.16;
+        // Event horizon darkness
+        shadowMask *= smoothstep(rs * 0.92, rs * 1.12, dist);
+      }
+    }
+
+    // Map to world-parallax UV
+    vec2 aspect = vec2(u_res.x / max(1.0, u_res.y), 1.0);
+    vec2 uv = (warpedPx / u_res - 0.5) * aspect;
+    vec2 camOff = u_cam * 0.00018;
+    vec2 p = uv * (1.55 / pow(max(0.25, u_zoom), 0.25)) + camOff;
+
+    // Animated layered cosmic nebula
+    float t = u_time * 0.028;
+    float q1 = fbm(p * 1.4 + vec2(t, -t * 0.6));
+    float q2 = fbm(p * 2.2 + vec2(q1 * 1.5 - t * 0.4, q1 * 1.2 + t * 0.5));
+    float ridge = pow(max(0.0, 1.0 - abs(q2 * 2.0 - 1.0)), 2.2);
+
+    vec3 deepVoid = vec3(0.010, 0.016, 0.042);
+    vec3 indigo   = vec3(0.035, 0.062, 0.155);
+    vec3 cyanMist = vec3(0.042, 0.165, 0.255);
+    vec3 violet   = vec3(0.145, 0.058, 0.225);
+    vec3 roseHint = vec3(0.210, 0.068, 0.155);
+
+    vec3 col = mix(deepVoid, indigo, smoothstep(0.22, 0.78, q1));
+    col += cyanMist * smoothstep(0.45, 0.88, q2) * 0.55;
+    col += violet * ridge * 0.42;
+    col += roseHint * smoothstep(0.62, 0.94, q1 * q2 * 1.55) * 0.35;
+
+    // Subtle radial vignette
+    float vig = 1.0 - dot(uv * 0.62, uv * 0.62);
+    col *= clamp(vig + 0.15, 0.22, 1.05);
+
+    // Multi-depth twinkling starfield (also lensed by black holes!)
+    float s1 = starLayer(uv + camOff * 0.35, 42.0, 0.968, u_time);
+    float s2 = starLayer(uv + camOff * 0.75 + 4.3, 88.0, 0.976, u_time * 1.3);
+    float s3 = starLayer(uv + camOff * 1.15 + 9.1, 145.0, 0.985, u_time * 0.8);
+    col += vec3(0.76, 0.88, 1.0) * s1 * 0.95;
+    col += vec3(1.0, 0.91, 0.78) * s2 * 0.75;
+    col += vec3(0.72, 0.78, 1.0) * s3 * 0.55;
+
+    // Einstein ring tint + horizon shadow
+    col = col * shadowMask + vec3(1.0, 0.78, 0.48) * photonGlow * 0.85 + vec3(0.55, 0.72, 1.0) * photonGlow * 0.35;
+
+    outColor = vec4(col, 1.0);
+  }`;
+
+  const DUST_VERT = `#version 300 es
+  in vec2 a_pos;
+  in vec4 a_color;
+  in float a_size;
+
+  uniform vec2 u_res;
+  uniform vec2 u_cam;
+  uniform float u_zoom;
+  uniform float u_dpr;
+
+  out vec4 v_color;
+
+  void main() {
+    vec2 screen = (a_pos - u_cam) * u_zoom + u_res * 0.5;
+    vec2 ndc = (screen / u_res) * 2.0 - 1.0;
+    ndc.y = -ndc.y;
+    gl_Position = vec4(ndc, 0.0, 1.0);
+    gl_PointSize = clamp(a_size * u_dpr * pow(max(0.25, u_zoom), 0.55) * 3.1, 1.5, 22.0);
+    v_color = a_color;
+  }`;
+
+  const DUST_FRAG = `#version 300 es
+  precision mediump float;
+  in vec4 v_color;
+  out vec4 outColor;
+  void main() {
+    vec2 d = gl_PointCoord - 0.5;
+    float r2 = dot(d, d);
+    if (r2 > 0.25) discard;
+    float core = exp(-r2 * 30.0);
+    float halo = exp(-r2 * 9.0) * 0.45;
+    float intensity = (core + halo) * v_color.a;
+    outColor = vec4(v_color.rgb * intensity, intensity);
+  }`;
+
+  class CosmicRenderer {
+    constructor(glCanvas, hudCanvas) {
+      this.glCanvas = glCanvas;
+      this.hudCanvas = hudCanvas;
+      this.ctx = hudCanvas.getContext('2d');
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.width = 1;
+      this.height = 1;
+      this.showMeridians = true;
+
+      this.gl = glCanvas.getContext('webgl2', {
+        alpha: false,
+        antialias: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance'
+      });
+
+      this.webglReady = false;
+      if (this.gl) {
+        this._initWebGL();
+      }
+      this.resize();
+    }
+
+    _compile(type, src) {
+      const gl = this.gl;
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.error('Shader error:', gl.getShaderInfoLog(sh));
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    }
+
+    _link(vsSrc, fsSrc) {
+      const gl = this.gl;
+      const vs = this._compile(gl.VERTEX_SHADER, vsSrc);
+      const fs = this._compile(gl.FRAGMENT_SHADER, fsSrc);
+      if (!vs || !fs) return null;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.error('Link error:', gl.getProgramInfoLog(prog));
+        return null;
+      }
+      return prog;
+    }
+
+    _initWebGL() {
+      const gl = this.gl;
+
+      // Pass 1: Nebula + Lensing quad
+      this.nebulaProg = this._link(NEBULA_VERT, NEBULA_FRAG);
+      if (!this.nebulaProg) return;
+      this.quadVao = gl.createVertexArray();
+      gl.bindVertexArray(this.quadVao);
+      const qBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, qBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const qLoc = gl.getAttribLocation(this.nebulaProg, 'a_pos');
+      gl.enableVertexAttribArray(qLoc);
+      gl.vertexAttribPointer(qLoc, 2, gl.FLOAT, false, 0, 0);
+
+      this.nebLoc = {
+        res: gl.getUniformLocation(this.nebulaProg, 'u_res'),
+        time: gl.getUniformLocation(this.nebulaProg, 'u_time'),
+        cam: gl.getUniformLocation(this.nebulaProg, 'u_cam'),
+        zoom: gl.getUniformLocation(this.nebulaProg, 'u_zoom'),
+        bhCount: gl.getUniformLocation(this.nebulaProg, 'u_bhCount'),
+        bh: gl.getUniformLocation(this.nebulaProg, 'u_bh')
+      };
+
+      // Pass 2: GPU Stardust Particle Buffer (7 floats per particle)
+      this.dustProg = this._link(DUST_VERT, DUST_FRAG);
+      if (!this.dustProg) return;
+      this.dustVao = gl.createVertexArray();
+      gl.bindVertexArray(this.dustVao);
+      this.dustBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.dustBuf);
+      this.dustStrideFloats = 7;
+      this.dustData = new Float32Array(12000 * this.dustStrideFloats);
+      gl.bufferData(gl.ARRAY_BUFFER, this.dustData.byteLength, gl.STREAM_DRAW);
+
+      const stride = this.dustStrideFloats * 4;
+      const pLoc = gl.getAttribLocation(this.dustProg, 'a_pos');
+      const cLoc = gl.getAttribLocation(this.dustProg, 'a_color');
+      const sLoc = gl.getAttribLocation(this.dustProg, 'a_size');
+      gl.enableVertexAttribArray(pLoc);
+      gl.vertexAttribPointer(pLoc, 2, gl.FLOAT, false, stride, 0);
+      gl.enableVertexAttribArray(cLoc);
+      gl.vertexAttribPointer(cLoc, 4, gl.FLOAT, false, stride, 8);
+      gl.enableVertexAttribArray(sLoc);
+      gl.vertexAttribPointer(sLoc, 1, gl.FLOAT, false, stride, 24);
+
+      this.dustLoc = {
+        res: gl.getUniformLocation(this.dustProg, 'u_res'),
+        cam: gl.getUniformLocation(this.dustProg, 'u_cam'),
+        zoom: gl.getUniformLocation(this.dustProg, 'u_zoom'),
+        dpr: gl.getUniformLocation(this.dustProg, 'u_dpr')
+      };
+
+      gl.bindVertexArray(null);
+      this.bhUniformBuf = new Float32Array(6 * 4);
+      this.webglReady = true;
+    }
+
+    resize() {
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.width = window.innerWidth;
+      this.height = window.innerHeight;
+
+      this.glCanvas.width = Math.floor(this.width * this.dpr);
+      this.glCanvas.height = Math.floor(this.height * this.dpr);
+      this.hudCanvas.width = Math.floor(this.width * this.dpr);
+      this.hudCanvas.height = Math.floor(this.height * this.dpr);
+
+      if (this.gl) {
+        this.gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
+      }
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    }
+
+    worldToScreen(wx, wy, cam) {
+      return {
+        x: (wx - cam.x) * cam.zoom + this.width * 0.5,
+        y: (wy - cam.y) * cam.zoom + this.height * 0.5
+      };
+    }
+
+    screenToWorld(sx, sy, cam) {
+      return {
+        x: (sx - this.width * 0.5) / cam.zoom + cam.x,
+        y: (sy - this.height * 0.5) / cam.zoom + cam.y
+      };
+    }
+
+    render(physics, cam, uiState) {
+      if (this.webglReady) {
+        this._renderWebGL(physics, cam);
+      } else {
+        this.ctx.fillStyle = '#03050c';
+        this.ctx.fillRect(0, 0, this.width, this.height);
+      }
+      this._renderOverlay(physics, cam, uiState);
+    }
+
+    _renderWebGL(physics, cam) {
+      const gl = this.gl;
+      const wPx = this.glCanvas.width;
+      const hPx = this.glCanvas.height;
+
+      // Gather up to 6 black holes for real-time gravitational lensing
+      let bhCount = 0;
+      for (let i = 0; i < physics.bodies.length && bhCount < 6; i++) {
+        const b = physics.bodies[i];
+        if (b.type === 'blackhole') {
+          const sp = this.worldToScreen(b.x, b.y, cam);
+          const off = bhCount * 4;
+          this.bhUniformBuf[off] = sp.x * this.dpr;
+          this.bhUniformBuf[off + 1] = sp.y * this.dpr;
+          this.bhUniformBuf[off + 2] = b.radius * cam.zoom * this.dpr;
+          this.bhUniformBuf[off + 3] = b.spin;
+          bhCount++;
+        }
+      }
+
+      // Pass 1: Nebula + Stars + Gravitational Lensing
+      gl.disable(gl.BLEND);
+      gl.useProgram(this.nebulaProg);
+      gl.bindVertexArray(this.quadVao);
+      gl.uniform2f(this.nebLoc.res, wPx, hPx);
+      gl.uniform1f(this.nebLoc.time, physics.time);
+      gl.uniform2f(this.nebLoc.cam, cam.x, cam.y);
+      gl.uniform1f(this.nebLoc.zoom, cam.zoom);
+      gl.uniform1i(this.nebLoc.bhCount, bhCount);
+      gl.uniform4fv(this.nebLoc.bh, this.bhUniformBuf);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      // Pass 2: GPU Additive Stardust
+      let activeDust = 0;
+      const data = this.dustData;
+      const count = physics.dustCount;
+      const dx = physics.dx, dy = physics.dy;
+      const dr = physics.dr, dg = physics.dg, db = physics.db;
+      const dlife = physics.dlife, dmax = physics.dmaxLife, dsize = physics.dsize;
+
+      for (let i = 0; i < count; i++) {
+        const l = dlife[i];
+        if (l <= 0) continue;
+        const t = l / Math.max(0.01, dmax[i]);
+        const alpha = Math.min(1, t * 2.2) * Math.min(1, (1 - t) * 8 + 0.35) * 0.85;
+        const o = activeDust * 7;
+        data[o] = dx[i];
+        data[o + 1] = dy[i];
+        data[o + 2] = dr[i];
+        data[o + 3] = dg[i];
+        data[o + 4] = db[i];
+        data[o + 5] = alpha;
+        data[o + 6] = dsize[i];
+        activeDust++;
+      }
+
+      this.lastActiveDust = activeDust;
+
+      if (activeDust > 0) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.useProgram(this.dustProg);
+        gl.bindVertexArray(this.dustVao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.dustBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, activeDust * 7));
+        gl.uniform2f(this.dustLoc.res, this.width, this.height);
+        gl.uniform2f(this.dustLoc.cam, cam.x, cam.y);
+        gl.uniform1f(this.dustLoc.zoom, cam.zoom);
+        gl.uniform1f(this.dustLoc.dpr, this.dpr);
+        gl.drawArrays(gl.POINTS, 0, activeDust);
+      }
+      gl.bindVertexArray(null);
+    }
+
+    _renderOverlay(physics, cam, uiState) {
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, this.width, this.height);
+
+      // 1. Subtle Harmonic Astrolabe Meridian Rings
+      if (this.showMeridians) {
+        this._drawMeridians(ctx, physics, cam);
+      }
+
+      // 2. Luminous Orbital Ribbon Trails
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < physics.bodies.length; i++) {
+        const b = physics.bodies[i];
+        const tr = b.trail;
+        if (tr.length < 2) continue;
+        const r = Math.round(b.color[0] * 255);
+        const g = Math.round(b.color[1] * 255);
+        const bl = Math.round(b.color[2] * 255);
+
+        // Draw segmented gradient ribbon for smooth tail fade
+        const segs = 6;
+        const step = Math.max(1, Math.floor(tr.length / segs));
+        for (let s = 0; s < tr.length - 1; s += step) {
+          const end = Math.min(tr.length - 1, s + step);
+          const frac = (end / tr.length);
+          ctx.beginPath();
+          const p0 = this.worldToScreen(tr[s].x, tr[s].y, cam);
+          ctx.moveTo(p0.x, p0.y);
+          for (let k = s + 1; k <= end; k++) {
+            const pk = this.worldToScreen(tr[k].x, tr[k].y, cam);
+            ctx.lineTo(pk.x, pk.y);
+          }
+          ctx.strokeStyle = `rgba(${r},${g},${bl},${(frac * frac * 0.82).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.0, Math.min(4.8, (b.radius * 0.34) * cam.zoom * frac));
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+      }
+
+      // 3. Expanding Harmonic Note Ripples & Shockwaves
+      for (let i = 0; i < physics.ripples.length; i++) {
+        const rp = physics.ripples[i];
+        const sp = this.worldToScreen(rp.x, rp.y, cam);
+        const rad = rp.radius * cam.zoom;
+        const r = Math.round(rp.color[0] * 255);
+        const g = Math.round(rp.color[1] * 255);
+        const bl = Math.round(rp.color[2] * 255);
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${r},${g},${bl},${(rp.alpha * 0.62).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < physics.shockwaves.length; i++) {
+        const w = physics.shockwaves[i];
+        const sp = this.worldToScreen(w.x, w.y, cam);
+        const rad = w.radius * cam.zoom;
+        const r = Math.round(w.color[0] * 255);
+        const g = Math.round(w.color[1] * 255);
+        const bl = Math.round(w.color[2] * 255);
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${r},${g},${bl},${(w.alpha * 0.85).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.2, w.width * w.alpha);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 4. Celestial Bodies (Stars, Planets, Pulsars, Black Holes)
+      for (let i = 0; i < physics.bodies.length; i++) {
+        this._drawBody(ctx, physics.bodies[i], cam, physics.time, uiState.followBodyId === physics.bodies[i].id);
+      }
+
+      // 5. Interactive Gravity Hand Vortex
+      if (physics.well.active) {
+        const sp = this.worldToScreen(physics.well.x, physics.well.y, cam);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let k = 0; k < 3; k++) {
+          const phase = ((physics.time * 1.4 + k * 0.33) % 1);
+          const rad = (1 - phase) * 95 * cam.zoom + 8;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, rad, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(115, 220, 255, ${(phase * 0.55).toFixed(3)})`;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 6. Sling Launch Preview Arc & Vector
+      if (uiState.sling && uiState.sling.active) {
+        this._drawSlingPreview(ctx, uiState.sling, cam);
+      }
+    }
+
+    _drawMeridians(ctx, physics, cam) {
+      const origin = this.worldToScreen(0, 0, cam);
+      const maxR = Math.max(this.width, this.height) * 0.72;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Subtle concentric golden astrolabe rings
+      [140, 260, 390, 540].forEach((rWorld, idx) => {
+        const r = rWorld * cam.zoom;
+        if (r < 25 || r > maxR * 1.5) return;
+        ctx.beginPath();
+        ctx.arc(origin.x, origin.y, r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(140, 185, 255, ${(0.045 - idx * 0.006).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 8]);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // 6 Harmonic radial spokes that illuminate when crossed
+      const count = physics.meridianCount;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const flash = physics.meridianFlash[i];
+        const alpha = 0.045 + flash * 0.34;
+        const grad = ctx.createLinearGradient(
+          origin.x, origin.y,
+          origin.x + Math.cos(angle) * maxR,
+          origin.y + Math.sin(angle) * maxR
+        );
+        grad.addColorStop(0, `rgba(255, 214, 128, ${alpha.toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(112, 224, 255, ${(alpha * 0.75).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(112, 224, 255, 0)');
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(origin.x + Math.cos(angle) * maxR, origin.y + Math.sin(angle) * maxR);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1 + flash * 1.8;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    _drawBody(ctx, b, cam, time, isFollowed) {
+      const sp = this.worldToScreen(b.x, b.y, cam);
+      const rad = Math.max(2.2, b.radius * cam.zoom);
+      if (sp.x < -rad * 8 || sp.x > this.width + rad * 8 || sp.y < -rad * 8 || sp.y > this.height + rad * 8) {
+        return;
+      }
+
+      const r = Math.round(b.color[0] * 255);
+      const g = Math.round(b.color[1] * 255);
+      const bl = Math.round(b.color[2] * 255);
+      const pulse = 1 + b.glowPulse * 0.55;
+
+      ctx.save();
+
+      if (b.type === 'blackhole') {
+        // Swirling luminous accretion halo
+        ctx.globalCompositeOperation = 'lighter';
+        const haloR = rad * (3.6 + b.glowPulse * 0.6);
+        const halo = ctx.createRadialGradient(sp.x, sp.y, rad * 0.9, sp.x, sp.y, haloR);
+        halo.addColorStop(0, 'rgba(255, 232, 185, 0.92)');
+        halo.addColorStop(0.22, 'rgba(255, 165, 82, 0.58)');
+        halo.addColorStop(0.52, 'rgba(148, 86, 255, 0.24)');
+        halo.addColorStop(1, 'rgba(40, 20, 90, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tilted glowing accretion ring
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        ctx.rotate(b.spin * 0.15);
+        ctx.scale(1.0, 0.36);
+        ctx.beginPath();
+        ctx.arc(0, 0, rad * 2.15, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 208, 130, 0.72)';
+        ctx.lineWidth = Math.max(2, rad * 0.26);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, rad * 2.65, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(165, 118, 255, 0.38)';
+        ctx.lineWidth = Math.max(1.2, rad * 0.14);
+        ctx.stroke();
+        ctx.restore();
+
+        // Pitch-black event horizon core
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, rad * 0.96, 0, Math.PI * 2);
+        ctx.fillStyle = '#010206';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 238, 198, 0.92)';
+        ctx.lineWidth = Math.max(1.2, rad * 0.08);
+        ctx.stroke();
+      } else {
+        // Additive HDR corona glow
+        ctx.globalCompositeOperation = 'lighter';
+        const glowScale = b.type === 'star' ? 4.8 : b.type === 'pulsar' ? 4.2 : 3.1;
+        const glowR = rad * glowScale * pulse;
+        const grad = ctx.createRadialGradient(sp.x, sp.y, rad * 0.15, sp.x, sp.y, glowR);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${b.type === 'star' ? 0.96 : 0.85})`);
+        grad.addColorStop(0.24, `rgba(${r}, ${g}, ${bl}, ${b.type === 'star' ? 0.78 : 0.62})`);
+        grad.addColorStop(0.6, `rgba(${r}, ${g}, ${bl}, 0.16)`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${bl}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Star diffraction cross-flare
+        if (b.type === 'star' || b.type === 'pulsar') {
+          const flareLen = rad * (b.type === 'star' ? 4.6 : 3.6) * pulse;
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          ctx.rotate(b.type === 'pulsar' ? b.spin : time * 0.12);
+          for (let k = 0; k < 2; k++) {
+            const fg = ctx.createLinearGradient(-flareLen, 0, flareLen, 0);
+            fg.addColorStop(0, `rgba(${r},${g},${bl},0)`);
+            fg.addColorStop(0.5, `rgba(255,255,255,${b.type === 'pulsar' ? 0.75 : 0.55})`);
+            fg.addColorStop(1, `rgba(${r},${g},${bl},0)`);
+            ctx.strokeStyle = fg;
+            ctx.lineWidth = Math.max(1.2, rad * 0.14);
+            ctx.beginPath();
+            ctx.moveTo(-flareLen, 0);
+            ctx.lineTo(flareLen, 0);
+            ctx.stroke();
+            ctx.rotate(Math.PI * 0.5);
+          }
+
+          // Pulsar rotating relativistic lighthouse beams!
+          if (b.type === 'pulsar') {
+            const beamLen = rad * 13;
+            for (let dir = -1; dir <= 1; dir += 2) {
+              const bg = ctx.createLinearGradient(0, 0, dir * beamLen, 0);
+              bg.addColorStop(0, `rgba(180, 248, 255, 0.58)`);
+              bg.addColorStop(0.45, `rgba(${r}, ${g}, ${bl}, 0.18)`);
+              bg.addColorStop(1, `rgba(${r}, ${g}, ${bl}, 0)`);
+              ctx.fillStyle = bg;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(dir * beamLen, -rad * 1.45);
+              ctx.lineTo(dir * beamLen, rad * 1.45);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+
+        // Crisp luminous body core
+        ctx.globalCompositeOperation = 'source-over';
+        const coreGrad = ctx.createRadialGradient(
+          sp.x - rad * 0.25, sp.y - rad * 0.25, rad * 0.08,
+          sp.x, sp.y, rad
+        );
+        coreGrad.addColorStop(0, '#ffffff');
+        coreGrad.addColorStop(0.45, `rgb(${r},${g},${bl})`);
+        coreGrad.addColorStop(1, `rgb(${Math.round(r * 0.45)},${Math.round(g * 0.45)},${Math.round(bl * 0.55)})`);
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Camera lock bracket indicator
+      if (isFollowed) {
+        const br = rad + 12;
+        ctx.strokeStyle = 'rgba(102, 227, 255, 0.8)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, br, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    }
+
+    _drawSlingPreview(ctx, sling, cam) {
+      const start = this.worldToScreen(sling.x, sling.y, cam);
+      const curr = this.worldToScreen(sling.curX, sling.curY, cam);
+      const pred = sling.prediction;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Predicted gravitational trajectory arc
+      if (pred && pred.pts.length > 1) {
+        const col = pred.hit ? '255, 118, 152' : '108, 228, 255';
+        ctx.beginPath();
+        for (let i = 0; i < pred.pts.length; i++) {
+          const p = this.worldToScreen(pred.pts[i].x, pred.pts[i].y, cam);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = `rgba(${col}, 0.72)`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (pred.hit) {
+          const last = this.worldToScreen(pred.pts[pred.pts.length - 1].x, pred.pts[pred.pts.length - 1].y, cam);
+          ctx.beginPath();
+          ctx.arc(last.x, last.y, 7, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255, 118, 152, 0.9)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // Slingshot pull-back cord
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(curr.x, curr.y);
+      ctx.strokeStyle = 'rgba(255, 224, 150, 0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Ghost body at launch origin
+      const ghostR = Math.max(4, sling.radius * cam.zoom);
+      ctx.beginPath();
+      ctx.arc(start.x, start.y, ghostR, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(start.x, start.y, ghostR + 7, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(102, 227, 255, 0.8)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Speed readout badge
+      const spd = Math.round(Math.hypot(sling.vx, sling.vy));
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(230, 244, 255, 0.92)';
+      ctx.fillText(`v = ${spd}  ${pred && pred.hit ? '⚠ 碰撞轨道' : '✦ 引力轨迹'}`, start.x + ghostR + 12, start.y - 8);
+
+      ctx.restore();
+    }
+
+    captureWallpaper() {
+      const out = document.createElement('canvas');
+      out.width = this.glCanvas.width;
+      out.height = this.glCanvas.height;
+      const octx = out.getContext('2d');
+      octx.drawImage(this.glCanvas, 0, 0);
+      octx.drawImage(this.hudCanvas, 0, 0);
+      return out.toDataURL('image/png');
+    }
+  }
+
+  window.Aether.CosmicRenderer = CosmicRenderer;
+})();
+
+
+// === src\presets.js ===
+(function () {
+  'use strict';
+  window.Aether = window.Aether || {};
+
+  const PRESETS = {
+    binary: {
+      name: '双星圆舞',
+      scale: 'pentatonic',
+      zoom: 0.92,
+      build(physics) {
+        physics.clear();
+        const G = physics.G;
+        const mStar = 480;
+        const a = 82;
+        const vStar = Math.sqrt((G * mStar) / (4 * a));
+
+        // Twin dancing stars (Solar Gold & Azure Giant)
+        physics.addBody({
+          type: 'star', x: -a, y: 0, vx: 0, vy: -vStar,
+          mass: mStar, radius: 17.5, color: [1.0, 0.82, 0.44], noteIndex: 0
+        });
+        physics.addBody({
+          type: 'star', x: a, y: 0, vx: 0, vy: vStar,
+          mass: mStar, radius: 16.5, color: [0.46, 0.86, 1.0], noteIndex: 4
+        });
+
+        // Circumbinary harmonic planets & moons
+        const totalM = mStar * 2;
+        const orbits = [
+          { r: 215, ang: 0.4,  type: 'planet', color: [0.38, 0.96, 0.80], note: 5 },
+          { r: 275, ang: 2.3,  type: 'planet', color: [0.84, 0.56, 1.0],  note: 7 },
+          { r: 340, ang: 4.1,  type: 'moon',   color: [0.76, 0.92, 1.0],  note: 9 },
+          { r: 395, ang: 1.2,  type: 'planet', color: [1.0, 0.52, 0.72],  note: 10 },
+          { r: 465, ang: 5.2,  type: 'pulsar', color: [0.44, 0.96, 1.0],  note: 12 }
+        ];
+        orbits.forEach(o => {
+          const v = Math.sqrt((G * totalM) / o.r);
+          physics.addBody({
+            type: o.type,
+            x: Math.cos(o.ang) * o.r,
+            y: Math.sin(o.ang) * o.r,
+            vx: -Math.sin(o.ang) * v,
+            vy: Math.cos(o.ang) * v,
+            color: o.color,
+            noteIndex: o.note
+          });
+        });
+
+        // Swirling circumbinary nebula belt
+        physics.spawnAccretionDisk(0, 0, totalM, 4200, 175, 495, [0.48, 0.88, 1.0], [0.76, 0.46, 1.0]);
+      }
+    },
+
+    blackhole: {
+      name: '视界交响',
+      scale: 'dorian',
+      zoom: 0.92,
+      build(physics) {
+        physics.clear();
+        const G = physics.G;
+        const bhMass = 2250;
+
+        physics.addBody({
+          type: 'blackhole', x: 0, y: 0, vx: 0, vy: 0,
+          mass: bhMass, radius: 26, color: [1.0, 0.72, 0.36],
+          noteIndex: 0, fixed: true
+        });
+
+        // Blazing multi-layered relativistic accretion disk (8,200 particles!)
+        physics.spawnAccretionDisk(0, 0, bhMass, 5000, 74, 240, [1.0, 0.90, 0.62], [1.0, 0.52, 0.28]);
+        physics.spawnAccretionDisk(0, 0, bhMass, 3200, 210, 470, [0.85, 0.46, 0.98], [0.36, 0.76, 1.0]);
+
+        // Grazing luminous moons & a relativistic pulsar
+        const satellites = [
+          { r: 155, ang: 0.3,  ecc: 1.05, type: 'moon',   color: [1.0, 0.88, 0.68], note: 7 },
+          { r: 235, ang: 2.1,  ecc: 0.96, type: 'planet', color: [0.45, 0.92, 1.0], note: 5 },
+          { r: 315, ang: 3.9,  ecc: 1.04, type: 'pulsar', color: [0.56, 0.96, 1.0], note: 9 },
+          { r: 405, ang: 5.4,  ecc: 0.95, type: 'planet', color: [0.98, 0.52, 0.74], note: 3 },
+          { r: 485, ang: 1.3,  ecc: 1.02, type: 'moon',   color: [0.82, 0.72, 1.0], note: 11 }
+        ];
+        satellites.forEach(s => {
+          const v = Math.sqrt((G * bhMass) / s.r) * s.ecc;
+          physics.addBody({
+            type: s.type,
+            x: Math.cos(s.ang) * s.r,
+            y: Math.sin(s.ang) * s.r,
+            vx: -Math.sin(s.ang) * v,
+            vy: Math.cos(s.ang) * v,
+            color: s.color,
+            noteIndex: s.note
+          });
+        });
+      }
+    },
+
+    threebody: {
+      name: '三体混沌',
+      scale: 'hirajoshi',
+      zoom: 0.95,
+      build(physics) {
+        physics.clear();
+        const G = physics.G;
+        const m = 420;
+        const L = 215;
+        const vScale = Math.sqrt((G * m) / L);
+
+        // Exact Chenciner-Montgomery Figure-8 choreographed three-body solution!
+        const x1 = -0.97000436 * L;
+        const y1 = 0.24308753 * L;
+        const vx1 = 0.466203685 * vScale;
+        const vy1 = 0.43236573 * vScale;
+
+        physics.addBody({
+          type: 'star', x: x1, y: y1, vx: vx1, vy: vy1,
+          mass: m, radius: 15, color: [1.0, 0.80, 0.42], noteIndex: 0
+        });
+        physics.addBody({
+          type: 'star', x: -x1, y: -y1, vx: vx1, vy: vy1,
+          mass: m, radius: 15, color: [0.42, 0.88, 1.0], noteIndex: 4
+        });
+        physics.addBody({
+          type: 'star', x: 0, y: 0, vx: -2 * vx1, vy: -2 * vy1,
+          mass: m, radius: 15, color: [1.0, 0.46, 0.72], noteIndex: 7
+        });
+
+        // Ethereal outer stardust halo sculpted into tidal waves by the 3 stars
+        physics.spawnAccretionDisk(0, 0, m * 3, 3400, 260, 480, [0.68, 0.84, 1.0], [0.88, 0.48, 0.86]);
+      }
+    },
+
+    orrery: {
+      name: '黄金八音盒',
+      scale: 'lydian',
+      zoom: 0.88,
+      build(physics) {
+        physics.clear();
+        const G = physics.G;
+        const sunM = 1150;
+
+        physics.addBody({
+          type: 'star', x: 0, y: 0, vx: 0, vy: 0,
+          mass: sunM, radius: 22, color: [1.0, 0.86, 0.52],
+          noteIndex: 0, fixed: true
+        });
+
+        // 7 Resonant planets spaced in musical proportions
+        const rings = [
+          { r: 108, ang: 0.0,  type: 'moon',   color: [0.85, 0.94, 1.0], note: 11 },
+          { r: 156, ang: 1.05, type: 'planet', color: [0.42, 0.94, 0.86], note: 9 },
+          { r: 212, ang: 2.10, type: 'planet', color: [0.45, 0.82, 1.0],  note: 7 },
+          { r: 274, ang: 3.15, type: 'planet', color: [0.76, 0.58, 1.0],  note: 5 },
+          { r: 342, ang: 4.20, type: 'planet', color: [1.0, 0.54, 0.74],  note: 4 },
+          { r: 416, ang: 5.25, type: 'planet', color: [1.0, 0.76, 0.44],  note: 2 },
+          { r: 496, ang: 0.55, type: 'moon',   color: [0.72, 0.90, 1.0],  note: 0 }
+        ];
+
+        rings.forEach(p => {
+          const v = Math.sqrt((G * sunM) / p.r);
+          physics.addBody({
+            type: p.type,
+            x: Math.cos(p.ang) * p.r,
+            y: Math.sin(p.ang) * p.r,
+            vx: -Math.sin(p.ang) * v,
+            vy: Math.cos(p.ang) * v,
+            color: p.color,
+            noteIndex: p.note
+          });
+        });
+
+        // Two shimmering dust belts (inner & Kuiper)
+        physics.spawnAccretionDisk(0, 0, sunM, 1800, 180, 245, [0.52, 0.92, 1.0], [0.78, 0.68, 1.0]);
+        physics.spawnAccretionDisk(0, 0, sunM, 2000, 445, 540, [0.96, 0.76, 0.54], [0.56, 0.74, 1.0]);
+      }
+    },
+
+    void: {
+      name: '创世空白',
+      scale: 'wholeTone',
+      zoom: 1.0,
+      build(physics) {
+        physics.clear();
+        // Gentle floating cosmic dust waiting to be sculpted
+        for (let i = 0; i < 1200; i++) {
+          const r = Math.sqrt(Math.random()) * 520;
+          const a = Math.random() * Math.PI * 2;
+          physics.spawnDust(
+            Math.cos(a) * r,
+            Math.sin(a) * r,
+            -Math.sin(a) * 6,
+            Math.cos(a) * 6,
+            [0.58 + Math.random() * 0.35, 0.72 + Math.random() * 0.25, 1.0],
+            1.6 + Math.random() * 1.4,
+            90
+          );
+        }
+      }
+    }
+  };
+
+  window.Aether.PRESETS = PRESETS;
+})();
+
+
+// === src\main.js ===
+(function () {
+  'use strict';
+
+  const { CosmicAudio, CosmicPhysics, CosmicRenderer, PRESETS, ARCHETYPES } = window.Aether;
+
+  const glCanvas = document.getElementById('gl-canvas');
+  const hudCanvas = document.getElementById('hud-canvas');
+  const stage = document.getElementById('stage');
+
+  const audio = new CosmicAudio();
+  const physics = new CosmicPhysics();
+  const renderer = new CosmicRenderer(glCanvas, hudCanvas);
+
+  // Camera & interactive state
+  const cam = { x: 0, y: 0, zoom: 0.92, targetZoom: 0.92 };
+  const state = {
+    preset: 'binary',
+    tool: 'sling',        // 'sling' | 'dust' | 'well'
+    bodyType: 'planet',
+    paused: false,
+    timeScale: 1.0,
+    zen: false,
+    followBodyId: null,
+    sling: { active: false, x: 0, y: 0, curX: 0, curY: 0, vx: 0, vy: 0, radius: 8.2, prediction: null },
+    panning: false,
+    panStart: { x: 0, y: 0, camX: 0, camY: 0 },
+    rightPainting: false,
+    lastPaint: null,
+    mouseWorld: { x: 0, y: 0 }
+  };
+
+  // DOM references
+  const statBodies = document.getElementById('stat-bodies');
+  const statDust = document.getElementById('stat-dust');
+  const statFps = document.getElementById('stat-fps');
+  const audioBanner = document.getElementById('audio-banner');
+  const speedSlider = document.getElementById('speed-slider');
+  const speedLabel = document.getElementById('speed-label');
+  const btnPause = document.getElementById('btn-pause');
+  const btnAudio = document.getElementById('btn-audio');
+  const btnDrone = document.getElementById('btn-drone');
+  const btnMeridians = document.getElementById('btn-meridians');
+  const scaleSelect = document.getElementById('scale-select');
+  const zenHint = document.getElementById('zen-hint');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function unlockAudio() {
+    if (!audio.unlocked) {
+      audio.init();
+      audioBanner.classList.add('hidden');
+    } else if (audio.ctx && audio.ctx.state === 'suspended') {
+      audio.ctx.resume();
+    }
+  }
+
+  function worldPan(wx) {
+    const sp = renderer.worldToScreen(wx, 0, cam);
+    return ((sp.x / Math.max(1, renderer.width)) * 2 - 1) * 0.85;
+  }
+
+  // Wire physics -> audio callbacks
+  physics.onNote = (body, speedNorm) => {
+    audio.playOrbitNote(body, speedNorm, worldPan(body.x));
+  };
+
+  physics.onMerger = (big, small) => {
+    audio.playMerger(big.mass, worldPan(big.x));
+    if (state.followBodyId === small.id) state.followBodyId = big.id;
+  };
+
+  physics.onBlackHoleBirth = (bh) => {
+    audio.playBlackHoleBirth(worldPan(bh.x));
+    showToast('✦ 质量突破钱德拉塞卡极限 · 黑洞诞生！');
+  };
+
+  // Load preset
+  function loadPreset(name, announce = true) {
+    const p = PRESETS[name];
+    if (!p) return;
+    state.preset = name;
+    state.followBodyId = null;
+    cam.x = 0;
+    cam.y = 0;
+    cam.zoom = p.zoom || 0.92;
+    cam.targetZoom = cam.zoom;
+    p.build(physics);
+
+    if (p.scale) {
+      audio.setScale(p.scale);
+      scaleSelect.value = p.scale;
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.preset === name);
+    });
+    if (announce) showToast(`已切换至「${p.name}」`);
+  }
+
+  // Paint shimmering stardust ribbon
+  function paintStardust(wx, wy) {
+    const prev = state.lastPaint;
+    let vx = 0, vy = 0;
+    if (prev) {
+      vx = Math.max(-220, Math.min(220, (wx - prev.x) * 4.5));
+      vy = Math.max(-220, Math.min(220, (wy - prev.y) * 4.5));
+    }
+    state.lastPaint = { x: wx, y: wy };
+
+    const palettes = [
+      [0.44, 0.92, 1.0],
+      [0.82, 0.56, 1.0],
+      [1.0, 0.78, 0.44],
+      [1.0, 0.48, 0.74]
+    ];
+    const col = palettes[Math.floor((physics.time * 0.6) % palettes.length)];
+    for (let i = 0; i < 28; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spread = Math.random() * 14;
+      physics.spawnDust(
+        wx + Math.cos(a) * spread,
+        wy + Math.sin(a) * spread,
+        vx + (Math.random() - 0.5) * 28,
+        vy + (Math.random() - 0.5) * 28,
+        col,
+        1.5 + Math.random() * 2.1,
+        18 + Math.random() * 24
+      );
+    }
+  }
+
+  // Pointer interactions on stage
+  stage.addEventListener('contextmenu', e => e.preventDefault());
+
+  stage.addEventListener('pointerdown', e => {
+    unlockAudio();
+    const rect = stage.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const w = renderer.screenToWorld(sx, sy, cam);
+    state.mouseWorld = w;
+
+    // Middle click or Shift+Left -> Pan camera
+    if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+      state.panning = true;
+      state.followBodyId = null;
+      state.panStart = { x: sx, y: sy, camX: cam.x, camY: cam.y };
+      stage.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    // Right click -> Instant Stardust Brush (always available!)
+    if (e.button === 2) {
+      state.rightPainting = true;
+      state.lastPaint = null;
+      paintStardust(w.x, w.y);
+      stage.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    if (e.button !== 0) return;
+
+    if (state.tool === 'sling') {
+      const spec = ARCHETYPES[state.bodyType] || ARCHETYPES.planet;
+      state.sling = {
+        active: true,
+        x: w.x,
+        y: w.y,
+        curX: w.x,
+        curY: w.y,
+        vx: 0,
+        vy: 0,
+        radius: spec.radius,
+        prediction: physics.predictPath(w.x, w.y, 0, 0, spec.mass, 150)
+      };
+      stage.setPointerCapture(e.pointerId);
+    } else if (state.tool === 'dust') {
+      state.rightPainting = true;
+      state.lastPaint = null;
+      paintStardust(w.x, w.y);
+      stage.setPointerCapture(e.pointerId);
+    } else if (state.tool === 'well') {
+      physics.well.active = true;
+      physics.well.x = w.x;
+      physics.well.y = w.y;
+      stage.setPointerCapture(e.pointerId);
+    }
+  });
+
+  stage.addEventListener('pointermove', e => {
+    const rect = stage.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const w = renderer.screenToWorld(sx, sy, cam);
+    state.mouseWorld = w;
+
+    if (state.panning) {
+      cam.x = state.panStart.camX - (sx - state.panStart.x) / cam.zoom;
+      cam.y = state.panStart.camY - (sy - state.panStart.y) / cam.zoom;
+      return;
+    }
+
+    if (state.rightPainting) {
+      paintStardust(w.x, w.y);
+      return;
+    }
+
+    if (physics.well.active) {
+      physics.well.x = w.x;
+      physics.well.y = w.y;
+      return;
+    }
+
+    if (state.sling.active) {
+      state.sling.curX = w.x;
+      state.sling.curY = w.y;
+      // Slingshot launch velocity: pull back to launch forward
+      state.sling.vx = (state.sling.x - w.x) * 1.18;
+      state.sling.vy = (state.sling.y - w.y) * 1.18;
+      const spec = ARCHETYPES[state.bodyType] || ARCHETYPES.planet;
+      state.sling.prediction = physics.predictPath(state.sling.x, state.sling.y, state.sling.vx, state.sling.vy, spec.mass, 160);
+    }
+  });
+
+  function finishPointer(e) {
+    if (state.panning) {
+      state.panning = false;
+    }
+    if (state.rightPainting) {
+      state.rightPainting = false;
+      state.lastPaint = null;
+    }
+    if (physics.well.active) {
+      physics.well.active = false;
+    }
+    if (state.sling.active) {
+      const sl = state.sling;
+      const body = physics.addBody({
+        type: state.bodyType,
+        x: sl.x,
+        y: sl.y,
+        vx: sl.vx,
+        vy: sl.vy
+      });
+      physics.spawnDustBurst(sl.x, sl.y, state.bodyType === 'blackhole' ? 85 : 28, body.color, 12, 75, sl.vx * 0.4, sl.vy * 0.4);
+      audio.playLaunch(state.bodyType, worldPan(sl.x));
+      state.sling.active = false;
+    }
+    if (e && stage.hasPointerCapture(e.pointerId)) {
+      stage.releasePointerCapture(e.pointerId);
+    }
+  }
+
+  stage.addEventListener('pointerup', finishPointer);
+  stage.addEventListener('pointercancel', finishPointer);
+
+  // Double-click to lock camera onto a celestial body (or recenter)
+  stage.addEventListener('dblclick', e => {
+    const rect = stage.getBoundingClientRect();
+    const w = renderer.screenToWorld(e.clientX - rect.left, e.clientY - rect.top, cam);
+    let best = null;
+    let bestD = 38 / cam.zoom;
+    for (let i = 0; i < physics.bodies.length; i++) {
+      const b = physics.bodies[i];
+      const d = Math.hypot(b.x - w.x, b.y - w.y) - b.radius;
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    if (best) {
+      state.followBodyId = best.id;
+      showToast('◎ 已锁定追踪该星体（双击空白或按 C 解除）');
+    } else {
+      state.followBodyId = null;
+      cam.x = 0; cam.y = 0;
+      showToast('视角已居中');
+    }
+  });
+
+  // Smooth zoom with mouse wheel
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0011);
+    cam.targetZoom = Math.max(0.24, Math.min(2.8, cam.targetZoom * factor));
+  }, { passive: false });
+
+  // UI Controls wiring
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      unlockAudio();
+      loadPreset(btn.dataset.preset);
+    });
+  });
+
+  document.querySelectorAll('#tool-select .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      unlockAudio();
+      state.tool = btn.dataset.tool;
+      document.querySelectorAll('#tool-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.querySelectorAll('#type-select .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      unlockAudio();
+      state.bodyType = btn.dataset.type;
+      state.tool = 'sling';
+      document.querySelectorAll('#type-select .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('#tool-select .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === 'sling'));
+    });
+  });
+
+  function togglePause() {
+    state.paused = !state.paused;
+    btnPause.textContent = state.paused ? '▶' : '⏸';
+    btnPause.classList.toggle('active', state.paused);
+    showToast(state.paused ? '时间已冻结（可自由布置星体）' : '时间恢复流动');
+  }
+
+  function toggleZen() {
+    state.zen = !state.zen;
+    document.body.classList.toggle('zen', state.zen);
+    if (state.zen) {
+      zenHint.classList.add('show');
+      setTimeout(() => zenHint.classList.remove('show'), 2600);
+    }
+  }
+
+  function saveWallpaper() {
+    renderer.render(physics, cam, state);
+    const dataUrl = renderer.captureWallpaper();
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `AETHER-Universe-${Date.now()}.png`;
+    a.click();
+    showToast('📷 已保存高清宇宙壁纸 PNG！');
+  }
+
+  btnPause.addEventListener('click', () => { unlockAudio(); togglePause(); });
+  speedSlider.addEventListener('input', () => {
+    state.timeScale = parseFloat(speedSlider.value);
+    speedLabel.textContent = state.timeScale.toFixed(1) + '×';
+  });
+  document.getElementById('btn-pulse').addEventListener('click', () => {
+    unlockAudio();
+    physics.triggerGravitationalPulse(cam.x, cam.y, 240);
+    audio.playPulse();
+    showToast('⚡ 已释放引力波脉冲');
+  });
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    unlockAudio();
+    loadPreset(state.preset);
+  });
+
+  btnAudio.addEventListener('click', () => {
+    unlockAudio();
+    audio.setEnabled(!audio.enabled);
+    btnAudio.textContent = audio.enabled ? '🔊' : '🔇';
+    btnAudio.classList.toggle('active', audio.enabled);
+  });
+
+  btnDrone.addEventListener('click', () => {
+    unlockAudio();
+    audio.setDroneEnabled(!audio.droneEnabled);
+    btnDrone.classList.toggle('active', audio.droneEnabled);
+    showToast(audio.droneEnabled ? '深空环境音底已开启' : '深空环境音底已关闭');
+  });
+
+  btnMeridians.addEventListener('click', () => {
+    renderer.showMeridians = !renderer.showMeridians;
+    btnMeridians.classList.toggle('active', renderer.showMeridians);
+  });
+
+  scaleSelect.addEventListener('change', () => {
+    unlockAudio();
+    audio.setScale(scaleSelect.value);
+    showToast(`音阶已切换：${scaleSelect.options[scaleSelect.selectedIndex].text}`);
+  });
+
+  document.getElementById('btn-zen').addEventListener('click', toggleZen);
+  document.getElementById('btn-snapshot').addEventListener('click', saveWallpaper);
+
+  // Keyboard shortcuts
+  const keysHeld = new Set();
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    const k = e.key.toLowerCase();
+    keysHeld.add(k);
+
+    if (k === ' ') { e.preventDefault(); togglePause(); }
+    else if (k === 'h') toggleZen();
+    else if (k === 'p') saveWallpaper();
+    else if (k === 'r') loadPreset(state.preset);
+    else if (k === 'g') {
+      renderer.showMeridians = !renderer.showMeridians;
+      btnMeridians.classList.toggle('active', renderer.showMeridians);
+    } else if (k === 'm') {
+      unlockAudio();
+      audio.setEnabled(!audio.enabled);
+      btnAudio.textContent = audio.enabled ? '🔊' : '🔇';
+      btnAudio.classList.toggle('active', audio.enabled);
+    } else if (k === 'e') {
+      unlockAudio();
+      physics.triggerGravitationalPulse(state.mouseWorld.x, state.mouseWorld.y, 240);
+      audio.playPulse();
+    } else if (k === 'c') {
+      state.followBodyId = null;
+      cam.x = 0; cam.y = 0; cam.targetZoom = 0.92;
+    } else if (k === '1') loadPreset('binary');
+    else if (k === '2') loadPreset('blackhole');
+    else if (k === '3') loadPreset('threebody');
+    else if (k === '4') loadPreset('orrery');
+    else if (k === '5') loadPreset('void');
+  });
+  window.addEventListener('keyup', e => keysHeld.delete(e.key.toLowerCase()));
+  window.addEventListener('resize', () => renderer.resize());
+
+  // Initialize default scene
+  loadPreset('binary', false);
+
+  // Main animation loop
+  let lastTs = performance.now();
+  let fpsAccum = 0;
+  let fpsFrames = 0;
+
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    // Smooth camera zoom & WASD pan
+    cam.zoom += (cam.targetZoom - cam.zoom) * Math.min(1, dt * 10);
+    const panSpd = (360 / cam.zoom) * dt;
+    if (keysHeld.has('w') || keysHeld.has('arrowup')) { cam.y -= panSpd; state.followBodyId = null; }
+    if (keysHeld.has('s') || keysHeld.has('arrowdown')) { cam.y += panSpd; state.followBodyId = null; }
+    if (keysHeld.has('a') || keysHeld.has('arrowleft')) { cam.x -= panSpd; state.followBodyId = null; }
+    if (keysHeld.has('d') || keysHeld.has('arrowright')) { cam.x += panSpd; state.followBodyId = null; }
+
+    // Camera follow locked body
+    if (state.followBodyId !== null) {
+      const target = physics.bodies.find(b => b.id === state.followBodyId);
+      if (target) {
+        cam.x += (target.x - cam.x) * Math.min(1, dt * 6);
+        cam.y += (target.y - cam.y) * Math.min(1, dt * 6);
+      } else {
+        state.followBodyId = null;
+      }
+    }
+
+    // Physics step
+    if (!state.paused) {
+      physics.step(dt, state.timeScale);
+      // Keep live trajectory prediction fresh while slinging
+      if (state.sling.active) {
+        const spec = ARCHETYPES[state.bodyType] || ARCHETYPES.planet;
+        state.sling.prediction = physics.predictPath(state.sling.x, state.sling.y, state.sling.vx, state.sling.vy, spec.mass, 160);
+      }
+    }
+
+    // Render WebGL2 + 2D HUD
+    renderer.render(physics, cam, state);
+
+    // Telemetry update every ~0.35s
+    fpsAccum += dt;
+    fpsFrames++;
+    if (fpsAccum >= 0.35) {
+      statFps.textContent = Math.round(fpsFrames / fpsAccum);
+      statBodies.textContent = physics.bodies.length;
+      statDust.textContent = renderer.lastActiveDust || 0;
+      fpsAccum = 0;
+      fpsFrames = 0;
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+
+  </script>
+</body>
+</html>

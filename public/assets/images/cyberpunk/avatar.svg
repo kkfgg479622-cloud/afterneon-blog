@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="cyberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f0ff"/>
+      <stop offset="52%" stop-color="#b829ff"/>
+      <stop offset="100%" stop-color="#ff007f"/>
+    </linearGradient>
+    <linearGradient id="visorGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00f0ff"/>
+      <stop offset="50%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#ff007f"/>
+    </linearGradient>
+    <radialGradient id="bgGlow" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#19102e"/>
+      <stop offset="65%" stop-color="#090a14"/>
+      <stop offset="100%" stop-color="#05060b"/>
+    </radialGradient>
+    <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="256" height="256" rx="128" fill="url(#bgGlow)"/>
+  <!-- Subtle cyber grid -->
+  <g stroke="#00f0ff" stroke-opacity="0.1" stroke-width="1">
+    <line x1="0" y1="64" x2="256" y2="64"/>
+    <line x1="0" y1="128" x2="256" y2="128"/>
+    <line x1="0" y1="192" x2="256" y2="192"/>
+    <line x1="64" y1="0" x2="64" y2="256"/>
+    <line x1="128" y1="0" x2="128" y2="256"/>
+    <line x1="192" y1="0" x2="192" y2="256"/>
+  </g>
+  <!-- Outer neon ring -->
+  <circle cx="128" cy="128" r="116" fill="none" stroke="url(#cyberGrad)" stroke-width="5" filter="url(#neonGlow)"/>
+  <circle cx="128" cy="128" r="106" fill="none" stroke="#00f0ff" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="14 8"/>
+  <!-- Stylized Cyber Runner Silhouette -->
+  <path d="M74 220 C76 174 96 156 128 156 C160 156 180 174 182 220" fill="#0d1021" stroke="url(#cyberGrad)" stroke-width="3"/>
+  <!-- Head & Hood -->
+  <path d="M88 118 C88 80 105 62 128 62 C151 62 168 80 168 118 C168 142 151 158 128 158 C105 158 88 142 88 118 Z" fill="#101426" stroke="url(#cyberGrad)" stroke-width="3"/>
+  <!-- Glowing Cyber Visor -->
+  <path d="M84 106 L172 106 L165 126 L138 122 L128 128 L118 122 L91 126 Z" fill="url(#visorGrad)" filter="url(#neonGlow)"/>
+  <line x1="94" y1="113" x2="162" y2="113" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+  <!-- Circuit accent lines -->
+  <path d="M52 128 L72 128 L80 120" fill="none" stroke="#00f0ff" stroke-width="2.5" stroke-linecap="round" filter="url(#neonGlow)"/>
+  <path d="M204 128 L184 128 L176 120" fill="none" stroke="#ff007f" stroke-width="2.5" stroke-linecap="round" filter="url(#neonGlow)"/>
+</svg>

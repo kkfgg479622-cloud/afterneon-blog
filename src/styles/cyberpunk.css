@@ -1,0 +1,352 @@
+/* ==========================================================================
+   Cyberpunk Neon Theme Overlay (Classic Obsidian Black + Cyan / Pink-Purple)
+   ========================================================================== */
+
+:root.dark {
+  --cyber-cyan: #00f0ff;
+  --cyber-purple: #b829ff;
+  --cyber-pink: #ff007f;
+  --cyber-gradient: linear-gradient(125deg, #00f0ff 0%, #b829ff 52%, #ff007f 100%);
+  --cyber-border-glow: rgba(0, 240, 255, 0.24);
+  --cyber-pink-glow: rgba(255, 0, 127, 0.22);
+
+  /* Override base dark surfaces to classic deep cyberpunk black */
+  --page-bg: #05060c;
+  --card-bg: rgba(11, 13, 24, 0.86);
+  --card-bg-transparent: rgba(9, 11, 20, var(--card-transparent-opacity, 0.68));
+  --float-panel-bg: rgba(10, 12, 22, 0.94);
+  --glass-control-border: rgba(0, 240, 255, 0.26);
+  --line-divider: rgba(0, 240, 255, 0.14);
+  --line-color: rgba(184, 41, 255, 0.2);
+}
+
+/* Deep obsidian cyberpunk radial backdrop with subtle cyber micro-grid */
+:root.dark body {
+  background-color: #05060c;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(0, 240, 255, 0.09), transparent 36%),
+    radial-gradient(circle at 86% 24%, rgba(255, 0, 127, 0.09), transparent 38%),
+    radial-gradient(circle at 50% 85%, rgba(184, 41, 255, 0.08), transparent 42%),
+    linear-gradient(rgba(0, 240, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.025) 1px, transparent 1px);
+  background-size: auto, auto, auto, 48px 48px, 48px 48px;
+  background-attachment: fixed;
+}
+
+/* Neon glassmorphic cards with cyan/pink-purple edge aura */
+:root.dark .card-base,
+:root.dark .card-base-transparent {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 240, 255, 0.16) !important;
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(0, 240, 255, 0.12) !important;
+  transition:
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    transform 240ms ease !important;
+}
+
+:root.dark .card-base:hover,
+:root.dark .card-base-transparent:hover {
+  border-color: rgba(0, 240, 255, 0.36) !important;
+  box-shadow:
+    0 10px 34px rgba(0, 0, 0, 0.68),
+    0 0 22px rgba(0, 240, 255, 0.14),
+    0 0 36px rgba(255, 0, 127, 0.1) !important;
+}
+
+/* Top neon gradient accent bar on post cards */
+:root.dark .post-card-item .card-base,
+:root.dark .post-card-wrapper .card-base {
+  position: relative;
+}
+
+:root.dark .post-card-item .card-base::after,
+:root.dark .post-card-wrapper .card-base::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--cyber-gradient);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Neon gradient brand & hero typography (high-contrast cyan-white-magenta glow) */
+:root.dark .banner-title,
+:root.dark .home-wallpaper-card h1 {
+  background: linear-gradient(118deg, #f2feff 0%, #5cf6ff 34%, #d685ff 70%, #ff4da6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  letter-spacing: 0.08em;
+  filter:
+    drop-shadow(0 3px 12px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 22px rgba(0, 240, 255, 0.58))
+    drop-shadow(0 0 40px rgba(255, 0, 127, 0.34));
+}
+
+:root.dark .banner-subtitle {
+  color: #e6fbff !important;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.95),
+    0 0 16px rgba(0, 240, 255, 0.5);
+}
+
+/* Solid dark frosted glass backdrop when scrolled or on subpages (fixes text overlap) */
+:root.dark #navbar.scrolled > div,
+:root.dark #navbar.scrolled .firefly-nav-shell,
+:root.dark #navbar[data-is-home="false"] > div,
+:root.dark #navbar[data-is-home="false"] .firefly-nav-shell,
+:root.dark body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"].scrolled > div,
+:root.dark #wallpaper-wrapper ~ * #navbar[data-transparent-mode="semifull"].scrolled > div {
+  background: rgba(6, 8, 18, 0.88) !important;
+  backdrop-filter: blur(18px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4) !important;
+  border-bottom: 1px solid rgba(0, 240, 255, 0.22) !important;
+  box-shadow:
+    0 10px 32px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 0, 127, 0.14) !important;
+}
+
+:root.dark #navbar.scrolled .nav-actions {
+  background: rgba(8, 11, 24, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 0.25rem 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 240, 255, 0.22);
+}
+
+/* Floating navbar neon glass pills */
+:root.dark #navbar .navbar-pill,
+:root.dark #navbar .btn-plain,
+:root.dark .float-panel {
+  border-color: rgba(0, 240, 255, 0.22);
+}
+
+:root.dark .float-panel {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.72),
+    0 0 20px rgba(0, 240, 255, 0.14),
+    0 0 28px rgba(184, 41, 255, 0.12);
+}
+
+/* Active pills, tags, and hover buttons get cyan-pink neon glow */
+:root.dark .btn-regular:hover,
+:root.dark .btn-card:hover,
+:root.dark .tag-item:hover,
+:root.dark .btn-play:hover {
+  border-color: rgba(255, 0, 127, 0.55) !important;
+  box-shadow:
+    0 0 14px rgba(0, 240, 255, 0.22),
+    inset 0 0 10px rgba(184, 41, 255, 0.15) !important;
+}
+
+/* Avatar neon dark surface (override white avatar-surface in main.css) */
+:root.dark .avatar-surface {
+  background-color: #060812 !important;
+  box-shadow:
+    0 0 0 2px rgba(0, 240, 255, 0.55),
+    0 0 18px rgba(184, 41, 255, 0.4);
+}
+:root.dark .avatar-surface > .lqip-placeholder {
+  background: #060812 !important;
+}
+
+/* Hide anime stickers in fullscreen wallpaper decor so cyberpunk stays pure */
+.home-wallpaper-decor__stickers,
+.home-wallpaper-card__avatar-sticker,
+.home-wallpaper-card__ornaments {
+  display: none !important;
+}
+
+/* Custom neon scrollbar */
+:root.dark ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #00f0ff, #b829ff, #ff007f) !important;
+  border-radius: 9999px;
+}
+
+/* Selection highlight */
+:root.dark ::selection {
+  background-color: rgba(255, 0, 127, 0.38);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Cyberpunk Hero Signal Badge, CTA Buttons & Card Micro-Polish
+   ========================================================================== */
+.cyber-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.36rem 0.9rem;
+  margin-bottom: 0.9rem;
+  border-radius: 9999px;
+  background: rgba(6, 10, 24, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 240, 255, 0.32);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 18px rgba(0, 240, 255, 0.14);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #b8f7ff;
+}
+
+.cyber-hero-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #00f0ff;
+  box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.75);
+  animation: cyber-signal-pulse 2s infinite;
+}
+
+@keyframes cyber-signal-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.8); }
+  70% { box-shadow: 0 0 0 9px rgba(0, 240, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0); }
+}
+
+.cyber-hero-cta {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.4rem;
+}
+
+.cyber-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.58rem 1.25rem;
+  border-radius: 9999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #e8f9ff;
+  text-decoration: none;
+  background: rgba(8, 12, 28, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 240, 255, 0.34);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+}
+
+.cyber-cta-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 240, 255, 0.78);
+  background: rgba(14, 22, 46, 0.88);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(0, 240, 255, 0.32);
+}
+
+.cyber-cta-btn--neon {
+  background: linear-gradient(125deg, rgba(0, 240, 255, 0.24), rgba(184, 41, 255, 0.3), rgba(255, 0, 127, 0.24));
+  border-color: rgba(110, 245, 255, 0.62);
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, 0.52),
+    0 0 22px rgba(0, 240, 255, 0.24),
+    0 0 32px rgba(255, 0, 127, 0.16);
+}
+
+.cyber-cta-btn--neon:hover {
+  border-color: #ff4da6;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.62),
+    0 0 26px rgba(0, 240, 255, 0.42),
+    0 0 38px rgba(255, 0, 127, 0.32);
+}
+
+.cyber-cta-spark {
+  color: #5cf6ff;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.9);
+}
+
+/* Subtle hover lift on post cards */
+:root.dark .post-card-item .card-base:hover,
+:root.dark .post-card-wrapper .card-base:hover {
+  transform: translateY(-3px);
+}
+
+@media (max-width: 640px) {
+  .cyber-hero-badge {
+    font-size: 0.65rem;
+    padding: 0.28rem 0.72rem;
+    margin-bottom: 0.6rem;
+  }
+  .cyber-hero-cta {
+    margin-top: 1rem;
+  }
+  .cyber-cta-btn {
+    padding: 0.48rem 1rem;
+    font-size: 0.82rem;
+  }
+}
+
+/* ==========================================================================
+   Scheme B: Fullscreen Hybrid Living Video/Image Carousel + Frosted Glass UI
+   ========================================================================== */
+html.has-living-bg {
+  background-color: #05060c;
+}
+
+html.has-living-bg.dark {
+  --page-bg: transparent;
+  --card-bg: rgba(9, 12, 24, 0.72);
+  --card-bg-transparent: rgba(9, 12, 24, 0.64);
+}
+
+html.has-living-bg.dark body {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Keep hero banner layout/typography intact, but make its static image & waves transparent
+   so the persistent fullscreen LivingBackground shines cleanly across the entire page */
+html.has-living-bg #wallpaper-wrapper {
+  background: transparent !important;
+}
+
+html.has-living-bg #banner-images-container,
+html.has-living-bg #banner-dim-container,
+html.has-living-bg #header-waves,
+html.has-living-bg .waves,
+html.has-living-bg .banner-bottom-gradient {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Ensure main content & cards layer cleanly above the fixed z-index:0 living background */
+html.has-living-bg #top-row,
+html.has-living-bg #swup-container,
+html.has-living-bg .site-footer-stage {
+  position: relative;
+  z-index: 10;
+}
+
+html.has-living-bg.dark .card-base,
+html.has-living-bg.dark .card-base-transparent {
+  background: rgba(9, 12, 24, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4) !important;
+  border: 1px solid rgba(0, 240, 255, 0.2) !important;
+}
+
+html.has-living-bg.dark .card-base:hover,
+html.has-living-bg.dark .card-base-transparent:hover {
+  background: rgba(11, 15, 30, 0.78) !important;
+  border-color: rgba(0, 240, 255, 0.42) !important;
+}

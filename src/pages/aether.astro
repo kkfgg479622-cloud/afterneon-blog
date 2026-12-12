@@ -1,0 +1,291 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+
+const title = "星轨沙盒 · AETHER";
+const description =
+	"WebGL2 实时黑洞引力透镜、万级发光星尘与 Web Audio 宇宙交响互动沙盒。";
+---
+
+<MainGridLayout title={title} description={description}>
+  <section class="aether-page card-base onload-animation">
+    <header class="aether-header">
+      <div class="aether-title-block">
+        <div class="aether-kicker">
+          <span class="aether-dot"></span>
+          <span>INTERACTIVE LAB // WEBGL2 + WEB AUDIO</span>
+        </div>
+        <h1 class="aether-heading">
+          <span class="aether-emblem">✦</span>
+          AETHER · 星轨织梦
+        </h1>
+        <p class="aether-desc">
+          引力即旋律，光轨即和声。亲手抛射恒星、脉冲星与黑洞，在浏览器里实时编织属于你的宇宙交响。
+        </p>
+      </div>
+      <div class="aether-actions">
+        <button id="aether-fullscreen-btn" type="button" class="aether-btn aether-btn--primary">
+          <Icon is:inline name="material-symbols:fullscreen-rounded" aria-hidden="true" />
+          <span>全屏沉浸</span>
+        </button>
+        <a href="/aether-app/index.html" target="_blank" rel="noopener noreferrer" class="aether-btn">
+          <Icon is:inline name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+          <span>独立全屏页</span>
+        </a>
+      </div>
+    </header>
+
+    <div id="aether-stage-wrap" class="aether-stage-wrap">
+      <iframe
+        id="aether-iframe"
+        src="/aether-app/index.html"
+        title="AETHER 星轨织梦互动沙盒"
+        loading="eager"
+        allow="autoplay; fullscreen"
+        allowfullscreen
+      ></iframe>
+    </div>
+
+    <div class="aether-guide-grid" aria-label="玩法提示">
+      <div class="aether-tip">
+        <strong>左键拖拽 · 发射星体</strong>
+        <span>像弹弓一样拉出实时弯曲引力轨迹，底部可切换卫星 / 行星 / 恒星 / 脉冲星 / 黑洞。</span>
+      </div>
+      <div class="aether-tip">
+        <strong>右键拖拽 · 播撒星尘</strong>
+        <span>随时向宇宙挥洒发光星云尘埃，看它们被双星与黑洞吸积盘卷成旋臂与极轴喷流。</span>
+      </div>
+      <div class="aether-tip">
+        <strong>点击屏幕 · 唤醒交响</strong>
+        <span>星体掠过金色星轨或相撞合并时会实时奏响和声，支持 5 种调式与深空环境音底。</span>
+      </div>
+      <div class="aether-tip">
+        <strong>快捷键速查</strong>
+        <span><code>1~5</code> 切预设 · <code>Space</code> 冻结时间 · <code>E</code> 引力波脉冲 · <code>H</code> 纯净模式 · <code>P</code> 存壁纸。</span>
+      </div>
+    </div>
+  </section>
+</MainGridLayout>
+
+<script is:inline>
+  (() => {
+    function bindAetherFullscreen() {
+      const btn = document.getElementById("aether-fullscreen-btn");
+      const wrap = document.getElementById("aether-stage-wrap");
+      if (!btn || !wrap || btn.dataset.bound === "1") return;
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await wrap.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch {
+          window.open("/aether-app/index.html", "_blank", "noopener");
+        }
+      });
+    }
+    bindAetherFullscreen();
+    document.addEventListener("swup:page:view", bindAetherFullscreen);
+    document.addEventListener("astro:after-swap", bindAetherFullscreen);
+  })();
+</script>
+
+<style>
+  .aether-page {
+    position: relative;
+    padding: 1.5rem 1.75rem 1.75rem;
+    border-radius: var(--radius-large);
+    overflow: hidden;
+  }
+
+  .aether-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .aether-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #5cf6ff;
+    margin-bottom: 0.35rem;
+  }
+
+  .aether-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #00f0ff;
+    box-shadow: 0 0 10px #00f0ff;
+  }
+
+  .aether-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin: 0;
+    background: linear-gradient(115deg, #f2feff 0%, #5cf6ff 40%, #d685ff 78%, #ff4da6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .aether-emblem {
+    color: #5cf6ff;
+    -webkit-text-fill-color: #5cf6ff;
+    text-shadow: 0 0 14px rgba(0, 240, 255, 0.75);
+  }
+
+  .aether-desc {
+    margin: 0.4rem 0 0;
+    font-size: 0.88rem;
+    color: var(--content-meta);
+    max-width: 44rem;
+    line-height: 1.6;
+  }
+
+  .aether-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-shrink: 0;
+  }
+
+  .aether-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.35rem;
+    padding: 0 0.95rem;
+    border-radius: 0.7rem;
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    background: rgba(10, 15, 32, 0.78);
+    color: #e6fbff;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .aether-btn:hover {
+    border-color: rgba(0, 240, 255, 0.65);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.25);
+    transform: translateY(-1px);
+  }
+
+  .aether-btn--primary {
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(184, 41, 255, 0.28));
+    border-color: rgba(92, 246, 255, 0.55);
+  }
+
+  .aether-stage-wrap {
+    position: relative;
+    width: 100%;
+    height: min(74vh, 720px);
+    min-height: 520px;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: #03050c;
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    box-shadow:
+      0 18px 46px rgba(0, 0, 0, 0.65),
+      0 0 32px rgba(0, 240, 255, 0.14),
+      0 0 42px rgba(255, 0, 127, 0.1);
+  }
+
+  .aether-stage-wrap:fullscreen {
+    border-radius: 0;
+    border: none;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  #aether-iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #03050c;
+  }
+
+  .aether-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.8rem;
+    margin-top: 1.15rem;
+  }
+
+  .aether-tip {
+    padding: 0.85rem 1rem;
+    border-radius: 0.85rem;
+    background: rgba(10, 14, 28, 0.65);
+    border: 1px solid rgba(0, 240, 255, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .aether-tip strong {
+    font-size: 0.85rem;
+    color: #9ff6ff;
+    letter-spacing: 0.02em;
+  }
+
+  .aether-tip span {
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--content-meta);
+  }
+
+  .aether-tip code {
+    padding: 0.08rem 0.34rem;
+    border-radius: 0.3rem;
+    background: rgba(0, 240, 255, 0.12);
+    color: #7df6ff;
+    font-size: 0.74rem;
+  }
+
+  @media (max-width: 768px) {
+    .aether-page {
+      padding: 0.9rem;
+    }
+    .aether-header {
+      margin-bottom: 0.85rem;
+    }
+    .aether-desc {
+      font-size: 0.8rem;
+    }
+    .aether-actions {
+      width: 100%;
+    }
+    .aether-btn {
+      flex: 1;
+      justify-content: center;
+      height: 2.2rem;
+      font-size: 0.8rem;
+    }
+    /* 移动端：用动态视口单位，把更多高度留给星空画布 */
+    .aether-stage-wrap {
+      height: min(78dvh, 720px);
+      min-height: 380px;
+    }
+    .aether-guide-grid {
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+      margin-top: 0.9rem;
+    }
+  }
+</style>

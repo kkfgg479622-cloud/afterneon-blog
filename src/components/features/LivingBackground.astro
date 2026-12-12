@@ -1,0 +1,471 @@
+---
+const scenes = [
+	{
+		id: "rooftop-quadra",
+		label: "夜之城天台",
+		type: "video",
+		src: "/assets/bg-scenes/scene-01-rooftop-quadra.mp4",
+		poster: "/assets/bg-scenes/scene-01-rooftop-quadra.webp",
+		duration: 10800,
+	},
+	{
+		id: "neon-corridor",
+		label: "霓虹深廊",
+		type: "video",
+		src: "/assets/bg-scenes/scene-02-neon-corridor.mp4",
+		poster: "/assets/bg-scenes/scene-02-neon-corridor.webp",
+		duration: 12000,
+	},
+	{
+		id: "night-city-bay",
+		label: "海湾天际线",
+		type: "video",
+		src: "/assets/bg-scenes/scene-03-night-city-bay.mp4",
+		poster: "/assets/bg-scenes/scene-03-night-city-bay.webp",
+		duration: 12000,
+	},
+	{
+		id: "delorean-rain",
+		label: "雨夜德罗宁",
+		type: "video",
+		src: "/assets/bg-scenes/scene-04-delorean-rain.mp4",
+		poster: "/assets/bg-scenes/scene-04-delorean-rain.webp",
+		duration: 12000,
+	},
+	{
+		id: "arasaka-harbor",
+		label: "荒坂港夜景",
+		type: "video",
+		src: "/assets/bg-scenes/scene-05-arasaka-harbor.mp4",
+		poster: "/assets/bg-scenes/scene-05-arasaka-harbor.webp",
+		duration: 12000,
+	},
+	{
+		id: "megatowers-moon",
+		label: "月下摩天群",
+		type: "video",
+		src: "/assets/bg-scenes/scene-06-megatowers-moon.mp4",
+		poster: "/assets/bg-scenes/scene-06-megatowers-moon.webp",
+		duration: 12000,
+	},
+	{
+		id: "24h-neon",
+		label: "24時間営業",
+		type: "image",
+		src: "/assets/bg-scenes/scene-07-24h-neon.webp",
+		poster: "/assets/bg-scenes/scene-07-24h-neon.webp",
+		duration: 11500,
+	},
+];
+
+const scenesJson = JSON.stringify(scenes);
+---
+
+<div id="living-bg-root" class="living-bg-root" aria-hidden="true" data-swup-ignore>
+	<div id="living-bg-parallax" class="living-bg-parallax">
+		<div id="living-bg-slot-a" class="living-bg-slot">
+			<div class="living-bg-poster"></div>
+			<video class="living-bg-video" muted playsinline loop preload="none" disablepictureinpicture></video>
+		</div>
+		<div id="living-bg-slot-b" class="living-bg-slot">
+			<div class="living-bg-poster"></div>
+			<video class="living-bg-video" muted playsinline loop preload="none" disablepictureinpicture></video>
+		</div>
+	</div>
+	<div class="living-bg-breath"></div>
+	<div class="living-bg-vignette"></div>
+</div>
+
+<!-- Minimalist bottom-left scene switcher pill -->
+<div id="living-bg-pill" class="living-bg-pill" aria-label="背景场景切换" data-swup-ignore>
+	<button id="lb-prev" type="button" class="lb-btn" title="上一个场景" aria-label="上一个场景">‹</button>
+	<span id="lb-counter" class="lb-counter" title="当前背景场景">1 / 7</span>
+	<button id="lb-toggle" type="button" class="lb-btn lb-btn--toggle" title="暂停/恢复轮播" aria-label="暂停或恢复场景轮播">⏸</button>
+	<button id="lb-next" type="button" class="lb-btn" title="下一个场景" aria-label="下一个场景">›</button>
+</div>
+
+<script is:inline data-swup-ignore-script define:vars={{ scenesJson }}>
+(function () {
+	if (window.__afterneonLivingBg) return;
+
+	var scenes = JSON.parse(scenesJson);
+	var root = document.getElementById("living-bg-root");
+	var parallaxEl = document.getElementById("living-bg-parallax");
+	var slotA = document.getElementById("living-bg-slot-a");
+	var slotB = document.getElementById("living-bg-slot-b");
+	var counterEl = document.getElementById("lb-counter");
+	var prevBtn = document.getElementById("lb-prev");
+	var nextBtn = document.getElementById("lb-next");
+	var toggleBtn = document.getElementById("lb-toggle");
+	var pillEl = document.getElementById("living-bg-pill");
+
+	if (!root || !slotA || !slotB || !scenes.length) return;
+
+	document.documentElement.classList.add("has-living-bg");
+
+	var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	var curIndex = Math.floor(Math.random() * scenes.length);
+	var activeSlot = 0; // 0 => slotA, 1 => slotB
+	var slots = [slotA, slotB];
+	// 系统开启「减少动态效果」时，默认不自动轮播背景，避免持续的画面切换
+	var autoRotate = !reducedMotion;
+	var switchTimer = null;
+	var preloadTimer = null;
+	var isSuspended = false;
+
+	function isAetherRoute() {
+		return window.location && window.location.pathname.indexOf("/aether") === 0;
+	}
+
+	function syncRouteSuspension() {
+		var shouldSuspend = document.hidden || isAetherRoute();
+		isSuspended = shouldSuspend;
+		if (pillEl) {
+			pillEl.style.display = isAetherRoute() ? "none" : "";
+		}
+		slots.forEach(function (slot) {
+			var vid = slot.querySelector("video");
+			if (!vid) return;
+			if (shouldSuspend) {
+				if (!vid.paused) vid.pause();
+			} else if (slot.classList.contains("is-active") && slot.dataset.sceneType === "video") {
+				vid.play().catch(function () {});
+			}
+		});
+		if (shouldSuspend) {
+			clearTimers();
+		} else if (autoRotate && !switchTimer) {
+			scheduleNext();
+		}
+	}
+
+	function clearTimers() {
+		if (switchTimer) { clearTimeout(switchTimer); switchTimer = null; }
+		if (preloadTimer) { clearTimeout(preloadTimer); preloadTimer = null; }
+	}
+
+	function preloadNextScene(nextIdx) {
+		var next = scenes[nextIdx];
+		if (!next) return;
+		var img = new Image();
+		img.src = next.poster;
+		if (next.type === "video") {
+			var inactive = slots[1 - activeSlot];
+			var vid = inactive.querySelector("video");
+			if (vid && vid.dataset.loadedSrc !== next.src) {
+				vid.src = next.src;
+				vid.dataset.loadedSrc = next.src;
+				vid.preload = "auto";
+				vid.load();
+			}
+		}
+	}
+
+	function scheduleNext() {
+		clearTimers();
+		if (!autoRotate || isSuspended || scenes.length < 2) return;
+		var dur = scenes[curIndex].duration || 12000;
+		var nextIdx = (curIndex + 1) % scenes.length;
+		preloadTimer = setTimeout(function () {
+			preloadNextScene(nextIdx);
+		}, Math.max(2500, dur - 4200));
+		switchTimer = setTimeout(function () {
+			showScene(nextIdx, false);
+		}, dur);
+	}
+
+	function showScene(idx, isManual, isBoot) {
+		curIndex = ((idx % scenes.length) + scenes.length) % scenes.length;
+		var scene = scenes[curIndex];
+		var nextSlotIdx = 1 - activeSlot;
+		var incoming = slots[nextSlotIdx];
+		var outgoing = slots[activeSlot];
+
+		var posterDiv = incoming.querySelector(".living-bg-poster");
+		var videoEl = incoming.querySelector("video");
+
+		incoming.dataset.sceneType = scene.type;
+		if (posterDiv) {
+			posterDiv.style.backgroundImage = 'url("' + scene.poster + '")';
+		}
+
+		if (scene.type === "video" && videoEl) {
+			incoming.classList.remove("is-kenburns");
+			videoEl.style.display = "block";
+			if (videoEl.dataset.loadedSrc !== scene.src) {
+				videoEl.src = scene.src;
+				videoEl.dataset.loadedSrc = scene.src;
+				videoEl.preload = "auto";
+				videoEl.load();
+			} else {
+				try { videoEl.currentTime = 0; } catch (e) {}
+			}
+			if (!isSuspended) {
+				videoEl.play().catch(function () {});
+			}
+		} else {
+			if (videoEl) {
+				videoEl.pause();
+				videoEl.style.display = "none";
+			}
+			incoming.classList.remove("is-kenburns");
+			void incoming.offsetWidth;
+			if (!reducedMotion) incoming.classList.add("is-kenburns");
+		}
+
+		// Crossfade
+		incoming.classList.add("is-active");
+		outgoing.classList.remove("is-active");
+		activeSlot = nextSlotIdx;
+
+		// Pause outgoing video after crossfade completes to save GPU
+		setTimeout(function () {
+			if (!outgoing.classList.contains("is-active")) {
+				var outVid = outgoing.querySelector("video");
+				if (outVid && !outVid.paused) outVid.pause();
+			}
+		}, 1750);
+
+		if (counterEl) {
+			counterEl.textContent = (curIndex + 1) + " / " + scenes.length;
+			counterEl.title = scene.label + " (" + (curIndex + 1) + "/" + scenes.length + ")";
+		}
+		if (!isBoot) {
+			try {
+				window.dispatchEvent(new CustomEvent("afterneon:scene", {
+					detail: { index: curIndex, total: scenes.length, scene: scene, manual: Boolean(isManual) }
+				}));
+			} catch (e) {}
+		}
+		scheduleNext();
+	}
+
+	// Controls
+	if (prevBtn) prevBtn.addEventListener("click", function () { showScene(curIndex - 1, true); });
+	if (nextBtn) nextBtn.addEventListener("click", function () { showScene(curIndex + 1, true); });
+
+	function setRotationPaused(paused) {
+		autoRotate = !paused;
+		if (toggleBtn) {
+			toggleBtn.textContent = autoRotate ? "⏸" : "▶";
+			toggleBtn.title = autoRotate ? "暂停自动轮播（定格当前场景）" : "恢复自动轮播";
+			toggleBtn.classList.toggle("is-paused", !autoRotate);
+		}
+		if (autoRotate) scheduleNext();
+		else clearTimers();
+	}
+
+	if (toggleBtn) {
+		toggleBtn.addEventListener("click", function () {
+			setRotationPaused(autoRotate);
+		});
+	}
+
+	// Subtle damped mouse parallax (zero CPU when idle)
+	if (!reducedMotion && parallaxEl) {
+		var tx = 0, ty = 0, cx = 0, cy = 0, rafId = 0;
+		function animateParallax() {
+			cx += (tx - cx) * 0.08;
+			cy += (ty - cy) * 0.08;
+			parallaxEl.style.transform = "translate3d(" + cx.toFixed(2) + "px," + cy.toFixed(2) + "px,0)";
+			if (Math.abs(tx - cx) > 0.08 || Math.abs(ty - cy) > 0.08) {
+				rafId = requestAnimationFrame(animateParallax);
+			} else {
+				rafId = 0;
+			}
+		}
+		window.addEventListener("pointermove", function (e) {
+			if (isSuspended || window.innerWidth < 900) return;
+			tx = (e.clientX / window.innerWidth - 0.5) * -22;
+			ty = (e.clientY / window.innerHeight - 0.5) * -14;
+			if (!rafId) rafId = requestAnimationFrame(animateParallax);
+		}, { passive: true });
+	}
+
+	document.addEventListener("visibilitychange", syncRouteSuspension);
+	document.addEventListener("swup:page:view", syncRouteSuspension);
+	document.addEventListener("astro:after-swap", syncRouteSuspension);
+
+	// Boot initial random scene immediately
+	syncRouteSuspension();
+	showScene(curIndex, false, true);
+
+	window.__afterneonLivingBg = {
+		next: function () { showScene(curIndex + 1, true); },
+		prev: function () { showScene(curIndex - 1, true); },
+		goTo: function (i) { showScene(i, true); },
+		setPaused: function (paused) { setRotationPaused(!!paused); },
+		getState: function () {
+			return { index: curIndex, total: scenes.length, scene: scenes[curIndex], autoRotate: autoRotate };
+		}
+	};
+})();
+</script>
+
+<style is:global>
+	.living-bg-root {
+		position: fixed;
+		inset: 0;
+		z-index: 0;
+		overflow: hidden;
+		pointer-events: none;
+		background: #05060c;
+	}
+
+	.living-bg-parallax {
+		position: absolute;
+		inset: -2.5%;
+		width: 105%;
+		height: 105%;
+		will-change: transform;
+	}
+
+	.living-bg-slot {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		transition: opacity 1.6s cubic-bezier(0.4, 0, 0.2, 1);
+		will-change: opacity, transform;
+	}
+
+	.living-bg-slot.is-active {
+		opacity: 1;
+	}
+
+	.living-bg-poster {
+		position: absolute;
+		inset: 0;
+		background-size: cover;
+		background-position: center;
+		transform: scale(1.02);
+		will-change: transform, filter;
+	}
+
+	.living-bg-slot.is-kenburns .living-bg-poster {
+		animation: lb-kenburns 14s ease-in-out forwards;
+	}
+
+	@keyframes lb-kenburns {
+		0% {
+			transform: scale(1.02) translate3d(-0.6%, -0.4%, 0);
+			filter: brightness(0.95) saturate(1.06);
+		}
+		50% {
+			transform: scale(1.08) translate3d(0.6%, 0.3%, 0);
+			filter: brightness(1.05) saturate(1.15);
+		}
+		100% {
+			transform: scale(1.13) translate3d(-0.3%, 0.7%, 0);
+			filter: brightness(0.99) saturate(1.1);
+		}
+	}
+
+	.living-bg-video {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	/* Ultra-subtle neon atmospheric breathing shimmer */
+	.living-bg-breath {
+		position: absolute;
+		inset: 0;
+		background:
+			radial-gradient(circle at 18% 22%, rgba(0, 240, 255, 0.12), transparent 44%),
+			radial-gradient(circle at 82% 28%, rgba(255, 0, 127, 0.12), transparent 46%),
+			radial-gradient(circle at 50% 85%, rgba(184, 41, 255, 0.1), transparent 48%);
+		mix-blend-mode: screen;
+		animation: lb-breath 8s ease-in-out infinite alternate;
+		pointer-events: none;
+	}
+
+	@keyframes lb-breath {
+		0% { opacity: 0.3; }
+		100% { opacity: 0.62; }
+	}
+
+	/* Readability dark vignette so white/cyan typography stays razor sharp across all 7 scenes */
+	.living-bg-vignette {
+		position: absolute;
+		inset: 0;
+		background:
+			radial-gradient(circle at 50% 35%, rgba(5, 7, 16, 0.18) 0%, rgba(4, 6, 14, 0.56) 100%),
+			linear-gradient(to bottom, rgba(4, 6, 14, 0.42) 0%, rgba(4, 6, 14, 0.14) 32%, rgba(4, 6, 14, 0.46) 100%);
+		pointer-events: none;
+	}
+
+	/* Minimalist bottom-left scene switcher pill */
+	.living-bg-pill {
+		position: fixed;
+		left: 1rem;
+		bottom: 1.25rem;
+		z-index: 950;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.15rem;
+		padding: 0.25rem 0.4rem;
+		border-radius: 9999px;
+		background: rgba(7, 10, 22, 0.58);
+		backdrop-filter: blur(14px);
+		-webkit-backdrop-filter: blur(14px);
+		border: 1px solid rgba(0, 240, 255, 0.2);
+		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+		opacity: 0.52;
+		transition: opacity 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+	}
+
+	.living-bg-pill:hover {
+		opacity: 1;
+		border-color: rgba(0, 240, 255, 0.55);
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(0, 240, 255, 0.2);
+	}
+
+	.lb-btn {
+		width: 1.6rem;
+		height: 1.6rem;
+		border: 0;
+		border-radius: 9999px;
+		background: transparent;
+		color: #d6f7ff;
+		font-size: 0.95rem;
+		line-height: 1;
+		cursor: pointer;
+		display: grid;
+		place-items: center;
+		transition: background 160ms ease, color 160ms ease;
+	}
+
+	.lb-btn:hover {
+		background: rgba(0, 240, 255, 0.18);
+		color: #ffffff;
+	}
+
+	.lb-btn--toggle {
+		font-size: 0.68rem;
+	}
+
+	.lb-btn--toggle.is-paused {
+		color: #ff6ab5;
+	}
+
+	.lb-counter {
+		padding: 0 0.32rem;
+		font-size: 0.72rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		color: rgba(214, 242, 255, 0.85);
+		letter-spacing: 0.04em;
+		user-select: none;
+	}
+
+	@media (max-width: 768px) {
+		.living-bg-pill {
+			left: 0.75rem;
+			bottom: 0.85rem;
+			opacity: 0.72;
+		}
+	}
+</style>

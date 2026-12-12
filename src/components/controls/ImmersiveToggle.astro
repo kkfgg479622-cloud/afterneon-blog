@@ -1,0 +1,166 @@
+---
+/**
+ * 沉浸阅读模式
+ *
+ * 一次点击做四件事：
+ *  1. 暂停动态壁纸轮播（沿用 LivingBackground 已有的暂停逻辑）
+ *  2. 关掉 Canvas 霓虹雨滴（#canvas_sakura）
+ *  3. 收起吉米奈桌宠（body.reading-immersive 由 GeminiPet 的样式响应）
+ *  4. 把背景压暗，正文更清楚
+ *
+ * 偏好写入 localStorage，刷新后保持；快捷键 I。
+ */
+---
+
+<button
+	id="immersive-toggle"
+	class="immersive-toggle"
+	type="button"
+	aria-pressed="false"
+	aria-label="沉浸阅读模式"
+	title="沉浸阅读模式（I）：暂停壁纸轮播、关闭雨滴、收起桌宠、压暗背景"
+>
+	<span class="immersive-icon" aria-hidden="true">🌙</span>
+</button>
+
+<script>
+	(function () {
+		const KEY = "afterneon.immersive";
+		const btn = document.getElementById(
+			"immersive-toggle",
+		) as HTMLButtonElement | null;
+		if (!btn) return;
+
+		function setVideoPaused(paused: boolean) {
+			if (paused) {
+				const vids = document.querySelectorAll<HTMLVideoElement>(
+					".living-bg-root video, #wallpaper-wrapper video",
+				);
+				vids.forEach((v) => v.pause());
+				return;
+			}
+			const activeVids = document.querySelectorAll<HTMLVideoElement>(
+				".living-bg-root .living-bg-slot.is-active video, #wallpaper-wrapper video",
+			);
+			activeVids.forEach((v) => {
+				if (!v.getAttribute("src") && !v.currentSrc) return;
+				const p = v.play();
+				if (p && typeof p.catch === "function") p.catch(() => {});
+			});
+		}
+
+		function apply(on: boolean) {
+			document.body.classList.toggle("reading-immersive", on);
+			btn?.setAttribute("aria-pressed", String(on));
+			btn?.classList.toggle("is-active", on);
+
+			const bg = (window as unknown as {
+				__afterneonLivingBg?: { setPaused?: (p: boolean) => void };
+			}).__afterneonLivingBg;
+			if (bg && typeof bg.setPaused === "function") {
+				bg.setPaused(on);
+			}
+			setVideoPaused(on);
+
+			const sakura = document.getElementById("canvas_sakura");
+			if (sakura) {
+				sakura.style.display = on ? "none" : "";
+			}
+		}
+
+		let saved: string | null = null;
+		try {
+			saved = window.localStorage.getItem(KEY);
+		} catch {
+			saved = null;
+		}
+		if (saved === "1") apply(true);
+
+		btn.addEventListener("click", () => {
+			const on = !document.body.classList.contains("reading-immersive");
+			apply(on);
+			try {
+				window.localStorage.setItem(KEY, on ? "1" : "0");
+			} catch {
+				/* 隐私模式忽略 */
+			}
+		});
+
+		window.addEventListener("keydown", (e) => {
+			if (e.key !== "i" && e.key !== "I") return;
+			if (e.metaKey || e.ctrlKey || e.altKey) return;
+			const t = e.target as HTMLElement | null;
+			if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+			if (t && t.isContentEditable) return;
+			btn?.click();
+		});
+	})();
+</script>
+
+<style>
+	.immersive-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 999px;
+		border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
+		background: color-mix(in srgb, var(--card-bg) 88%, transparent);
+		backdrop-filter: blur(14px) saturate(1.2);
+		color: var(--content-meta);
+		cursor: pointer;
+		pointer-events: auto;
+		transition:
+			transform 0.24s ease,
+			border-color 0.24s ease,
+			color 0.24s ease,
+			box-shadow 0.24s ease;
+	}
+
+	.immersive-toggle:hover {
+		transform: translateY(-2px);
+		border-color: color-mix(in srgb, var(--primary) 52%, transparent);
+		color: var(--primary);
+	}
+
+	.immersive-toggle.is-active {
+		color: var(--primary);
+		border-color: color-mix(in srgb, var(--primary) 62%, transparent);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+	}
+
+	.immersive-icon {
+		font-size: 1.05rem;
+		line-height: 1;
+	}
+
+	@media (max-width: 480px) {
+		.immersive-toggle {
+			width: 2.5rem;
+			height: 2.5rem;
+		}
+	}
+</style>
+
+<style is:global>
+	/* 背景压暗：正文才是主角 */
+	body.reading-immersive #wallpaper-wrapper,
+	body.reading-immersive .living-bg-root {
+		filter: brightness(0.45) saturate(0.85);
+		transition: filter 0.45s ease;
+	}
+
+	/* 雨滴特效在沉浸模式下关闭 */
+	body.reading-immersive #canvas_sakura {
+		display: none !important;
+	}
+
+	/* 减少动态效果偏好：连过渡都省掉 */
+	@media (prefers-reduced-motion: reduce) {
+		body.reading-immersive #wallpaper-wrapper,
+		body.reading-immersive .living-bg-root {
+			transition: none;
+		}
+	}
+</style>
