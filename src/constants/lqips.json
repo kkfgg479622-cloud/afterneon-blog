@@ -336,5 +336,13 @@
   "public:gallery/2077-ai-cinema/04-gemini-studio.webp": "404e776a4957875b5c",
   "public:gallery/2077-ai-cinema/03-aether-stars.webp": "1a1e35121f37182946",
   "public:gallery/2077-ai-cinema/02-amber-reading.webp": "52404078423e773b32",
-  "public:assets/images/cyberpunk/profile-ai-squad-2077.webp": "837a82969093655148"
+  "public:assets/images/cyberpunk/profile-ai-squad-2077.webp": "837a82969093655148",
+  "public:gallery/2077-ai-cinema/10-night-city-aerial.webp": "213041394d5a3e4044",
+  "public:gallery/2077-ai-cinema/09-gpt-rain-city.webp": "394e695d516f655a71",
+  "public:assets/images/cyberpunk/night-city-map-2077.webp": "18151e1918231c1e2b",
+  "public:assets/images/cyberpunk/cover-2077-gpt-rain-city.webp": "394e6b5d516f655a71",
+  "public:assets/images/ai-badges/gpt-portrait.webp": "e6e3e6e5e0e4e3dde4",
+  "public:assets/images/ai-badges/gemini-portrait.webp": "cfcae9b9b1e1a69acb",
+  "public:assets/images/ai-badges/deepseek-portrait.webp": "c1c5d6bbbfd2a3a4bb",
+  "public:assets/images/ai-badges/claude-portrait.webp": "dcaf9cc48f76c19481"
 }

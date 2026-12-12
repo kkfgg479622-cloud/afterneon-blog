@@ -5,6 +5,7 @@ import { Icon } from "astro-icon/components";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import { getEnabledFriends, profileConfig, siteConfig } from "@/config";
 import { serviceConfig } from "@/config/serviceConfig";
+import { AI_BADGE_MEMBERS } from "@/data/nightCityData";
 import { blogChangelogEntries } from "@/data/blog-changelog";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -194,10 +195,47 @@ const serverStats = [
 				<Icon is:inline name="material-symbols:auto-awesome-rounded" aria-hidden="true" />
 				<span>星轨沙盒</span>
 			</a>
+			<a class="profile-tab" href="/night-city/">
+				<Icon is:inline name="material-symbols:map-rounded" aria-hidden="true" />
+				<span>夜之城</span>
+			</a>
 		</nav>
 
 		<div class="profile-layout">
 			<div class="profile-main">
+				<section class="profile-panel profile-squad card-base" aria-labelledby="ai-squad-title">
+					<header class="profile-panel__header">
+						<div class="profile-panel__title">
+							<Icon is:inline name="material-symbols:badge-rounded" aria-hidden="true" />
+							<h2 id="ai-squad-title">NIGHT CITY SQUAD · 核心共建小队</h2>
+						</div>
+						<a href="/night-city/#badges" class="profile-squad__cta">打开 3D 工牌陈列室 →</a>
+					</header>
+					<div class="profile-squad__hero">
+						<img
+							src="/assets/images/cyberpunk/profile-ai-squad-2077.webp"
+							alt="AFTER // NEON 四位核心 AI 搭档跨江大桥合照"
+							loading="eager"
+						/>
+					</div>
+					<div class="profile-squad__grid">
+						{AI_BADGE_MEMBERS.map((m) => (
+							<a
+								href={`/night-city/#badge=${m.id}`}
+								class="profile-squad__card"
+								style={`--mc: ${m.accent};`}
+							>
+								<img src={m.portrait} alt={`${m.name} 肖像`} loading="lazy" />
+								<div class="profile-squad__info">
+									<span class="profile-squad__unit">{m.unitCode} · {m.name}</span>
+									<strong class="profile-squad__role">{m.role}</strong>
+									<span class="profile-squad__dist">{m.districtName}</span>
+								</div>
+							</a>
+						))}
+					</div>
+				</section>
+
 				<section class="profile-panel profile-readme card-base" aria-labelledby="readme-title">
 					<header class="profile-panel__header">
 						<div class="profile-panel__title">
@@ -1577,6 +1615,113 @@ const serverStats = [
 		border-color: var(--primary);
 		background: color-mix(in srgb, var(--primary) 10%, var(--card-bg));
 		outline: none;
+	}
+
+	.profile-squad {
+		margin-bottom: 1rem;
+	}
+
+	.profile-squad__cta {
+		font-size: 0.74rem;
+		font-weight: 700;
+		color: var(--primary);
+		text-decoration: none;
+		padding: 0.25rem 0.6rem;
+		border-radius: 0.45rem;
+		border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+		transition: all 180ms ease;
+	}
+
+	.profile-squad__cta:hover {
+		background: color-mix(in srgb, var(--primary) 12%, transparent);
+		border-color: var(--primary);
+	}
+
+	.profile-squad__hero {
+		margin-top: 0.85rem;
+		border-radius: 0.75rem;
+		overflow: hidden;
+		border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line-divider));
+		aspect-ratio: 16 / 8.5;
+		background: #060b14;
+	}
+
+	.profile-squad__hero img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center 34%;
+		display: block;
+	}
+
+	.profile-squad__grid {
+		margin-top: 0.85rem;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.65rem;
+	}
+
+	.profile-squad__card {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		padding: 0.6rem 0.72rem;
+		border-radius: 0.7rem;
+		background: color-mix(in srgb, var(--mc, var(--primary)) 8%, var(--card-bg));
+		border: 1px solid color-mix(in srgb, var(--mc, var(--primary)) 32%, var(--line-divider));
+		text-decoration: none;
+		transition: transform 180ms ease, border-color 180ms ease;
+	}
+
+	.profile-squad__card:hover {
+		transform: translateY(-2px);
+		border-color: var(--mc, var(--primary));
+	}
+
+	.profile-squad__card img {
+		width: 48px;
+		height: 48px;
+		border-radius: 0.55rem;
+		object-fit: cover;
+		object-position: top center;
+		border: 1.5px solid var(--mc, var(--primary));
+		flex-shrink: 0;
+	}
+
+	.profile-squad__info {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		gap: 0.12rem;
+	}
+
+	.profile-squad__unit {
+		font-family: ui-monospace, Consolas, monospace;
+		font-size: 0.68rem;
+		font-weight: 700;
+		color: var(--mc, var(--primary));
+	}
+
+	.profile-squad__role {
+		font-size: 0.8rem;
+		color: var(--text-color);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.profile-squad__dist {
+		font-size: 0.68rem;
+		color: var(--content-meta);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	@media (max-width: 640px) {
+		.profile-squad__grid {
+			grid-template-columns: 1fr;
+		}
 	}
 
 	@media (max-width: 900px) {

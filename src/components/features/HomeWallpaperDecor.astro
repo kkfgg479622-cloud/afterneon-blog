@@ -14,26 +14,7 @@ const quickLinks = [
 	{ label: "关于", href: url("/about/") },
 ];
 
-const cardOrnaments = [
-	{
-		key: "dove",
-		src: url("/images/home-stickers/golden-dove.png"),
-		initialStyle:
-			"left: 14.3103%; top: -62.2141%; right: auto; bottom: auto;",
-	},
-	{
-		key: "cloud",
-		src: url("/images/home-stickers/golden-cloud.png"),
-		initialStyle:
-			"left: 58.2759%; top: 5.8809%; right: auto; bottom: auto;",
-	},
-	{
-		key: "cloud-stream",
-		src: url("/images/home-stickers/golden-cloud-stream.png"),
-		initialStyle:
-			"left: -10.8621%; top: 65.6188%; right: auto; bottom: auto;",
-	},
-];
+const cardOrnaments: Array<{ key: string; src: string; initialStyle: string }> = [];
 
 const socialLinks = [
 	...profileConfig.links,
@@ -45,74 +26,16 @@ const socialLinks = [
 	},
 ];
 
-const stickerImages = [
-	{
-		key: "quote",
-		src: url("/images/home-stickers/claudecode.webp"),
-	},
-	{
-		key: "anniversary-77",
-		src: url("/images/home-stickers/anniversary-77.webp"),
-		initialStyle: "inset: 23.4649% auto auto 29.8958%;",
-		nationalDayStyle: "inset: 23.4649% auto auto 29.8958%;",
-		mobileAnchor: "home-wallpaper-card",
-	},
-	{
-		key: "blonde",
-		src: url("/images/home-stickers/blonde-idol.webp"),
-		initialStyle: "inset: 42.073794% auto auto 56.985938%;",
-		defaultStyle: "inset: 42.073794% auto auto 56.985938%;",
-		nationalDayStyle: "inset: 42.1053% auto auto 59.4271%;",
-		mobileStyle: "inset: auto auto 3% 55.5%;",
-	},
-	{
-		key: "dark",
-		src: url("/images/home-stickers/dark-haired-girl.webp"),
-		initialStyle: "inset: 36.321820% auto auto 36.997969%;",
-	},
-	{
-		key: "pink-bows",
-		src: url("/images/home-stickers/pink-bows.webp"),
-		initialStyle: "inset: 85.879934% auto auto 67.690625%;",
-	},
-	{
-		key: "aqua-singer",
-		src: url("/images/home-stickers/aqua-singer.webp"),
-		initialStyle: "inset: 85.100877% auto auto 60.510937%;",
-	},
-	{
-		key: "blue-witch",
-		src: url("/images/home-stickers/blue-witch.webp"),
-		initialStyle: "inset: 84.791667% auto auto 28.275156%;",
-		mobileStyle: "inset: auto auto 3% 4.5%;",
-	},
-	{
-		key: "white-haired-reader",
-		src: url("/images/home-stickers/white-haired-reader.webp"),
-		initialStyle: "inset: 85.243092% auto auto 34.902135%;",
-	},
-	{
-		key: "brown-lightning",
-		src: url("/images/home-stickers/brown-lightning.webp"),
-		initialStyle: "inset: 84.653289% auto auto 74.681250%;",
-		mobileStyle: "inset: auto auto 3% 80.5%;",
-	},
-	{
-		key: "pink-cat",
-		src: url("/images/home-stickers/pink-cat.webp"),
-		initialStyle: "inset: 86.495175% auto auto 81.020312%;",
-	},
-	{
-		key: "bamboo-girl",
-		src: url("/images/home-stickers/bamboo-girl.webp"),
-		initialStyle: "inset: 86.281360% auto auto 53.490625%;",
-	},
-	{
-		key: "pink-uniform",
-		src: url("/images/home-stickers/pink-uniform.webp"),
-		initialStyle: "inset: 86.343640% auto auto 41.756979%;",
-	},
-];
+// Legacy anime template stickers removed to prevent 404 requests on Cyberpunk theme.
+const stickerImages: Array<{
+	key: string;
+	src: string;
+	initialStyle?: string;
+	defaultStyle?: string;
+	nationalDayStyle?: string;
+	mobileStyle?: string;
+	mobileAnchor?: string;
+}> = [];
 
 // Keep the original assets, but ship a 360px rendition for these small stickers.
 // This remains sharp at 3x pixel density without downloading the full artwork.

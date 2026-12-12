@@ -4,7 +4,7 @@ published: 2026-11-29
 updated: 2026-11-29
 description: "欢迎来到 AFTER // NEON！本站基于 Astro + Svelte + Tailwind 构建，融合黑底霓虹青/粉紫渐变视觉、霓虹雨滴特效、光影相册与全局音乐播放器。"
 aiSummary: "本文记录了 AFTER // NEON 赛博霓虹风格个人空间的初始化配置与核心交互特性，包括霓虹雨滴特效、外观实时定制、光影相册与全局音乐播放器。"
-image: "/assets/images/cyberpunk/profile-banner.jpg"
+image: "/assets/images/cyberpunk/cover-2077-gpt-rain-city.webp"
 tags: ["赛博霓虹", "小站日志", "日常拾光"]
 category: "夜行随笔"
 pinned: false

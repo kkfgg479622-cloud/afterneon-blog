@@ -51,15 +51,17 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 		playlist: [
 			{
 				name: "I Really Want to Stay at Your House",
-				artist: "Samuel Kim / Lorien",
+				artist: "Rosa Walton & Hallie Coggins",
 				url: "/assets/music/i-really-want-to-stay-at-your-house.mp3",
 				cover: "/assets/images/cyberpunk/cover-2077-rain-car.webp",
+				lrc: "/assets/music/lrc/i-really-want-to-stay-at-your-house.lrc",
 			},
 			{
 				name: "Delicate Weapon",
 				artist: "Grimes / Lizzy Wizzy",
 				url: "/assets/music/delicate-weapon.mp3",
 				cover: "/assets/images/cyberpunk/cover-2077-rain-jellyfish.webp",
+				lrc: "/assets/music/lrc/delicate-weapon.lrc",
 			},
 		],
 	},
