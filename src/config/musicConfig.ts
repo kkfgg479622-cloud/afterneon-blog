@@ -70,6 +70,13 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 				cover: "/assets/images/cyberpunk/cover-2077-gpt-rain-city.webp",
 				lrc: "/assets/music/lrc/antagonistic.lrc",
 			},
+			{
+				name: "Let You Down",
+				artist: "Dawid Podsiadlo",
+				url: "/assets/music/let-you-down.mp3",
+				cover: "/assets/images/cyberpunk/cover-2077-dawn-relay.webp",
+				lrc: "/assets/music/lrc/let-you-down.lrc",
+			},
 		],
 	},
 };
