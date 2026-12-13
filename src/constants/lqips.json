@@ -345,5 +345,13 @@
   "public:assets/images/ai-badges/gemini-portrait.webp": "cfcae9b9b1e1a69acb",
   "public:assets/images/ai-badges/deepseek-portrait.webp": "c1c5d6bbbfd2a3a4bb",
   "public:assets/images/ai-badges/claude-portrait.webp": "dcaf9cc48f76c19481",
-  "public:gallery/2077-ai-cinema/11-night-city-tactical-vector.webp": "091e33132739142838"
+  "public:gallery/2077-ai-cinema/11-night-city-tactical-vector.webp": "091e33132739142838",
+  "public:gallery/2077-ai-cinema/15-claude-bookshop-alley.webp": "3b2c285e382b523227",
+  "public:gallery/2077-ai-cinema/14-gpt-palm-photographer.webp": "6e8662414d4c414840",
+  "public:gallery/2077-ai-cinema/13-deepseek-rain-street.webp": "2e4651345053353a3d",
+  "public:gallery/2077-ai-cinema/12-gemini-koi-skybridge.webp": "26566a5b4e4c3b3639",
+  "public:assets/images/cyberpunk/scene-2077-gpt-palms.webp": "6e8662414d4c424741",
+  "public:assets/images/cyberpunk/scene-2077-gemini-koi.webp": "26566a5b4e4d3b3639",
+  "public:assets/images/cyberpunk/scene-2077-deepseek-street.webp": "2e4651345053353a3d",
+  "public:assets/images/cyberpunk/scene-2077-claude-alley.webp": "3b2c285e382b523227"
 }

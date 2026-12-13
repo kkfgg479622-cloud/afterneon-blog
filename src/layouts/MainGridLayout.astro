@@ -599,6 +599,14 @@ const hasMultipleImages =
                             <span class="cyber-cta-spark" aria-hidden="true">✦</span>
                             <span>启动星轨沙盒</span>
                         </a>
+                        <a href="/night-city/#map" class="cyber-cta-btn cyber-cta-btn--city">
+                            <span class="cyber-cta-spark" aria-hidden="true">◈</span>
+                            <span>夜之城沙盒地图</span>
+                        </a>
+                        <a href="/night-city/#badges" class="cyber-cta-btn cyber-cta-btn--badges">
+                            <span class="cyber-cta-spark" aria-hidden="true">❖</span>
+                            <span>AI 娘工牌室</span>
+                        </a>
                         <a href="/gallery/" class="cyber-cta-btn">
                             <span>浏览光影相册</span>
                         </a>
@@ -782,10 +790,10 @@ const hasMultipleImages =
 
 <!-- Main content -->
 <div class={`absolute w-full z-30 pointer-events-none ${mobileNonHomeBannerClass ? 'mobile-main-no-banner' : ''} ${!isHomePageCheck || !(isBannerMode && isBackgroundEnabled) ? 'no-banner-layout' : ''} ${!isHomePageCheck ? 'non-home-main-layout' : ''}`} style={`top: ${initialMainPanelTop}`}>
-    <!-- The pointer-events-none here prevent blocking the click event of the TOC -->
-    <div class="relative w-full xl:w-[92vw] max-w-(--page-width) mx-auto pointer-events-auto">
+    <!-- The pointer-events-none here prevent blocking clicks on the hero CTA buttons above #main-grid -->
+    <div class="relative w-full xl:w-[92vw] max-w-(--page-width) mx-auto pointer-events-none">
         <div id="main-grid"
-          class={`transition duration-700 w-full left-0 right-0 grid ${gridCols} grid-rows-[auto_1fr_auto] lg:grid-rows-[auto] mx-auto gap-4 px-2 md:px-4 ${!sidebarConfig.mobileShowSidebar ? 'mobile-no-sidebar' : ''}`}
+          class={`pointer-events-auto transition duration-700 w-full left-0 right-0 grid ${gridCols} grid-rows-[auto_1fr_auto] lg:grid-rows-[auto] mx-auto gap-4 px-2 md:px-4 ${!sidebarConfig.mobileShowSidebar ? 'mobile-no-sidebar' : ''}`}
           data-sidebar-enable={sidebarLayoutConfig.enable ? "true" : "false"}
           data-grid-hide-sidebar-on-post={hideSidebarOnPostPage ? "true" : "false"}
           data-sidebar-position={sidebarLayoutConfig.position}
