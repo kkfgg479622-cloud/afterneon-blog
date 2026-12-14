@@ -2,7 +2,9 @@
   "version": 1,
   "include": [
     "/api/stats",
-    "/api/stats/*"
+    "/api/stats/*",
+    "/api/guestbook",
+    "/api/guestbook/*"
   ],
   "exclude": []
 }
