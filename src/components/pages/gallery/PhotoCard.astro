@@ -4,29 +4,58 @@ import { getLqipProps } from "@/utils/lqip-utils";
 interface Props {
 	src: string;
 	albumId: string;
+	index?: number;
+	title?: string;
+	desc?: string;
+	meta?: string;
 	alt?: string;
 }
 
-const { src, albumId, alt = "" } = Astro.props;
+const {
+	src,
+	albumId,
+	index = 0,
+	title = "",
+	desc = "",
+	meta = "",
+	alt = "",
+} = Astro.props;
 
-// LQIP 渐变占位
 const lqipProps = getLqipProps(src, undefined, true);
+const displayTitle = title || alt || `Frame ${String(index + 1).padStart(2, "0")}`;
+const indexLabel = String(index + 1).padStart(2, "0");
 ---
 
-<div class="gallery-photo-card break-inside-avoid mb-3">
-  <div
-    data-fancybox={`gallery-${albumId}`}
-    data-src={src}
-    data-type="image"
-    class="block rounded-xl overflow-hidden relative group cursor-pointer"
-  >
-    <div class="lqip-placeholder absolute inset-0 pointer-events-none" style={lqipProps.style} aria-hidden="true"></div>
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      class="w-full h-auto object-cover opacity-0 transition-all duration-500 ease-out group-hover:scale-105"
-    />
-  </div>
-</div>
+<figure class="gallery-photo-card">
+	<button
+		type="button"
+		class="gallery-photo-trigger group"
+		data-cyber-lb-item
+		data-lb-index={index}
+		data-lb-src={src}
+		data-lb-title={displayTitle}
+		data-lb-desc={desc}
+		data-lb-meta={meta || albumId.toUpperCase()}
+		aria-label={`放大查看：${displayTitle}`}
+	>
+		<div
+			class="lqip-placeholder absolute inset-0 pointer-events-none"
+			style={lqipProps.style}
+			aria-hidden="true"
+		></div>
+		<img
+			src={src}
+			alt={displayTitle}
+			loading="lazy"
+			decoding="async"
+			class="opacity-0"
+		/>
+		<figcaption class="gallery-photo-caption">
+			<div class="gallery-photo-caption__idx">
+				{indexLabel} // {meta || albumId.toUpperCase()}
+			</div>
+			<div class="gallery-photo-caption__title">{displayTitle}</div>
+			{desc && <div class="gallery-photo-caption__desc">{desc}</div>}
+		</figcaption>
+	</button>
+</figure>

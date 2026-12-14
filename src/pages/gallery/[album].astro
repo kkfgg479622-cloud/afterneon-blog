@@ -10,7 +10,6 @@ import { getAlbumCover, scanAlbumPhotos } from "@/utils/gallery-utils";
 import { getLqipProps } from "@/utils/lqip-utils";
 import { url } from "@/utils/url-utils";
 
-// 检查页面是否启用
 if (!siteConfig.pages.gallery) {
 	return Astro.redirect("/404/");
 }
@@ -30,136 +29,299 @@ if (!albumMeta) {
 
 const photos = scanAlbumPhotos(albumMeta.id);
 const cover = getAlbumCover(albumMeta, photos);
-const columnWidth = galleryConfig.columnWidth || 240;
 
-// LQIP 渐变占位
 const coverLqipProps = cover
 	? getLqipProps(cover, undefined, true)
 	: { style: "" };
+
+const CURATED_CAPTIONS: Record<
+	string,
+	{ title: string; desc: string; meta?: string }
+> = {
+	"2077-ai-cinema/cover.webp": {
+		title: "高架六轮车 · 核心小队夜行合照",
+		desc: "AFTER // NEON 四位共建 AI 搭档并肩穿行夜之城霓虹高架。",
+		meta: "CINEMA COVER · NIGHT CITY",
+	},
+	"2077-ai-cinema/02-amber-reading.webp": {
+		title: "暖灯独读 · 琥珀旧书窗畔",
+		desc: "雨夜喧嚣之外的一盏孤灯与摊开的纸页。",
+		meta: "CINEMA STILL · CITY CENTER",
+	},
+	"2077-ai-cinema/03-aether-stars.webp": {
+		title: "深空拨星轨 · 星海交互",
+		desc: "指尖划过深蓝星轨粒子时的微光瞬间。",
+		meta: "CINEMA STILL · MORRO ROCK",
+	},
+	"2077-ai-cinema/04-gemini-studio.webp": {
+		title: "霓虹工坊 · 吉米奈的深夜桌台",
+		desc: "双屏代码与赛博贴纸草稿并陈的灵感现场。",
+		meta: "CINEMA STILL · WESTBROOK",
+	},
+	"2077-ai-cinema/05-garage-collab.webp": {
+		title: "深夜车库 · 多模型联合调优",
+		desc: "凌晨两点在夜之城改装车间里逐条清理 bug。",
+		meta: "CINEMA STILL · WATSON",
+	},
+	"2077-ai-cinema/06-dawn-relay.webp": {
+		title: "破晓天台 · 接力守望",
+		desc: "第一缕紫红晨光越过巨构天际线的时刻。",
+		meta: "CINEMA STILL · SANTO DOMINGO",
+	},
+	"2077-ai-cinema/07-rain-car.webp": {
+		title: "雨夜车窗 · 流动霓虹倒影",
+		desc: "雨水顺着车窗划下，街景化作拉长的青粉光带。",
+		meta: "CINEMA STILL · HEYWOOD",
+	},
+	"2077-ai-cinema/08-rain-jellyfish.webp": {
+		title: "全息水母 · 潮湿海风投影",
+		desc: "漂浮在夜色雨幕中的半透明发光水母群。",
+		meta: "CINEMA STILL · PACIFICA",
+	},
+	"2077-ai-cinema/09-gpt-rain-city.webp": {
+		title: "雨城天台 · 霓虹地平线",
+		desc: "俯瞰整片潮湿发光的赛博都市灯海。",
+		meta: "CINEMA STILL · NIGHT CITY",
+	},
+	"2077-ai-cinema/10-night-city-aerial.webp": {
+		title: "夜之城航拍 · 霓虹血脉",
+		desc: "从云层缝隙俯视错综交织的环城高架光网。",
+		meta: "AERIAL VIEW · NIGHT CITY",
+	},
+	"2077-ai-cinema/11-night-city-tactical-vector.webp": {
+		title: "战术投影 · 夜之城区域测绘",
+		desc: "七大行政区全息地形与边界校准蓝图。",
+		meta: "TACTICAL MAP · NIGHT CITY",
+	},
+	"2077-ai-cinema/12-gemini-koi-skybridge.webp": {
+		title: "全息蓝锦鲤 · 金色摩天楼天桥",
+		desc: "Gemini · 2077 实机外景融合剧照 · 美式拼色棒球夹克与冰汽水。",
+		meta: "16:9 CINEMA STILL · WESTBROOK",
+	},
+	"2077-ai-cinema/13-deepseek-rain-street.webp": {
+		title: "沃森雨夜街头 · 下班抓拍",
+		desc: "DeepSeek · 2077 实机外景融合剧照 · 深海蓝帆布工装与透明折伞。",
+		meta: "16:9 CINEMA STILL · WATSON",
+	},
+	"2077-ai-cinema/14-gpt-palm-photographer.webp": {
+		title: "蓝调雨后棕榈大道 · 胶片街拍",
+		desc: "GPT · 2077 实机外景融合剧照 · 雾霾灰做旧风衣与旁轴胶片相机。",
+		meta: "16:9 CINEMA STILL · HEYWOOD",
+	},
+	"2077-ai-cinema/15-claude-bookshop-alley.webp": {
+		title: "24 小时暖红雨巷 · 旧书铺门前",
+		desc: "Claude · 2077 实机外景融合剧照 · 焦糖羊毛大衣、牛皮纸旧书与热美式。",
+		meta: "16:9 CINEMA STILL · CITY CENTER",
+	},
+};
+
+function resolvePhotoInfo(src: string, index: number) {
+	const fileName = src.split("/").pop() || "";
+	const key = `${albumMeta!.id}/${fileName}`;
+	const curated = CURATED_CAPTIONS[key];
+	if (curated) {
+		return curated;
+	}
+	const cleanStem = decodeURIComponent(fileName)
+		.replace(/\.[^.]+$/, "")
+		.replace(/[_-]+/g, " ")
+		.trim();
+	const isCover = /^cover$/i.test(cleanStem);
+	return {
+		title: isCover
+			? `${albumMeta!.name} · 封面`
+			: cleanStem || `${albumMeta!.name} #${String(index + 1).padStart(2, "0")}`,
+		desc: albumMeta!.location || albumMeta!.description || "",
+		meta: albumMeta!.tags?.[0]
+			? `${albumMeta!.tags[0]} · ${albumMeta!.id.toUpperCase()}`
+			: albumMeta!.id.toUpperCase(),
+	};
+}
+
+const photoItems = photos.map((src, idx) => ({
+	src,
+	index: idx,
+	...resolvePhotoInfo(src, idx),
+}));
 ---
 
 <MainGridLayout title={albumMeta.name} description={albumMeta.description || ""}>
-  <!-- 相册封面横幅 -->
-  <div class="w-full rounded-(--radius-large) overflow-hidden relative">
-    {cover ? (
-      <div class="relative w-full aspect-[3/1] min-h-[200px] max-h-[360px] overflow-hidden">
-        <div class="lqip-placeholder absolute inset-0 pointer-events-none" style={coverLqipProps.style} aria-hidden="true"></div>
-        <img
-          src={cover}
-          alt={albumMeta.name}
-          class="w-full h-full object-cover opacity-0 transition-opacity duration-500 ease-out"
-        />
-        <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-        <!-- 返回按钮 -->
-        <a
-          href={url("/gallery/")}
-          class="absolute top-4 left-4 inline-flex items-center gap-1.5 text-sm text-(--primary) hover:text-(--primary) border border-(--glass-control-border) bg-transparent hover:bg-transparent px-3 py-1.5 rounded-lg transition-colors"
-        >
-          <Icon is:inline name="material-symbols:arrow-back" class="text-base" />
-          {i18n(I18nKey.galleryBackToAlbums)}
-        </a>
-        <!-- 封面上的信息 -->
-        <div class="absolute bottom-0 left-0 right-0 p-6">
-          <div class="text-2xl sm:text-3xl font-bold text-white mb-2 drop-shadow-lg">
-            {albumMeta.name}
-          </div>
-          {albumMeta.description && (
-            <p class="text-sm text-white/75 leading-relaxed mb-2 max-w-2xl line-clamp-2">
-              {albumMeta.description}
-            </p>
-          )}
-          <div class="flex items-center gap-4 text-sm text-white/80 flex-wrap">
-            {albumMeta.date && (
-              <span class="inline-flex items-center gap-1">
-                <Icon is:inline name="material-symbols:calendar-today" class="text-sm" />
-                {albumMeta.date}
-              </span>
-            )}
-            {albumMeta.location && (
-              <span class="inline-flex items-center gap-1">
-                <Icon is:inline name="material-symbols:location-on" class="text-sm" />
-                {albumMeta.location}
-              </span>
-            )}
-            <span class="inline-flex items-center gap-1">
-              <Icon is:inline name="material-symbols:photo-library" class="text-sm" />
-              {photos.length} {i18n(I18nKey.galleryPhotos)}
-            </span>
-          </div>
-          {albumMeta.tags && albumMeta.tags.length > 0 && (
-            <div class="flex flex-wrap gap-1.5 mt-2.5">
-              {albumMeta.tags.map((tag) => (
-                <span class="text-xs px-2 py-0.5 rounded bg-white/20 text-white/90 backdrop-blur-sm">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    ) : (
-      <div class="card-base px-6 py-4">
-        <a
-          href={url("/gallery/")}
-          class="inline-flex items-center gap-1 text-sm text-(--primary) hover:underline mb-3"
-        >
-          <Icon is:inline name="material-symbols:arrow-back" class="text-base" />
-          {i18n(I18nKey.galleryBackToAlbums)}
-        </a>
-        <div class="text-2xl sm:text-3xl font-bold text-neutral-900 dark:text-neutral-100">
-          {albumMeta.name}
-        </div>
-        <div class="flex items-center gap-4 text-sm text-neutral-500 dark:text-neutral-400 mt-2 flex-wrap">
-          {albumMeta.date && (
-            <span class="inline-flex items-center gap-1">
-              <Icon is:inline name="material-symbols:calendar-today" class="text-sm" />
-              {albumMeta.date}
-            </span>
-          )}
-          {albumMeta.location && (
-            <span class="inline-flex items-center gap-1">
-              <Icon is:inline name="material-symbols:location-on" class="text-sm" />
-              {albumMeta.location}
-            </span>
-          )}
-          <span>{photos.length} {i18n(I18nKey.galleryPhotos)}</span>
-        </div>
-      </div>
-    )}
-  </div>
+	<div id="gallery-album-root" class="gallery-page gallery-detail-page">
+		<!-- 独立相册封面横幅 -->
+		<div class="w-full rounded-(--radius-large) overflow-hidden relative border border-cyan-400/20">
+			{cover ? (
+				<div class="relative w-full min-h-[250px] sm:min-h-[280px] overflow-hidden flex flex-col justify-between">
+					<div
+						class="lqip-placeholder absolute inset-0 pointer-events-none"
+						style={coverLqipProps.style}
+						aria-hidden="true"
+					></div>
+					<img
+						src={cover}
+						alt={albumMeta.name}
+						class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-500 ease-out"
+					/>
+					<div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/25 pointer-events-none" />
 
-  <!-- 瀑布流照片网格 -->
-  <div class="w-full rounded-(--radius-large) overflow-hidden relative mt-4">
-    <div class="card-base z-10 px-6 py-6 relative w-full">
-      {photos.length > 0 ? (
-        albumMeta.password ? (
-          <EncryptedContent password={albumMeta.password} slug={albumMeta.id} hint={albumMeta.passwordHint}>
-            <div
-              class="gallery-masonry"
-              style={`column-count: 2; column-gap: 0.75rem; --col-width: ${columnWidth}px;`}
-            >
-              {photos.map((photo) => (
-                <PhotoCard src={photo} albumId={albumMeta.id} />
-              ))}
-            </div>
-          </EncryptedContent>
-        ) : (
-          <div
-            class="gallery-masonry"
-            style={`column-count: 2; column-gap: 0.75rem; --col-width: ${columnWidth}px;`}
-          >
-            {photos.map((photo) => (
-              <PhotoCard src={photo} albumId={albumMeta.id} />
-            ))}
-          </div>
-        )
-      ) : (
-        <div class="flex flex-col items-center justify-center py-16 text-neutral-400 dark:text-neutral-400">
-          <Icon is:inline name="material-symbols:photo-library" class="text-6xl mb-4 opacity-50" />
-          <p class="text-lg">{i18n(I18nKey.galleryNoAlbums)}</p>
-        </div>
-      )}
-    </div>
-  </div>
+					<div class="relative z-10 p-4 sm:p-5 flex items-center justify-between gap-3">
+						<a
+							href={url("/gallery/")}
+							class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-cyan-200 hover:text-white border border-cyan-400/45 bg-black/60 hover:bg-cyan-500/25 backdrop-blur-md px-3 py-1.5 rounded-lg transition-colors"
+						>
+							<Icon is:inline name="material-symbols:arrow-back" class="text-base" />
+							{i18n(I18nKey.galleryBackToAlbums)}
+						</a>
+						<span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-mono bg-black/55 border border-cyan-400/45 text-cyan-200 backdrop-blur-md">
+							{photos.length} FRAMES · 键盘 ← / → / Esc 灯箱
+						</span>
+					</div>
 
+					<div class="relative z-10 px-5 sm:px-6 pb-5 sm:pb-6 pt-6 flex flex-wrap items-end justify-between gap-3">
+						<div>
+							<div class="text-[11px] font-mono tracking-widest text-cyan-300/95 uppercase mb-1">
+								ALBUM // {albumMeta.id}
+							</div>
+							<h1 class="text-2xl sm:text-3xl font-bold text-white mb-1.5 drop-shadow-lg">
+								{albumMeta.name}
+							</h1>
+							{albumMeta.description && (
+								<p class="text-xs sm:text-sm text-white/85 leading-relaxed mb-2 max-w-2xl line-clamp-2">
+									{albumMeta.description}
+								</p>
+							)}
+							<div class="flex items-center gap-4 text-xs sm:text-sm text-white/85 flex-wrap">
+								{albumMeta.date && (
+									<span class="inline-flex items-center gap-1">
+										<Icon is:inline name="material-symbols:calendar-today" class="text-sm" />
+										{albumMeta.date}
+									</span>
+								)}
+								{albumMeta.location && (
+									<span class="inline-flex items-center gap-1">
+										<Icon is:inline name="material-symbols:location-on" class="text-sm" />
+										{albumMeta.location}
+									</span>
+								)}
+								<span class="inline-flex items-center gap-1">
+									<Icon is:inline name="material-symbols:photo-library" class="text-sm" />
+									{photos.length} {i18n(I18nKey.galleryPhotos)}
+								</span>
+							</div>
+							{albumMeta.tags && albumMeta.tags.length > 0 && (
+								<div class="flex flex-wrap gap-1.5 mt-2.5">
+									{albumMeta.tags.map((tag) => (
+										<span class="text-xs px-2 py-0.5 rounded bg-white/15 border border-white/15 text-white/90 backdrop-blur-sm">
+											{tag}
+										</span>
+									))}
+								</div>
+							)}
+						</div>
+					</div>
+				</div>
+			) : (
+				<div class="card-base px-6 py-4">
+					<a
+						href={url("/gallery/")}
+						class="inline-flex items-center gap-1 text-sm text-(--primary) hover:underline mb-3"
+					>
+						<Icon is:inline name="material-symbols:arrow-back" class="text-base" />
+						{i18n(I18nKey.galleryBackToAlbums)}
+					</a>
+					<h1 class="text-2xl sm:text-3xl font-bold text-neutral-900 dark:text-neutral-100">
+						{albumMeta.name}
+					</h1>
+				</div>
+			)}
+		</div>
+
+		<!-- 宽屏原比例瀑布流照片墙 -->
+		<div class="w-full rounded-(--radius-large) overflow-hidden relative mt-4">
+			<div class="card-base z-10 px-4 sm:px-6 py-5 sm:py-6 relative w-full">
+				{photoItems.length > 0 ? (
+					albumMeta.password ? (
+						<EncryptedContent
+							password={albumMeta.password}
+							slug={albumMeta.id}
+							hint={albumMeta.passwordHint}
+						>
+							<div class="gallery-detail-masonry">
+								{photoItems.map((item) => (
+									<PhotoCard
+										src={item.src}
+										albumId={albumMeta.id}
+										index={item.index}
+										title={item.title}
+										desc={item.desc}
+										meta={item.meta}
+									/>
+								))}
+							</div>
+						</EncryptedContent>
+					) : (
+						<div class="gallery-detail-masonry">
+							{photoItems.map((item) => (
+								<PhotoCard
+									src={item.src}
+									albumId={albumMeta.id}
+									index={item.index}
+									title={item.title}
+									desc={item.desc}
+									meta={item.meta}
+								/>
+							))}
+						</div>
+					)
+				) : (
+					<div class="flex flex-col items-center justify-center py-16 text-neutral-400 dark:text-neutral-400">
+						<Icon is:inline name="material-symbols:photo-library" class="text-6xl mb-4 opacity-50" />
+						<p class="text-lg">{i18n(I18nKey.galleryNoAlbums)}</p>
+					</div>
+				)}
+			</div>
+		</div>
+
+		<!-- 全屏赛博键盘灯箱（初始化时自动挂载至 document.body 防止裁切） -->
+		<div
+			id="afterneon-cyber-lightbox"
+			class="cyber-lb"
+			role="dialog"
+			aria-modal="true"
+			aria-hidden="true"
+			aria-label="光影相册全屏灯箱"
+		>
+			<button type="button" id="cyber-lb-close" class="cyber-lb__close" aria-label="关闭灯箱">
+				×
+			</button>
+			<button type="button" id="cyber-lb-prev" class="cyber-lb__nav cyber-lb__nav--prev" aria-label="上一张">
+				‹
+			</button>
+
+			<div class="cyber-lb__stage">
+				<div class="cyber-lb__img-wrap">
+					<img id="cyber-lb-img" class="cyber-lb__img" src="" alt="" />
+				</div>
+				<div class="cyber-lb__bar">
+					<div class="min-w-0">
+						<div class="cyber-lb__meta-row">
+							<span id="cyber-lb-index">01 / 01</span>
+							<span>·</span>
+							<span id="cyber-lb-meta"></span>
+						</div>
+						<div id="cyber-lb-title" class="cyber-lb__title"></div>
+						<div id="cyber-lb-desc" class="cyber-lb__desc"></div>
+					</div>
+					<div class="cyber-lb__keys">
+						<kbd>←</kbd>
+						<kbd>→</kbd>
+						<kbd>ESC</kbd>
+					</div>
+				</div>
+			</div>
+
+			<button type="button" id="cyber-lb-next" class="cyber-lb__nav cyber-lb__nav--next" aria-label="下一张">
+				›
+			</button>
+		</div>
+	</div>
 </MainGridLayout>

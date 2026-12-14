@@ -100,7 +100,7 @@ export const siteConfig: SiteConfig = {
 		// 打赏页面开关
 		sponsor: false,
 		// 留言板页面开关
-		guestbook: false,
+		guestbook: true,
 		// 番组计划页面开关
 		bangumi: false,
 		// 相册页面开关

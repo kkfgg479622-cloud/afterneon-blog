@@ -40,8 +40,14 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	// 星轨互动沙盒
 	links.push(LinkPresets.Aether);
 
-	// 夜之城地图 & AI 娘工牌陈列室
+	// 夜之城战术地图
 	links.push(LinkPresets.NightCity);
+
+	// AI 娘 3D 工牌陈列室
+	links.push(LinkPresets.AiBadges);
+
+	// 午夜电波留言墙
+	links.push(LinkPresets.Guestbook);
 
 	// 关于
 	links.push(LinkPresets.About);
@@ -159,6 +165,11 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		name: "夜之城",
 		url: "/night-city/",
 		icon: "material-symbols:map-rounded",
+	},
+	AiBadges: {
+		name: "工牌室",
+		url: "/ai-badges/",
+		icon: "material-symbols:badge-rounded",
 	},
 	Bills: {
 		name: "账单",

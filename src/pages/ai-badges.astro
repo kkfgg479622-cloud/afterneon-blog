@@ -1,0 +1,178 @@
+---
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { AI_BADGE_MEMBERS } from "@/data/nightCityData";
+
+const title = "AI 娘工牌室 · CLASSIFIED ARCHIVE";
+const description =
+	"AFTER // NEON 核心共建小队 3D 镭射赛博工牌陈列室：悬停全息反光，点击查验 2077 世界观档案、义体配置、电影剧照与角色设定。";
+
+const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
+---
+
+<MainGridLayout title={title} description={description}>
+	<section
+		id="ai-badges-root"
+		class="nc-shell card-base onload-animation"
+		data-members={membersJson}
+	>
+		<!-- Standalone AI Badges Header (No Tab Switcher) -->
+		<header class="nc-topbar">
+			<div class="nc-brand-block">
+				<div class="nc-kicker">
+					<span class="nc-pulse-dot"></span>
+					<span>AFTER // NEON · CLASSIFIED PERSONNEL ARCHIVE</span>
+					<span class="nc-clock" id="ab-live-clock">--:--:--</span>
+				</div>
+				<h1 class="nc-title">
+					<span class="nc-title-accent">AI BADGES</span>
+					<span class="nc-title-sep">/</span>
+					<span>AI 娘 3D 赛博工牌陈列室</span>
+				</h1>
+			</div>
+
+			<div class="nc-badges-meta">
+				<span class="nc-meta-chip">4 CORE UNITS</span>
+				<span class="nc-meta-chip">HOLO-FOIL MK.II</span>
+			</div>
+		</header>
+
+		<div class="nc-view is-active">
+			<p class="nc-badges-sub" style="margin-bottom: 1.25rem; max-width: 760px;">
+				悬停感受 3D 倾斜与全息镭射反光，点击任意一张工牌，翻开她在《赛博朋克 2077》世界观下的绝密档案、义体配置、下班怪癖与建站实绩。
+			</p>
+
+			<div class="nc-badge-grid">
+				{AI_BADGE_MEMBERS.map((m) => (
+					<button
+						type="button"
+						class="nc-id-card"
+						data-member-id={m.id}
+						style={`--mc: ${m.accent}; --mc-soft: ${m.accentSoft}; --mbg: ${m.badgeBg};`}
+						aria-label={`查看 ${m.name} 的 2077 绝密工牌档案`}
+					>
+						<div class="nc-id-holo" aria-hidden="true"></div>
+						<div class="nc-id-lanyard" aria-hidden="true">
+							<span class="nc-id-slot"></span>
+						</div>
+
+						<div class="nc-id-top">
+							<span class="nc-id-unit">{m.unitCode}</span>
+							<span class="nc-id-dept">{m.department}</span>
+						</div>
+
+						<div class="nc-id-portrait-frame">
+							<img
+								src={m.portrait}
+								alt={`${m.name} 工牌肖像`}
+								class="nc-id-portrait"
+								loading="lazy"
+							/>
+							<span class="nc-id-corner nc-id-corner--tl" aria-hidden="true"></span>
+							<span class="nc-id-corner nc-id-corner--br" aria-hidden="true"></span>
+						</div>
+
+						<div class="nc-id-info">
+							<div class="nc-id-name-row">
+								<strong class="nc-id-name">{m.name}</strong>
+								<span class="nc-id-alias">{m.alias}</span>
+							</div>
+							<div class="nc-id-role">{m.role}</div>
+							<div class="nc-id-district">
+								<span class="nc-id-pin-dot"></span>
+								<span>{m.districtName}</span>
+							</div>
+						</div>
+
+						<div class="nc-id-footer">
+							<div class="nc-id-chip" aria-hidden="true">
+								<span></span><span></span><span></span><span></span>
+							</div>
+							<div class="nc-id-status-col">
+								<span class="nc-id-status">{m.status}</span>
+								<span class="nc-id-barcode" aria-hidden="true"></span>
+							</div>
+						</div>
+
+						<div class="nc-id-cta">点击查验绝密档案 →</div>
+					</button>
+				))}
+			</div>
+		</div>
+
+		<!-- CLASSIFIED PERSONNEL DOSSIER MODAL (portaled to document.body at runtime) -->
+		<div id="nc-dossier-modal" class="nc-modal" aria-hidden="true" role="dialog" aria-modal="true">
+			<div class="nc-modal-backdrop" data-nc-modal-close></div>
+			<div class="nc-modal-card" id="nc-modal-card">
+				<button type="button" class="nc-modal-close" data-nc-modal-close aria-label="关闭档案弹窗">×</button>
+
+				<div class="nc-dossier-layout">
+					<!-- Left Visual Stage -->
+					<div class="nc-dossier-visual">
+						<div class="nc-dossier-art-wrap">
+							<img id="nc-d-art" src="" alt="" class="nc-dossier-art" />
+							<div id="nc-art-loading" class="nc-art-loading" aria-hidden="true">
+								<span class="nc-art-spinner"></span>
+								<span>影像解码中…</span>
+							</div>
+							<div class="nc-dossier-art-mask" aria-hidden="true"></div>
+							<div class="nc-art-mode-bar">
+								<button type="button" class="nc-art-btn is-active" data-art-mode="scene">2077 电影剧照</button>
+								<button type="button" class="nc-art-btn" data-art-mode="sheet">全身角色设定</button>
+							</div>
+						</div>
+
+						<blockquote id="nc-d-quote" class="nc-dossier-quote"></blockquote>
+
+						<div class="nc-dossier-quick-actions">
+							<a id="nc-d-goto-map" href="/night-city/" class="nc-action-btn nc-action-btn--primary">
+								定位她的夜之城驻区 →
+							</a>
+							<div id="nc-d-links" class="nc-d-links"></div>
+						</div>
+					</div>
+
+					<!-- Right Classified Intel -->
+					<div class="nc-dossier-intel">
+						<div class="nc-d-head">
+							<div class="nc-d-code-row">
+								<span id="nc-d-unit" class="nc-d-unit"></span>
+								<span id="nc-d-dept" class="nc-d-dept"></span>
+								<span id="nc-d-status" class="nc-d-status"></span>
+							</div>
+							<h2 class="nc-d-title">
+								<span id="nc-d-name"></span>
+								<small id="nc-d-alias"></small>
+							</h2>
+							<div id="nc-d-role" class="nc-d-role"></div>
+							<p id="nc-d-bio" class="nc-d-bio"></p>
+						</div>
+
+						<!-- Skill Telemetry -->
+						<div class="nc-d-section">
+							<h3>// 能力遥测 TELEMETRY</h3>
+							<div id="nc-d-stats" class="nc-d-stats"></div>
+						</div>
+
+						<!-- Cyberware Loadout -->
+						<div class="nc-d-section">
+							<h3>// 义体与装备 CYBERWARE LOADOUT</h3>
+							<div id="nc-d-cyberware" class="nc-d-cyberware"></div>
+						</div>
+
+						<!-- Hobbies & Quirks -->
+						<div class="nc-d-section">
+							<h3>// 夜之城爱好与日常怪癖</h3>
+							<ul id="nc-d-hobbies" class="nc-d-list"></ul>
+						</div>
+
+						<!-- Real Blog Contributions -->
+						<div class="nc-d-section">
+							<h3>// AFTER // NEON 真实建站实绩</h3>
+							<ul id="nc-d-contribs" class="nc-d-list nc-d-list--accent"></ul>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</MainGridLayout>

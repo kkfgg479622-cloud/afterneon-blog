@@ -199,6 +199,14 @@ const serverStats = [
 				<Icon is:inline name="material-symbols:map-rounded" aria-hidden="true" />
 				<span>夜之城</span>
 			</a>
+			<a class="profile-tab" href="/ai-badges/">
+				<Icon is:inline name="material-symbols:badge-rounded" aria-hidden="true" />
+				<span>工牌室</span>
+			</a>
+			<a class="profile-tab" href="/guestbook/">
+				<Icon is:inline name="material-symbols:chat" aria-hidden="true" />
+				<span>留言墙</span>
+			</a>
 		</nav>
 
 		<div class="profile-layout">
@@ -209,7 +217,7 @@ const serverStats = [
 							<Icon is:inline name="material-symbols:badge-rounded" aria-hidden="true" />
 							<h2 id="ai-squad-title">NIGHT CITY SQUAD · 核心共建小队</h2>
 						</div>
-						<a href="/night-city/#badges" class="profile-squad__cta">打开 3D 工牌陈列室 →</a>
+						<a href="/ai-badges/" class="profile-squad__cta">打开 3D 工牌陈列室 →</a>
 					</header>
 					<div class="profile-squad__hero">
 						<img
@@ -221,7 +229,7 @@ const serverStats = [
 					<div class="profile-squad__grid">
 						{AI_BADGE_MEMBERS.map((m) => (
 							<a
-								href={`/night-city/#badge=${m.id}`}
+								href={`/ai-badges/#badge=${m.id}`}
 								class="profile-squad__card"
 								style={`--mc: ${m.accent};`}
 							>

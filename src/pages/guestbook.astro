@@ -1,90 +1,148 @@
 ---
-import { getEntry, render } from "astro:content";
-import Comment from "@components/comment/index.astro";
-import Markdown from "@components/common/Markdown.astro";
-import { Icon } from "astro-icon/components";
-import { commentConfig, siteConfig } from "@/config";
-import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { siteConfig } from "@/config";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 
-// 检查页面是否启用
 if (!siteConfig.pages.guestbook) {
 	return Astro.redirect("/404/");
 }
 
-const guestbookPost = await getEntry("spec", "guestbook");
-
-if (!guestbookPost) {
-	throw new Error("guestbook page content not found");
-}
-
-const { Content } = await render(guestbookPost);
-
-// 检查评论系统是否启用
-const isCommentEnabled = commentConfig?.type && commentConfig.type !== "none";
-
-// 页面标题和描述
-const title = i18n(I18nKey.guestbook);
-const description = i18n(I18nKey.guestbookDescription);
+const title = "午夜电波留言墙 · GUESTBOOK";
+const description =
+	"在霓虹雨夜路过 AFTER // NEON，留下一段只属于今晚的加密讯号。";
 ---
 
 <MainGridLayout title={title} description={description}>
-  <div
-    class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32"
-  >
-    <div class="card-base z-10 px-9 py-6 relative w-full">
-      <!-- 页面标题和描述 -->
-      <div class="mb-8">
-        <div class="flex items-center gap-3 mb-3">
-          <div class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70">
-            <Icon is:inline name="material-symbols:chat" class="text-[1.5rem]"></Icon>
-          </div>
-          <div class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">
-            {title}
-          </div>
-        </div>
-        {description && (
-          <p class="text-base text-neutral-600 dark:text-neutral-400 leading-relaxed mb-4">
-            {description}
-          </p>
-        )}
-      </div>
-      
-      <Markdown class="mt-2">
-        <Content />
-      </Markdown>
-    </div>
-  </div>
+	<section id="guestbook-root" class="gb-shell onload-animation">
+		<div class="gb-composer-card">
+			<header class="gb-header">
+				<div>
+					<div class="gb-kicker">
+						<span class="gb-pulse" aria-hidden="true"></span>
+						<span>FREQ 207.7 MHz</span>
+						<span>·</span>
+						<span id="gb-count-badge">正在接收午夜电波…</span>
+					</div>
+					<h1 class="gb-title">午夜电波留言墙 // MIDNIGHT SIGNAL WALL</h1>
+					<p class="gb-subtitle">
+						在霓虹雨夜路过 AFTER // NEON，留下一段只属于今晚的加密讯号。无需登录，直接发送。
+					</p>
+				</div>
 
-  <!-- 评论区 -->
-  <div class="mt-4">
-    {isCommentEnabled ? (
-      <Comment post={guestbookPost} customPath="/guestbook/" />
-    ) : (
-      <div class="card-base p-8 mb-6 relative overflow-hidden">
-        <div class="text-center py-8 text-(--content-meta)">
-          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-(--btn-regular-bg) flex items-center justify-center">
-            <svg
-              class="w-8 h-8 text-(--primary)"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-              ></path>
-            </svg>
-          </div>
-          <p class="text-base mb-2">{i18n(I18nKey.commentNotConfigured)}</p>
-          <p class="text-sm text-(--content-meta) opacity-75">
-            {i18n(I18nKey.guestbookCommentHint)}
-          </p>
-        </div>
-      </div>
-    )}
-  </div>
+				<button
+					type="button"
+					id="gb-admin-toggle"
+					class="gb-admin-btn"
+					aria-expanded="false"
+				>
+					🔒 站长模式
+				</button>
+			</header>
+
+			<!-- Owner Admin Key Drawer -->
+			<div id="gb-admin-drawer" class="gb-admin-drawer" aria-hidden="true">
+				<input
+					id="gb-admin-key-input"
+					type="password"
+					autocomplete="off"
+					placeholder="输入站长口令（仅保存在当前会话，用于管理删帖）"
+					class="gb-admin-input"
+				/>
+				<button type="button" id="gb-admin-confirm" class="gb-admin-confirm">
+					解锁管理
+				</button>
+				<button type="button" id="gb-admin-exit" class="gb-admin-exit">
+					退出模式
+				</button>
+			</div>
+
+			<!-- Signal Composer -->
+			<form id="gb-form" class="gb-form" novalidate>
+				<div class="gb-form-row">
+					<label class="gb-field">
+						<span class="gb-label-row">
+							<span>代号 / 昵称 *</span>
+							<span>1 ~ 24 字</span>
+						</span>
+						<input
+							id="gb-nick"
+							type="text"
+							maxlength="24"
+							required
+							placeholder="例如：路过的赛博浪客"
+							class="gb-input"
+						/>
+					</label>
+
+					<label class="gb-field">
+						<span class="gb-label-row">
+							<span>发射坐标（夜之城行政区）</span>
+							<span>可选</span>
+						</span>
+						<select id="gb-sector" class="gb-select">
+							<option value="威斯特布鲁克">威斯特布鲁克 · 云端公寓</option>
+							<option value="沃森区">沃森区 · 旧港机房</option>
+							<option value="海伍德">海伍德 · 雨夜高架</option>
+							<option value="市中心">市中心 · 暗巷旧书铺</option>
+							<option value="圣多明戈">圣多明戈 · 跨江大桥</option>
+							<option value="太平洲">太平洲 · 海岸霓虹</option>
+							<option value="莫罗岩">莫罗岩 · 轨道发射场</option>
+							<option value="恶土边缘">恶土边缘 · 荒漠信号塔</option>
+						</select>
+					</label>
+				</div>
+
+				<div class="gb-field">
+					<span class="gb-label-row">
+						<span>电波频道</span>
+						<span>点击切换心情频道</span>
+					</span>
+					<div id="gb-channels" class="gb-channels" role="radiogroup" aria-label="电波频道">
+						<button type="button" class="gb-ch-btn is-active" data-ch="深夜打卡" data-tone="cyan">
+							✦ 深夜打卡
+						</button>
+						<button type="button" class="gb-ch-btn" data-ch="催更建议" data-tone="violet">
+							◈ 催更/建议
+						</button>
+						<button type="button" class="gb-ch-btn" data-ch="推歌聊2077" data-tone="amber">
+							♫ 推歌/聊2077
+						</button>
+						<button type="button" class="gb-ch-btn" data-ch="摸摸吉米奈" data-tone="pink">
+							♥ 摸摸吉米奈
+						</button>
+					</div>
+				</div>
+
+				<label class="gb-field">
+					<span class="gb-label-row">
+						<span>电波内容 *</span>
+						<span id="gb-char-count">0 / 300</span>
+					</span>
+					<textarea
+						id="gb-body"
+						rows="3"
+						maxlength="300"
+						required
+						placeholder="写下今晚在霓虹雨夜里想说的一句话……"
+						class="gb-textarea"
+					></textarea>
+				</label>
+
+				<div id="gb-status-banner" class="gb-status-banner" role="status" aria-live="polite"></div>
+
+				<div class="gb-submit-bar">
+					<span class="gb-hint">
+						✦ Cloudflare D1 永久存储 · 防刷限流 60s/条 · 发送后吉米奈桌宠会撒花庆祝
+					</span>
+					<button type="submit" id="gb-submit-btn" class="gb-submit-btn">
+						✦ 发射午夜电波
+					</button>
+				</div>
+			</form>
+		</div>
+
+		<!-- Live Messages Feed -->
+		<div id="gb-feed" class="gb-feed" aria-live="polite">
+			<div class="gb-empty">正在调谐 207.7 MHz 午夜频段，读取历史电波中…</div>
+		</div>
+	</section>
 </MainGridLayout>
