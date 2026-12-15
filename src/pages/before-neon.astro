@@ -1,0 +1,216 @@
+---
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import {
+	VESPERA_AFTERWORD,
+	VESPERA_BACKDROPS,
+	VESPERA_FOREWORD,
+	VESPERA_PLATES,
+	VESPERA_ROLES,
+} from "@/data/vesperaData";
+
+const title = "CODEX VESPERA · 星缄古卷摄影集";
+const description =
+	"BEFORE // NEON 特别企划：AI 娘暗黑古典精装摄影集。零门槛自由翻阅 DeepSeek、Gemini、GPT、Claude 四位角色的暮光古国肖像、暗房随笔与风物志舆图。";
+
+const payloadJson = JSON.stringify({
+	roles: VESPERA_ROLES,
+	plates: VESPERA_PLATES,
+	backdrops: VESPERA_BACKDROPS,
+	foreword: VESPERA_FOREWORD,
+	afterword: VESPERA_AFTERWORD,
+});
+
+const dustSeeds = Array.from({ length: 24 }, (_, i) => {
+	const a = Math.sin((i + 1) * 479.331) * 43527;
+	const b = Math.sin((i + 6) * 479.331) * 43527;
+	const left = ((a - Math.floor(a)) * 100).toFixed(2);
+	const top = ((b - Math.floor(b)) * 100).toFixed(2);
+	return { left, top, delay: i * 0.5 };
+});
+---
+
+<MainGridLayout title={title} description={description}>
+	<section
+		id="vespera-root"
+		class="vp-shell onload-animation"
+		data-vespera={payloadJson}
+		style={`--vp-paper-bg: url('${VESPERA_BACKDROPS.parchment}');`}
+	>
+		<!-- Shared Starry Sanctum Backdrop & Breathing Portrait -->
+		<div class="vp-backdrop" aria-hidden="true">
+			<img
+				src={VESPERA_BACKDROPS.sanctum}
+				alt=""
+				class="vp-bg-stars"
+			/>
+			<img
+				id="vp-hall-portrait"
+				src={VESPERA_ROLES[0].bookImg}
+				alt=""
+				class="vp-bg-portrait is-deepseek"
+			/>
+			<div class="vp-bg-veil"></div>
+			{dustSeeds.map((d) => (
+				<i
+					class="vp-dust"
+					style={`left:${d.left}%;top:${d.top}%;animation-delay:-${d.delay}s`}
+				></i>
+			))}
+		</div>
+
+		<!-- Foreground Interactive Photobook Stage -->
+		<div class="vp-stage">
+			<header class="vp-topbar">
+				<div class="vp-topbar-actions">
+					<button
+						type="button"
+						id="vp-back-btn"
+						class="vp-plain-btn"
+						data-vp-nav="return"
+					>
+						‹ 返回夜之城
+					</button>
+					<button
+						type="button"
+						id="vp-home-btn"
+						class="vp-plain-btn"
+						data-vp-view="hall"
+						hidden
+					>
+						‹ 摄影集封面
+					</button>
+				</div>
+
+				<strong id="vp-topbar-title" class="vp-topbar-brand">
+					BEFORE // NEON · CODEX VESPERA
+				</strong>
+
+				<div class="vp-topbar-actions">
+					<button
+						type="button"
+						class="vp-plain-btn"
+						data-cinema-action="portal"
+						data-cinema-href="/before-neon/"
+					>
+						↻ 重播穿越
+					</button>
+					<a href="/guestbook/" class="vp-plain-btn">
+						◉ 午夜电波留言
+					</a>
+				</div>
+			</header>
+
+			<!-- Dynamic View Body (Hall / Folio / Gallery / Atlas / Essay) -->
+			<div id="vp-view-body" class="vp-view-body">
+				<!-- SSR Default Cover Hall so first paint is instant even before hydration -->
+				<div class="vp-hall-grid">
+					<div class="vp-hall-menu">
+						<div class="vp-kicker">✦ KINGDOM OF VESPERA · 1377 · PHOTOBOOK EDITION</div>
+						<h1 class="vp-hall-title">CODEX<br />VESPERA</h1>
+						<div class="vp-hall-cn">星 缄 古 卷</div>
+
+						<button
+							type="button"
+							class="vp-primary-btn vp-primary-btn--wide"
+							data-vp-open-folio="0"
+						>
+							<span>翻开精装摄影集</span>
+							<span>⟶</span>
+						</button>
+
+						<nav class="vp-hall-links" aria-label="摄影集目录">
+							<button type="button" class="vp-hall-link" data-vp-view="gallery">
+								<small>✧</small>
+								<span>异界画廊 · 06</span>
+							</button>
+							<button type="button" class="vp-hall-link" data-vp-view="atlas">
+								<small>⟡</small>
+								<span>取景地舆图</span>
+							</button>
+							<button type="button" class="vp-hall-link" data-vp-view="essay">
+								<small>✎</small>
+								<span>序章与终章</span>
+							</button>
+							<a href="/guestbook/" class="vp-hall-link">
+								<small>◉</small>
+								<span>午夜电波留言</span>
+							</a>
+						</nav>
+					</div>
+
+					<div class="vp-who" aria-label="封面人物切换">
+						<button type="button" class="vp-who-arrow" data-vp-who="-1" aria-label="上一位">‹</button>
+						<div class="vp-who-info">
+							<small id="vp-who-job">{VESPERA_ROLES[0].job}</small>
+							<b id="vp-who-name">{VESPERA_ROLES[0].name}</b>
+						</div>
+						<button type="button" class="vp-who-arrow" data-vp-who="1" aria-label="下一位">›</button>
+					</div>
+				</div>
+			</div>
+
+			<!-- Bottom Bookmark Bar (All 4 Wax Seals Unlocked & Clickable!) -->
+			<footer class="vp-footer">
+				<div class="vp-footer-note">
+					<strong>星纹火漆书签 · 全四卷自由翻阅</strong>
+					<small>点击任意纹章直达对应 AI 娘精装写真专页，支持键盘 ← / → 翻页</small>
+				</div>
+
+				<div class="vp-seal-row" role="navigation" aria-label="AI 娘写真书签">
+					{VESPERA_ROLES.map((r, idx) => (
+						<button
+							type="button"
+							class="vp-seal-btn"
+							data-vp-open-folio={idx}
+							title={`翻阅 ${r.name} · ${r.location}`}
+						>
+							<span class="vp-seal-icon" aria-hidden="true">
+								<svg viewBox="-22 -22 44 44" fill="none" stroke="currentColor" stroke-width="1.4" set:html={r.emblemSvg}></svg>
+							</span>
+							<span>{r.name}</span>
+						</button>
+					))}
+				</div>
+			</footer>
+		</div>
+
+		<!-- Fullscreen Photobook Lightbox (portaled to document.body at runtime) -->
+		<div
+			id="vp-lightbox"
+			class="vp-lightbox"
+			role="dialog"
+			aria-modal="true"
+			aria-hidden="true"
+			aria-label="CODEX VESPERA 摄影集大图赏析"
+		>
+			<div class="vp-lb-top">
+				<span id="vp-lb-count" class="vp-lb-count">01 / 06</span>
+				<div class="vp-topbar-actions">
+					<button type="button" id="vp-lb-pure" class="vp-plain-btn" aria-pressed="false">
+						✦ 纯图沉浸
+					</button>
+					<button type="button" id="vp-lb-close" class="vp-plain-btn" aria-label="关闭大图">
+						× 关闭
+					</button>
+				</div>
+			</div>
+
+			<button type="button" id="vp-lb-prev" class="vp-lb-nav vp-lb-nav--prev" aria-label="上一张">‹</button>
+			<div class="vp-lb-stage">
+				<img id="vp-lb-img" class="vp-lb-img" src="" alt="" />
+			</div>
+			<button type="button" id="vp-lb-next" class="vp-lb-nav vp-lb-nav--next" aria-label="下一张">›</button>
+
+			<div class="vp-lb-caption">
+				<small id="vp-lb-spec"></small>
+				<strong id="vp-lb-title"></strong>
+				<p id="vp-lb-quote"></p>
+				<div class="vp-lb-caption-actions">
+					<a id="vp-lb-download" href="" download class="vp-plain-btn">
+						↓ 保存高清原图
+					</a>
+				</div>
+			</div>
+		</div>
+	</section>
+</MainGridLayout>

@@ -1,0 +1,530 @@
+/* ==========================================================================
+   AFTER // NEON · GSAP Cinema Engine (Boot Intro & CODEX VESPERA Portal)
+   Scoped cleanly under #an-cinema-root to prevent clashes with site styles.
+   ========================================================================== */
+
+#an-cinema-root {
+	position: fixed;
+	inset: 0;
+	z-index: 99990;
+	pointer-events: auto;
+	isolation: isolate;
+	overflow: hidden;
+	background: #040812;
+	font-family: Consolas, ui-monospace, "Microsoft YaHei", monospace;
+	user-select: none;
+}
+
+#an-cinema-root[hidden] {
+	display: none !important;
+}
+
+#an-cinema-root * {
+	box-sizing: border-box;
+}
+
+#an-cinema-root .an-fx {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+#an-cinema-root .an-full {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+}
+
+#an-cinema-root .an-bg {
+	background-position: center;
+	background-size: cover;
+}
+
+#an-cinema-root .an-center {
+	display: grid;
+	place-items: center;
+}
+
+/* Controls during playback */
+#an-cinema-root .an-ctrl-btn {
+	position: fixed;
+	bottom: 2.2vh;
+	z-index: 99995;
+	padding: 7px 14px;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	background: rgba(5, 9, 18, 0.76);
+	color: #f4f8ff;
+	font-size: 12px;
+	letter-spacing: 0.08em;
+	backdrop-filter: blur(8px);
+	cursor: pointer;
+	transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+#an-cinema-root .an-ctrl-btn:hover,
+#an-cinema-root .an-ctrl-btn[aria-pressed="true"] {
+	border-color: #67f6fb;
+	color: #67f6fb;
+}
+
+#an-cinema-root.is-gold .an-ctrl-btn:hover,
+#an-cinema-root.is-gold .an-ctrl-btn[aria-pressed="true"] {
+	border-color: #edcc8b;
+	color: #edcc8b;
+}
+
+#an-cinema-root .an-sound-btn {
+	left: 2.2vw;
+}
+
+#an-cinema-root .an-skip-btn {
+	right: 2.2vw;
+}
+
+#an-cinema-root .an-progress {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 2px;
+	background: #ffffff;
+	transform-origin: left;
+	z-index: 99996;
+	pointer-events: none;
+}
+
+#an-cinema-root.is-gold .an-progress {
+	background: linear-gradient(90deg, #e0b467, #fff1c6);
+}
+
+/* ---------- 1. NIGHT CITY CYBER BOOT INTRO ---------- */
+#an-cinema-root .an-road {
+	background-size: max(100vw, 177.78vh) auto;
+	background-position: 50% 62%;
+	transform-origin: 50% 62%;
+}
+
+#an-cinema-root .an-sweepLine {
+	position: absolute;
+	top: 62%;
+	width: 100%;
+	height: 2px;
+	background: #e1ffff;
+	box-shadow: 0 0 16px 5px #09acff;
+}
+
+#an-cinema-root .an-introID {
+	position: absolute;
+	bottom: 41%;
+	width: 100%;
+	text-align: center;
+	font-size: clamp(12px, 1vw, 21px);
+	letter-spacing: 0.4em;
+	color: #cdfbff;
+}
+
+#an-cinema-root .an-wave {
+	background: linear-gradient(-45deg, #021576, #153dff 41%, #267bfa);
+	transform: skewY(-8deg);
+	inset: -25% -10%;
+}
+
+#an-cinema-root .an-bigType {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	font: bold 30vw/0.82 "Arial Black", Arial, sans-serif;
+	letter-spacing: -0.09em;
+	translate: -52% -50%;
+	white-space: nowrap;
+	transform: skewX(-10deg);
+}
+
+#an-cinema-root .an-cutText {
+	background-size: cover;
+	background-position: center;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	-webkit-text-stroke: 1px #d4faff;
+}
+
+#an-cinema-root .an-typeOutline {
+	color: transparent;
+	-webkit-text-stroke: 1px rgba(198, 233, 255, 0.47);
+}
+
+#an-cinema-root .an-tech .an-locator,
+#an-cinema-root .an-tech .an-switch {
+	position: absolute;
+	left: 5%;
+	top: 16%;
+	padding: 0.5em 1em;
+	background: #060d22;
+	color: #ffffff;
+	font: clamp(10px, 1vw, 20px) Consolas, monospace;
+	letter-spacing: 0.24em;
+}
+
+#an-cinema-root .an-tech .an-switch {
+	left: auto;
+	right: 5%;
+	top: auto;
+	bottom: 16%;
+	background: #fb3249;
+}
+
+#an-cinema-root .an-strips {
+	inset: 7% -4%;
+	display: flex;
+	transform: skew(-9deg);
+	overflow: visible;
+}
+
+#an-cinema-root .an-slice {
+	width: 25%;
+	height: 100%;
+	position: relative;
+	overflow: hidden;
+	border-right: 4px solid #06091b;
+	background: #1832cc;
+}
+
+#an-cinema-root .an-slice img {
+	position: absolute;
+	top: 42%;
+	left: 50%;
+	width: max(154vw, 249vh);
+	transform-origin: 0 0;
+	transform: skew(9deg) translate(var(--x), var(--y));
+	max-width: none;
+}
+
+#an-cinema-root .an-slice::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(transparent 49%, rgba(5, 17, 43, 0.34) 68%, #010613 99%);
+}
+
+#an-cinema-root .an-slice label {
+	position: absolute;
+	bottom: 9%;
+	left: 24%;
+	z-index: 2;
+	font: bold 2.6vw Arial, sans-serif;
+	color: #ffffff;
+	letter-spacing: -0.05em;
+}
+
+#an-cinema-root .an-slice:first-child label {
+	left: 38%;
+}
+
+#an-cinema-root .an-slice small {
+	display: block;
+	margin-bottom: 5px;
+	font: 11px Consolas, monospace;
+	color: #87feff;
+	letter-spacing: 0.17em;
+}
+
+#an-cinema-root .an-film {
+	position: absolute;
+	inset: auto 0 0;
+	height: 7%;
+	background: #04060d;
+	display: flex;
+	align-items: center;
+	justify-content: space-evenly;
+	letter-spacing: 0.25em;
+	color: #94efff;
+	font-size: clamp(9px, 0.83vw, 18px);
+}
+
+#an-cinema-root .an-film.top {
+	top: 0;
+	bottom: auto;
+	color: #ffffff;
+}
+
+#an-cinema-root .an-film span:first-child {
+	margin-left: 11vw;
+}
+
+#an-cinema-root .an-film span:last-child {
+	margin-right: 11vw;
+}
+
+#an-cinema-root .an-film i {
+	width: 12vw;
+	height: 10px;
+	background: repeating-linear-gradient(110deg, #f03644 0 4px, transparent 4px 7px);
+}
+
+#an-cinema-root .an-blades {
+	display: flex;
+	inset: -5% -12%;
+	transform: skew(-11deg);
+}
+
+#an-cinema-root .an-blades div {
+	flex: 1;
+	background: #0e3dfe;
+	margin-right: -2px;
+	border-left: 6px solid #bcffff;
+}
+
+#an-cinema-root .an-blades div:nth-child(2) {
+	background: #070e20;
+}
+
+#an-cinema-root .an-blades div:nth-child(3) {
+	background: #fc3249;
+}
+
+#an-cinema-root .an-drive {
+	width: 100%;
+	height: 100%;
+}
+
+#an-cinema-root .an-shutter {
+	background: linear-gradient(rgba(2, 5, 16, 0.85), rgba(5, 19, 37, 0.27) 60%, rgba(2, 5, 16, 0.86));
+}
+
+#an-cinema-root .an-wordmark {
+	display: flex;
+	align-items: center;
+	gap: 2.5vw;
+	font: 900 italic 11vw/0.98 "Arial Black", Arial, sans-serif;
+	letter-spacing: -0.085em;
+	color: #f2fcff;
+	filter: drop-shadow(0 3px 23px #01121e);
+}
+
+#an-cinema-root .an-wordmark em {
+	display: flex;
+	gap: 0.85vw;
+	transform: skew(-25deg);
+	margin-left: 1.6vw;
+}
+
+#an-cinema-root .an-wordmark i {
+	display: block;
+	width: 1.55vw;
+	height: 8vw;
+	background: #49f9ff;
+}
+
+#an-cinema-root .an-wordmark i + i {
+	background: #fa3442;
+}
+
+#an-cinema-root .an-subtitle {
+	position: absolute;
+	top: calc(50% + 6.8vw);
+	letter-spacing: 0.5em;
+	color: #c5fafa;
+	font-size: clamp(10px, 1vw, 20px);
+}
+
+#an-cinema-root .an-grain {
+	background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.06) 2px 3px);
+	mix-blend-mode: multiply;
+}
+
+/* ---------- 2. CODEX VESPERA GOTHIC LANCET PORTAL ---------- */
+#an-cinema-root .an-goldbeam {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	height: 100%;
+	width: 2px;
+	background: #ffffdc;
+	box-shadow: 0 0 10px 2px #ffe3a0, 0 0 55px 7px #cf781d;
+}
+
+#an-cinema-root .an-parchment {
+	background: #e2ce9d;
+}
+
+#an-cinema-root .an-ink {
+	width: 100%;
+	height: 100%;
+	position: absolute;
+	inset: 0;
+	mix-blend-mode: multiply;
+}
+
+#an-cinema-root .an-sanctum {
+	background: #060b18;
+}
+
+#an-cinema-root .an-skyveil {
+	background: radial-gradient(ellipse at center, rgba(9, 4, 8, 0.88), rgba(22, 4, 22, 0.53) 54%, rgba(7, 3, 7, 0.47));
+}
+
+#an-cinema-root .an-windows {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 1.35vw;
+	perspective: 1100px;
+	overflow: visible;
+}
+
+#an-cinema-root .an-lancet {
+	position: relative;
+	width: min(21vw, 39vh);
+	aspect-ratio: 210 / 432;
+	transform-origin: 50% 100%;
+	filter: drop-shadow(0 8px 14px #030008);
+}
+
+#an-cinema-root .an-lancet:nth-child(1),
+#an-cinema-root .an-lancet:nth-child(4) {
+	top: 3%;
+}
+
+#an-cinema-root .an-lancet svg {
+	width: 100%;
+	height: 100%;
+}
+
+#an-cinema-root .an-celestial {
+	position: absolute;
+	width: min(66vw, 90vh);
+	aspect-ratio: 1;
+	left: 50%;
+	top: 44%;
+	translate: -50% -50%;
+}
+
+#an-cinema-root .an-legend {
+	position: absolute;
+	left: 50%;
+	top: 44%;
+	translate: -50% -50%;
+	text-align: center;
+	white-space: nowrap;
+	font-family: Georgia, "Times New Roman", serif;
+	color: #ffe5a8;
+	text-shadow: 0 2px 16px #000000;
+}
+
+#an-cinema-root .an-legend strong {
+	display: block;
+	font: normal min(6.6vw, 10.8vh)/1.45 Georgia, "Times New Roman", serif;
+	letter-spacing: 0.09em;
+	padding-left: 0.09em;
+	background: linear-gradient(#fff4ce 13%, #e9af54 49%, #ffefbc 56%, #aa6929 94%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	text-shadow: none;
+	filter: drop-shadow(0 2px 10px #02040d);
+}
+
+#an-cinema-root .an-legend span {
+	display: block;
+	font-size: clamp(11px, 1.45vw, 32px);
+	letter-spacing: 0.56em;
+	padding-left: 0.56em;
+}
+
+#an-cinema-root .an-legend small {
+	display: block;
+	margin-top: 1.5vh;
+	font-size: clamp(10px, 0.92vw, 21px);
+	letter-spacing: 0.44em;
+}
+
+#an-cinema-root .an-spark {
+	position: absolute;
+	border-radius: 50%;
+	background: #ffe4ac;
+	box-shadow: 0 0 6px #ffab33;
+}
+
+@media (max-aspect-ratio: 4/5) {
+	#an-cinema-root .an-strips {
+		flex-direction: column;
+		inset: 7% -4%;
+		transform: skewY(-6deg);
+	}
+	#an-cinema-root .an-slice {
+		width: 100%;
+		height: 25%;
+		border-right: none;
+		border-bottom: 3px solid #080f18;
+	}
+	#an-cinema-root .an-slice img {
+		top: 52%;
+		left: 55%;
+		width: max(201vw, 120vh);
+		transform: skewY(6deg) translate(var(--x), var(--y));
+	}
+	#an-cinema-root .an-slice label,
+	#an-cinema-root .an-slice:first-child label {
+		left: 10%;
+		font-size: 5vw;
+	}
+	#an-cinema-root .an-slice small {
+		font-size: 9px;
+	}
+	#an-cinema-root .an-film {
+		letter-spacing: 0.08em;
+	}
+	#an-cinema-root .an-film span:first-child {
+		margin-left: 0;
+	}
+	#an-cinema-root .an-film i {
+		display: none;
+	}
+	#an-cinema-root .an-film span:last-child {
+		display: none;
+	}
+	#an-cinema-root .an-tech .an-locator {
+		top: 27%;
+	}
+	#an-cinema-root .an-tech .an-switch {
+		bottom: 27%;
+	}
+	#an-cinema-root .an-windows {
+		display: grid;
+		grid-template-columns: repeat(2, auto);
+		align-content: center;
+		gap: 1.3vh;
+	}
+	#an-cinema-root .an-lancet {
+		width: min(42vw, 20.8vh);
+	}
+	#an-cinema-root .an-lancet:nth-child(n) {
+		top: 0;
+	}
+	#an-cinema-root .an-celestial {
+		width: 111vw;
+	}
+	#an-cinema-root .an-legend strong {
+		font-size: 8.8vw;
+		white-space: normal;
+		line-height: 1.13;
+		max-width: 68vw;
+		margin: 2vh auto;
+	}
+	#an-cinema-root .an-legend span {
+		letter-spacing: 0.28em;
+	}
+	#an-cinema-root .an-legend small {
+		letter-spacing: 0.23em;
+	}
+	#an-cinema-root .an-wordmark {
+		font-size: 12vw;
+	}
+	#an-cinema-root .an-subtitle {
+		top: 56%;
+		letter-spacing: 0.25em;
+	}
+}

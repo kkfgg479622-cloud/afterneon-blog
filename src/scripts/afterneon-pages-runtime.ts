@@ -455,6 +455,23 @@ function initNightCityMap(): CleanupFn | null {
 			box.appendChild(btn);
 			box.appendChild(hint);
 			box.appendChild(out);
+
+			if (d.id === "city-center") {
+				const portalBtn = document.createElement("a");
+				portalBtn.href = "/before-neon/";
+				portalBtn.setAttribute("data-cinema-action", "portal");
+				portalBtn.className = "nc-sandbox-btn";
+				portalBtn.style.marginTop = "0.55rem";
+				portalBtn.style.display = "block";
+				portalBtn.style.textAlign = "center";
+				portalBtn.style.textDecoration = "none";
+				portalBtn.style.borderColor = "#edcc8b";
+				portalBtn.style.background = "linear-gradient(115deg, rgba(225,185,117,0.28), rgba(144,47,51,0.34))";
+				portalBtn.style.color = "#ffecc2";
+				portalBtn.textContent = "✧ 翻开顶层发烫的《CODEX VESPERA》古卷 →";
+				box.appendChild(portalBtn);
+			}
+
 			sandboxWrap.appendChild(box);
 		}
 
@@ -1439,6 +1456,526 @@ function initGalleryLightbox(): CleanupFn | null {
 }
 
 // ============================================================================
+// 5. CODEX VESPERA PHOTOBOOK EDITION (/before-neon/)
+// Zero mini-games, zero linear locks — pure editorial AI girl photobook.
+// ============================================================================
+function initVesperaPhotobook(): CleanupFn | null {
+	const root = document.getElementById("vespera-root");
+	if (!root || root.dataset.vpInit === "1") return null;
+	root.dataset.vpInit = "1";
+
+	const cleanups: CleanupFn[] = [
+		() => {
+			delete root.dataset.vpInit;
+		},
+	];
+
+	const cw = document.getElementById("content-wrapper");
+	if (cw) cw.style.transform = "";
+
+	let payload: any;
+	try {
+		payload = JSON.parse(root.dataset.vespera || "{}");
+	} catch {
+		return () => {
+			for (const fn of cleanups.splice(0)) fn();
+		};
+	}
+
+	const roles: any[] = payload.roles || [];
+	const plates: any[] = payload.plates || [];
+	const backdrops: any = payload.backdrops || {};
+	const foreword: any = payload.foreword || {};
+	const afterword: any = payload.afterword || {};
+
+	const viewBody = document.getElementById("vp-view-body");
+	const hallPortrait = document.getElementById("vp-hall-portrait") as HTMLImageElement | null;
+	const backBtn = document.getElementById("vp-back-btn");
+	const homeBtn = document.getElementById("vp-home-btn");
+	const topTitle = document.getElementById("vp-topbar-title");
+	const sealBtns = Array.from(root.querySelectorAll<HTMLButtonElement>(".vp-seal-btn"));
+
+	const lb = document.getElementById("vp-lightbox");
+	if (lb && lb.parentElement !== document.body) {
+		document.querySelectorAll("body > #vp-lightbox").forEach((stale) => stale.remove());
+		document.body.appendChild(lb);
+	}
+	cleanups.push(() => {
+		if (lb && lb.parentElement === document.body) lb.remove();
+	});
+
+	let currentView: "hall" | "folio" | "gallery" | "atlas" | "essay" = "hall";
+	let activeRoleIdx = 0;
+	let folioTab: "notes" | "essay" = "notes";
+	let lbIdx = 0;
+	let lbPure = false;
+	let atlasCleanup: CleanupFn | null = null;
+
+	const syncHallBackdrop = (idx: number) => {
+		const role = roles[idx];
+		if (!role || !hallPortrait) return;
+		hallPortrait.src = role.bookImg;
+		hallPortrait.classList.toggle("is-deepseek", role.id === "deepseek");
+		sealBtns.forEach((b, k) => b.classList.toggle("is-active", k === idx));
+	};
+
+	const setTopChrome = (titleText: string, isHall: boolean) => {
+		if (topTitle) topTitle.textContent = titleText;
+		if (backBtn) backBtn.hidden = !isHall;
+		if (homeBtn) homeBtn.hidden = isHall;
+		if (hallPortrait) {
+			hallPortrait.style.opacity = isHall ? "1" : "0.18";
+		}
+	};
+
+	const clearAtlas = () => {
+		if (atlasCleanup) {
+			atlasCleanup();
+			atlasCleanup = null;
+		}
+	};
+
+	// Lightbox controls (unlocked HD download + Pure-Image Immersion mode)
+	const lbImg = document.getElementById("vp-lb-img") as HTMLImageElement | null;
+	const lbCount = document.getElementById("vp-lb-count");
+	const lbSpec = document.getElementById("vp-lb-spec");
+	const lbTitle = document.getElementById("vp-lb-title");
+	const lbQuote = document.getElementById("vp-lb-quote");
+	const lbDownload = document.getElementById("vp-lb-download") as HTMLAnchorElement | null;
+	const lbPureBtn = document.getElementById("vp-lb-pure");
+
+	const showPlateInLightbox = (idx: number) => {
+		if (!plates.length || !lbImg) return;
+		lbIdx = (idx + plates.length) % plates.length;
+		const p = plates[lbIdx];
+		lbImg.src = p.src;
+		lbImg.alt = p.title;
+		if (lbCount) {
+			lbCount.textContent = `${String(lbIdx + 1).padStart(2, "0")} / ${String(plates.length).padStart(2, "0")}`;
+		}
+		if (lbSpec) lbSpec.textContent = `${p.plateNo} · ${p.filmSpec}`;
+		if (lbTitle) lbTitle.textContent = `${p.title} · ${p.roleName}`;
+		if (lbQuote) lbQuote.textContent = p.caption;
+		if (lbDownload) {
+			lbDownload.href = p.src;
+			lbDownload.download = `CODEX-VESPERA-${p.id}.webp`;
+		}
+		// Preload neighbor plates
+		if (plates.length > 1) {
+			preloadImage(plates[(lbIdx + 1) % plates.length].src).catch(() => {});
+			preloadImage(plates[(lbIdx - 1 + plates.length) % plates.length].src).catch(() => {});
+		}
+	};
+
+	const openLightbox = (idx: number) => {
+		if (!lb) return;
+		showPlateInLightbox(idx);
+		lb.classList.add("is-open");
+		lb.setAttribute("aria-hidden", "false");
+	};
+
+	const closeLightbox = () => {
+		if (!lb) return;
+		lb.classList.remove("is-open", "is-pure");
+		lb.setAttribute("aria-hidden", "true");
+		lbPure = false;
+		if (lbPureBtn) {
+			lbPureBtn.setAttribute("aria-pressed", "false");
+			lbPureBtn.textContent = "✦ 纯图沉浸";
+		}
+	};
+
+	lbPureBtn?.addEventListener("click", () => {
+		lbPure = !lbPure;
+		lb?.classList.toggle("is-pure", lbPure);
+		lbPureBtn.setAttribute("aria-pressed", String(lbPure));
+		lbPureBtn.textContent = lbPure ? "✦ 显示落款" : "✦ 纯图沉浸";
+	});
+	document.getElementById("vp-lb-close")?.addEventListener("click", closeLightbox);
+	document.getElementById("vp-lb-prev")?.addEventListener("click", () => showPlateInLightbox(lbIdx - 1));
+	document.getElementById("vp-lb-next")?.addEventListener("click", () => showPlateInLightbox(lbIdx + 1));
+	lb?.addEventListener("click", (ev) => {
+		if (ev.target === lb) closeLightbox();
+	});
+
+	let lbTouchX = 0;
+	lb?.addEventListener(
+		"touchstart",
+		(ev: TouchEvent) => {
+			lbTouchX = ev.changedTouches[0]?.clientX || 0;
+		},
+		{ passive: true },
+	);
+	lb?.addEventListener(
+		"touchend",
+		(ev: TouchEvent) => {
+			const dx = (ev.changedTouches[0]?.clientX || 0) - lbTouchX;
+			if (Math.abs(dx) > 48) showPlateInLightbox(dx > 0 ? lbIdx - 1 : lbIdx + 1);
+		},
+		{ passive: true },
+	);
+
+	// ---------- Renderers ----------
+	const renderHall = () => {
+		clearAtlas();
+		currentView = "hall";
+		const r = roles[activeRoleIdx] || roles[0];
+		syncHallBackdrop(activeRoleIdx);
+		setTopChrome("BEFORE // NEON · CODEX VESPERA", true);
+		if (!viewBody || !r) return;
+		viewBody.innerHTML = `
+			<div class="vp-hall-grid">
+				<div class="vp-hall-menu">
+					<div class="vp-kicker">✦ KINGDOM OF VESPERA · 1377 · PHOTOBOOK EDITION</div>
+					<h1 class="vp-hall-title">CODEX<br>VESPERA</h1>
+					<div class="vp-hall-cn">星 缄 古 卷</div>
+					<button type="button" class="vp-primary-btn vp-primary-btn--wide" data-vp-open-folio="${activeRoleIdx}">
+						<span>翻开精装摄影集</span>
+						<span>⟶</span>
+					</button>
+					<nav class="vp-hall-links" aria-label="摄影集目录">
+						<button type="button" class="vp-hall-link" data-vp-view="gallery"><small>✧</small><span>异界画廊 · 0${plates.length}</span></button>
+						<button type="button" class="vp-hall-link" data-vp-view="atlas"><small>⟡</small><span>取景地舆图</span></button>
+						<button type="button" class="vp-hall-link" data-vp-view="essay"><small>✎</small><span>序章与终章</span></button>
+						<a href="/guestbook/" class="vp-hall-link"><small>◉</small><span>午夜电波留言</span></a>
+					</nav>
+				</div>
+				<div class="vp-who" aria-label="封面人物切换">
+					<button type="button" class="vp-who-arrow" data-vp-who="-1" aria-label="上一位">‹</button>
+					<div class="vp-who-info">
+						<small>${escapeHtml(r.job)}</small>
+						<b>${escapeHtml(r.name)}</b>
+					</div>
+					<button type="button" class="vp-who-arrow" data-vp-who="1" aria-label="下一位">›</button>
+				</div>
+			</div>`;
+	};
+
+	const renderFolio = (idx: number, tab: "notes" | "essay" = folioTab) => {
+		clearAtlas();
+		currentView = "folio";
+		activeRoleIdx = (idx + roles.length) % roles.length;
+		folioTab = tab;
+		const r = roles[activeRoleIdx];
+		syncHallBackdrop(activeRoleIdx);
+		setTopChrome(`CODEX VESPERA · VOLUME ${r.roman}`, false);
+		nudgePet(r.petPose, r.petLine);
+		if (!viewBody || !r) return;
+
+		const tabsHtml = roles
+			.map(
+				(item, k) =>
+					`<button type="button" class="vp-char-tab ${k === activeRoleIdx ? "is-active" : ""}" data-vp-open-folio="${k}">${escapeHtml(item.name)}</button>`,
+			)
+			.join("");
+
+		const bodyHtml =
+			folioTab === "notes"
+				? `<div class="vp-paper-copy"><p>${escapeHtml(r.bio)}</p></div>
+				   <blockquote class="vp-paper-quote">${escapeHtml(r.quote)}</blockquote>
+				   <div class="vp-paper-marginalia"><strong>${escapeHtml(r.marginaliaTitle)}</strong>${escapeHtml(r.marginaliaText)}</div>`
+				: `<div class="vp-paper-copy">${r.essay.map((p: string) => `<p>${escapeHtml(p)}</p>`).join("")}</div>
+				   <blockquote class="vp-paper-quote">◆ ${escapeHtml(r.waxName)} · ${escapeHtml(r.chapterTitle)}</blockquote>`;
+
+		viewBody.innerHTML = `
+			<div class="vp-folio">
+				<div class="vp-folio-leaf">
+					<img src="${escapeHtml(r.bookImg)}" alt="${escapeHtml(r.name)} · ${escapeHtml(r.location)}" />
+					<div class="vp-folio-top-bar">
+						<span class="vp-folio-plate-tag">${escapeHtml(r.plateCode)}</span>
+						<button type="button" class="vp-folio-zoom" data-vp-plate="${activeRoleIdx}">⤢ 放大赏析</button>
+					</div>
+					<div class="vp-folio-name">
+						<b>${escapeHtml(r.name)}</b>
+						<span>${escapeHtml(r.filmSpec)}</span>
+					</div>
+				</div>
+				<div class="vp-paper">
+					<div>
+						<div class="vp-char-tabs">${tabsHtml}</div>
+						<div style="margin-top: 1.15rem;">
+							<div class="vp-paper-kicker">${escapeHtml(r.roman)} / ${escapeHtml(r.enLocation)} · ${escapeHtml(r.location)}</div>
+							<h2 class="vp-paper-title">${escapeHtml(r.job)}</h2>
+							<div class="vp-paper-sub">卷次《${escapeHtml(r.chapterTitle)}》 · ${escapeHtml(r.waxName)}</div>
+							<div class="vp-mode-pills">
+								<button type="button" class="vp-mode-pill ${folioTab === "notes" ? "is-active" : ""}" data-vp-folio-tab="notes">人物手记</button>
+								<button type="button" class="vp-mode-pill ${folioTab === "essay" ? "is-active" : ""}" data-vp-folio-tab="essay">章节散文</button>
+							</div>
+						</div>
+						${bodyHtml}
+					</div>
+					<div class="vp-folio-actions">
+						<div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+							<button type="button" class="vp-paper-link-btn" data-vp-open-folio="${(activeRoleIdx - 1 + roles.length) % roles.length}">‹ 上一页</button>
+							<button type="button" class="vp-paper-link-btn" data-vp-open-folio="${(activeRoleIdx + 1) % roles.length}">下一页 ›</button>
+						</div>
+						<div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+							<a href="${escapeHtml(r.bookImg)}" download="CODEX-VESPERA-${escapeHtml(r.id)}.webp" class="vp-dark-btn">↓ 保存原图</a>
+							<button type="button" class="vp-paper-link-btn" data-vp-view="gallery">全套画廊 ✧</button>
+						</div>
+					</div>
+				</div>
+			</div>`;
+	};
+
+	const renderGallery = () => {
+		clearAtlas();
+		currentView = "gallery";
+		setTopChrome(`异界画廊 · 0${plates.length} PLATES`, false);
+		if (!viewBody) return;
+		const cards = plates
+			.map(
+				(p, i) => `
+				<button type="button" class="vp-print-card" data-vp-plate="${i}">
+					<img src="${escapeHtml(p.src)}" alt="${escapeHtml(p.title)}" loading="lazy" />
+					<div class="vp-print-meta">
+						<small>${escapeHtml(p.plateNo)} · ${escapeHtml(p.roleName)}</small>
+						<strong>${escapeHtml(p.title)}</strong>
+					</div>
+				</button>`,
+			)
+			.join("");
+		viewBody.innerHTML = `
+			<div class="vp-gallery-header">
+				<div>
+					<div class="vp-kicker">PHOTOBOOK EXHIBITION · ALL PLATES UNLOCKED</div>
+					<h2 style="margin:0.25rem 0 0;font-size:1.55rem;font-weight:400;">维斯佩拉 · 古典胶片全集</h2>
+				</div>
+				<span style="font-size:0.78rem;color:#d6c096;">点击任意写真开启全屏灯箱（支持纯图沉浸 / 键盘切图 / 原图保存）</span>
+			</div>
+			<div class="vp-gallery-grid">${cards}</div>`;
+	};
+
+	const renderAtlas = () => {
+		clearAtlas();
+		currentView = "atlas";
+		setTopChrome("取景地风物志舆图 · VESPERA ATLAS", false);
+		if (!viewBody) return;
+		const pinsHtml = roles
+			.map(
+				(r, i) => `
+				<button type="button" class="vp-atlas-pin" data-vp-open-folio="${i}" style="left:${r.mapPin[0]}%;top:${r.mapPin[1]}%;">
+					<span class="vp-atlas-pin-crest"><svg viewBox="-22 -22 44 44" fill="none" stroke="currentColor" stroke-width="1.4">${r.emblemSvg}</svg></span>
+					<b>${escapeHtml(r.location)}</b>
+					<small>${escapeHtml(r.name)} · 翻阅写真 →</small>
+				</button>`,
+			)
+			.join("");
+
+		viewBody.innerHTML = `
+			<div id="vp-atlas-wrap" class="vp-atlas-wrap">
+				<div id="vp-atlas-world" class="vp-atlas-world">
+					<img src="${escapeHtml(backdrops.atlas)}" alt="维斯佩拉王领手绘取景舆图" draggable="false" />
+					${pinsHtml}
+				</div>
+				<div id="vp-atlas-hud" class="vp-atlas-hud">滚轮缩放 / 拖拽漫游 · 点击任意取景地直接翻开对应写真</div>
+				<div class="vp-atlas-controls">
+					<button type="button" class="vp-plain-btn" data-vp-zoom="out">−</button>
+					<button type="button" class="vp-plain-btn" data-vp-zoom="fit">复位</button>
+					<button type="button" class="vp-plain-btn" data-vp-zoom="in">＋</button>
+				</div>
+			</div>`;
+
+		const vp = document.getElementById("vp-atlas-wrap");
+		const world = document.getElementById("vp-atlas-world");
+		const hud = document.getElementById("vp-atlas-hud");
+		if (!vp || !world) return;
+
+		let zoom = 1;
+		let dx = 0;
+		let dy = 0;
+		let dragging = false;
+		let sx = 0;
+		let sy = 0;
+
+		const updatePos = () => {
+			const w = vp.clientWidth || 960;
+			const h = vp.clientHeight || 560;
+			const fw = Math.max(w, h * 1.65);
+			const fh = Math.max(h, w * 0.5625);
+			const maxX = Math.max(0, (fw * zoom - w) / 2);
+			const maxY = Math.max(0, (fh * zoom - h) / 2);
+			dx = Math.max(-maxX, Math.min(maxX, dx));
+			dy = Math.max(-maxY, Math.min(maxY, dy));
+			world.style.width = `${fw}px`;
+			world.style.height = `${fh}px`;
+			world.style.transform = `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${zoom})`;
+			world.style.setProperty("--vp-inv", String(1 / zoom));
+			if (hud) {
+				hud.textContent = `维斯佩拉取景舆图 · ${Math.round(zoom * 100)}% · 点击任意徽章直接翻阅写真`;
+			}
+		};
+
+		const doScale = (factor: number) => {
+			zoom = Math.min(2.8, Math.max(1, +(zoom * factor).toFixed(3)));
+			updatePos();
+		};
+
+		const onWheel = (ev: WheelEvent) => {
+			ev.preventDefault();
+			doScale(ev.deltaY < 0 ? 1.16 : 1 / 1.16);
+		};
+		const onDown = (ev: PointerEvent) => {
+			if ((ev.target as HTMLElement | null)?.closest("button")) return;
+			dragging = true;
+			sx = ev.clientX - dx;
+			sy = ev.clientY - dy;
+		};
+		const onMove = (ev: PointerEvent) => {
+			if (!dragging) return;
+			dx = ev.clientX - sx;
+			dy = ev.clientY - sy;
+			updatePos();
+		};
+		const onUp = () => {
+			dragging = false;
+		};
+
+		vp.addEventListener("wheel", onWheel, { passive: false });
+		vp.addEventListener("pointerdown", onDown);
+		window.addEventListener("pointermove", onMove);
+		window.addEventListener("pointerup", onUp);
+		window.addEventListener("resize", updatePos);
+
+		vp.querySelectorAll<HTMLButtonElement>("[data-vp-zoom]").forEach((btn) => {
+			btn.addEventListener("click", () => {
+				const act = btn.getAttribute("data-vp-zoom");
+				if (act === "in") doScale(1.25);
+				else if (act === "out") doScale(1 / 1.25);
+				else {
+					zoom = 1;
+					dx = 0;
+					dy = 0;
+					updatePos();
+				}
+			});
+		});
+
+		updatePos();
+		atlasCleanup = () => {
+			vp.removeEventListener("wheel", onWheel);
+			vp.removeEventListener("pointerdown", onDown);
+			window.removeEventListener("pointermove", onMove);
+			window.removeEventListener("pointerup", onUp);
+			window.removeEventListener("resize", updatePos);
+		};
+	};
+
+	const renderEssay = () => {
+		clearAtlas();
+		currentView = "essay";
+		setTopChrome("序章与终章 · FOREWORD & AFTERWORD", false);
+		if (!viewBody) return;
+		viewBody.innerHTML = `
+			<div class="vp-essay-grid">
+				<article class="vp-paper">
+					<div>
+						<div class="vp-paper-kicker">${escapeHtml(foreword.kicker || "")}</div>
+						<h2 class="vp-paper-title">${escapeHtml(foreword.title || "")}</h2>
+						<div class="vp-paper-copy">${(foreword.paragraphs || []).map((p: string) => `<p>${escapeHtml(p)}</p>`).join("")}</div>
+					</div>
+					<div class="vp-folio-actions">
+						<button type="button" class="vp-dark-btn" data-vp-open-folio="0">翻开第一卷 · DeepSeek →</button>
+					</div>
+				</article>
+				<article class="vp-paper">
+					<div>
+						<div class="vp-paper-kicker">${escapeHtml(afterword.kicker || "")}</div>
+						<h2 class="vp-paper-title">${escapeHtml(afterword.title || "")}</h2>
+						<div class="vp-paper-copy">${(afterword.paragraphs || []).map((p: string) => `<p>${escapeHtml(p)}</p>`).join("")}</div>
+					</div>
+					<div class="vp-folio-actions">
+						<button type="button" class="vp-paper-link-btn" data-vp-view="gallery">浏览全套六幅写真 ✧</button>
+						<a href="/guestbook/" class="vp-paper-link-btn">去留言墙留下一封回信 →</a>
+					</div>
+				</article>
+			</div>`;
+	};
+
+	// Unified click delegation inside #vespera-root
+	root.addEventListener("click", (ev) => {
+		const el = (ev.target as HTMLElement | null)?.closest<HTMLElement>(
+			"[data-vp-view], [data-vp-open-folio], [data-vp-who], [data-vp-folio-tab], [data-vp-plate], [data-vp-nav]",
+		);
+		if (!el) return;
+
+		if (el.hasAttribute("data-vp-nav")) {
+			const navType = el.getAttribute("data-vp-nav");
+			if (navType === "return") {
+				if (window.__afterneonCinema) {
+					void window.__afterneonCinema.playReturn("/night-city/");
+				} else {
+					window.location.href = "/night-city/";
+				}
+			}
+			return;
+		}
+		if (el.hasAttribute("data-vp-open-folio")) {
+			const idx = Number(el.getAttribute("data-vp-open-folio") || "0");
+			renderFolio(idx, "notes");
+			return;
+		}
+		if (el.hasAttribute("data-vp-folio-tab")) {
+			const t = el.getAttribute("data-vp-folio-tab") === "essay" ? "essay" : "notes";
+			renderFolio(activeRoleIdx, t);
+			return;
+		}
+		if (el.hasAttribute("data-vp-who")) {
+			const delta = Number(el.getAttribute("data-vp-who") || "1");
+			activeRoleIdx = (activeRoleIdx + delta + roles.length) % roles.length;
+			renderHall();
+			return;
+		}
+		if (el.hasAttribute("data-vp-plate")) {
+			const idx = Number(el.getAttribute("data-vp-plate") || "0");
+			openLightbox(idx);
+			return;
+		}
+		const targetView = el.getAttribute("data-vp-view");
+		if (targetView === "hall") renderHall();
+		else if (targetView === "gallery") renderGallery();
+		else if (targetView === "atlas") renderAtlas();
+		else if (targetView === "essay") renderEssay();
+	});
+
+	const onKeyDown = (ev: KeyboardEvent) => {
+		if (lb?.classList.contains("is-open")) {
+			if (ev.key === "Escape") {
+				ev.preventDefault();
+				closeLightbox();
+			} else if (ev.key === "ArrowLeft") {
+				ev.preventDefault();
+				showPlateInLightbox(lbIdx - 1);
+			} else if (ev.key === "ArrowRight") {
+				ev.preventDefault();
+				showPlateInLightbox(lbIdx + 1);
+			}
+			return;
+		}
+		if (currentView === "folio") {
+			if (ev.key === "ArrowLeft") renderFolio(activeRoleIdx - 1, folioTab);
+			else if (ev.key === "ArrowRight") renderFolio(activeRoleIdx + 1, folioTab);
+			else if (ev.key === "Escape") renderHall();
+		} else if (currentView !== "hall" && ev.key === "Escape") {
+			renderHall();
+		}
+	};
+	window.addEventListener("keydown", onKeyDown);
+	cleanups.push(() => {
+		clearAtlas();
+		window.removeEventListener("keydown", onKeyDown);
+	});
+
+	// Greet via Gemini desk pet on entry
+	syncHallBackdrop(0);
+	nudgePet("starry", "欢迎翻开《CODEX VESPERA》精装摄影集！全部章节与原图均已免费开放哦~");
+
+	return () => {
+		for (const fn of cleanups.splice(0)) fn();
+	};
+}
+
+// ============================================================================
 // GLOBAL LIFECYCLE MOUNT (Initial Load + Swup SPA Transitions)
 // ============================================================================
 const runtime: RuntimeState = window.__afterneonPagesRuntime || {
@@ -1465,6 +2002,8 @@ function mountActivePages() {
 	if (c3) runtime.cleanups.push(c3);
 	const c4 = initGalleryLightbox();
 	if (c4) runtime.cleanups.push(c4);
+	const c5 = initVesperaPhotobook();
+	if (c5) runtime.cleanups.push(c5);
 }
 
 function scheduleMount() {

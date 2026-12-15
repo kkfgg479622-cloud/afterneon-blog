@@ -353,5 +353,15 @@
   "public:assets/images/cyberpunk/scene-2077-gpt-palms.webp": "6e8662414d4c424741",
   "public:assets/images/cyberpunk/scene-2077-gemini-koi.webp": "26566a5b4e4d3b3639",
   "public:assets/images/cyberpunk/scene-2077-deepseek-street.webp": "2e4651345053353a3d",
-  "public:assets/images/cyberpunk/scene-2077-claude-alley.webp": "3b2c285e382b523227"
+  "public:assets/images/cyberpunk/scene-2077-claude-alley.webp": "3b2c285e382b523227",
+  "public:assets/images/vespera/map-vespera-atlas.webp": "4c4d465658534f5041",
+  "public:assets/images/vespera/bg-parchment-engraving.webp": "e7d1b0e8d2b0bba286",
+  "public:assets/images/vespera/bg-night-city-highway.webp": "18262d162c382d363d",
+  "public:assets/images/vespera/bg-gothic-starry-sanctum.webp": "1c1b2113141e32313a",
+  "public:assets/images/vespera/06-gpt-garden-breeze.webp": "685343594536604838",
+  "public:assets/images/vespera/05-gemini-dawn-courtyard.webp": "9e826f8c7670755a46",
+  "public:assets/images/vespera/04-claude-scriptorium.webp": "865e3a805733524228",
+  "public:assets/images/vespera/03-gpt-riverside.webp": "625547856d575b5243",
+  "public:assets/images/vespera/02-gemini-winter-court.webp": "433f4338333d171416",
+  "public:assets/images/vespera/01-deepseek-manor.webp": "363d3e393c3f3e4140"
 }

@@ -6,11 +6,13 @@
 		max-width: min(1440px, 96vw) !important;
 		margin-inline: auto !important;
 	}
+	body:has(#night-city-root) #sidebar,
 	body:has(#night-city-root) #left-sidebar-wrapper,
 	body:has(#night-city-root) #left-sidebar-dynamic,
 	body:has(#night-city-root) #right-sidebar-static,
 	body:has(#night-city-root) #right-sidebar-dynamic,
 	body:has(#night-city-root) #right-sidebar,
+	body:has(#ai-badges-root) #sidebar,
 	body:has(#ai-badges-root) #left-sidebar-wrapper,
 	body:has(#ai-badges-root) #left-sidebar-dynamic,
 	body:has(#ai-badges-root) #right-sidebar-static,
@@ -18,8 +20,10 @@
 	body:has(#ai-badges-root) #right-sidebar {
 		display: none !important;
 	}
+	body:has(#night-city-root) #main-grid > div:has(#swup-container),
 	body:has(#night-city-root) #swup-container,
 	body:has(#night-city-root) #content-wrapper,
+	body:has(#ai-badges-root) #main-grid > div:has(#swup-container),
 	body:has(#ai-badges-root) #swup-container,
 	body:has(#ai-badges-root) #content-wrapper {
 		grid-column: 1 / -1 !important;

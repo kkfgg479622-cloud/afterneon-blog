@@ -46,6 +46,9 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	// AI 娘 3D 工牌陈列室
 	links.push(LinkPresets.AiBadges);
 
+	// 星缄古卷 · AI 娘古典摄影集
+	links.push(LinkPresets.BeforeNeon);
+
 	// 午夜电波留言墙
 	links.push(LinkPresets.Guestbook);
 
@@ -170,6 +173,11 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		name: "工牌室",
 		url: "/ai-badges/",
 		icon: "material-symbols:badge-rounded",
+	},
+	BeforeNeon: {
+		name: "星缄古卷",
+		url: "/before-neon/",
+		icon: "material-symbols:auto-stories-rounded",
 	},
 	Bills: {
 		name: "账单",
