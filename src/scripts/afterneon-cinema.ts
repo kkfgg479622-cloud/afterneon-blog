@@ -1,6 +1,6 @@
 /* ==========================================================================
    AFTER // NEON · GSAP Cinema Engine
-   - Night City 5.45s Cyber Boot Intro (once per session on /, replayable)
+   - 3.2s「时间的形状」Boot Intro: 圆点 → 蓝块 → 唱片环 → 圆撕开（每会话一次，可重播）
    - CODEX VESPERA 5.0s Gothic Lancet Portal Transition (into /before-neon/)
    - 1.35s Star-Curtain Return Transition (back to /night-city/ or /)
    ========================================================================== */
@@ -8,8 +8,6 @@
 import { VESPERA_BACKDROPS, VESPERA_ROLES } from "@/data/vesperaData";
 
 const BOOT_SESSION_KEY = "afterneon_boot_seen_v1";
-const EXTRA_HOLD = 0.45;
-const afterCast = (seconds: number) => seconds + EXTRA_HOLD;
 
 interface CinemaAPI {
 	playBoot: (opts?: { force?: boolean }) => Promise<void>;
@@ -24,6 +22,7 @@ interface CinemaAPI {
 declare global {
 	interface Window {
 		__afterneonCinema?: CinemaAPI;
+		__afterneonLivingBg?: { setPaused?: (paused: boolean) => void };
 		swup?: {
 			navigate?: (url: string) => void;
 			hooks?: {
@@ -136,35 +135,26 @@ function playScore(isGold: boolean, offsetSec = 0) {
 		});
 		note(3.46, 1.52, 440, 440, 0.22, "sine", 0.25);
 	} else {
-		note(0.07, 0.5, 100, 44, 0.9);
-		note(0.15, 0.35, 960, 960, 0.15);
-		wind(0.3, 0.5, 240, 6500, 0.43);
-		[
-			0.58,
-			1.17,
-			1.3,
-			1.43,
-			1.56,
-			afterCast(2.28),
-			afterCast(3.35),
-			afterCast(4.3),
-		].forEach((a, i) => {
-			note(a, 0.36, 176, 44, 0.8);
-			note(
-				a,
-				0.16,
-				[440, 660, 880, 990, 1320, 220, 440, 660][i],
-				220,
-				0.11,
-				"triangle",
-				0.005,
-			);
+		// 3.2s「时间的形状」开屏音效（与新时间轴对齐）
+		// 1) 圆点亮起 0.10–0.78
+		note(0.12, 0.5, 1040, 1040, 0.12);
+		note(0.14, 0.34, 520, 520, 0.07, "sine");
+		// 2) 电光蓝块爆发 0.78–1.50
+		note(0.8, 0.5, 98, 42, 0.85);
+		wind(0.78, 0.74, 180, 5200, 0.42);
+		[0.82, 1.0, 1.18, 1.36].forEach((a, i) => {
+			note(a, 0.2, [440, 660, 880, 1320][i], 220, 0.09, "triangle", 0.004);
 		});
-		wind(afterCast(1.98), 1.65, 90, 4800, 0.6);
-		wind(afterCast(4), 0.92, 5600, 160, 0.45);
-		[55, 110, 164.81, 220, 329.62].forEach((f) =>
-			note(afterCast(3.35), 1.56, f, f, 0.23, "triangle"),
-		);
+		// 3) 唱片环锁定 1.50–2.30
+		note(1.5, 0.5, 80, 40, 0.75);
+		[197.55, 293.66, 392, 587.33].forEach((f) => {
+			note(1.5, 0.78, f, f, 0.2, "sine");
+		});
+		// 4) 圆撕开 2.30–3.20
+		wind(2.3, 0.86, 4200, 260, 0.36);
+		[261.63, 392, 523.25, 783.99].forEach((f, i) => {
+			note(2.32 + i * 0.055, 0.8, f, f, 0.18, "triangle", 0.02);
+		});
 	}
 }
 
@@ -245,49 +235,6 @@ function bgLayer(src: string, cls: string) {
 	return `<div class="an-full an-bg ${cls}" style="background-image:url('${src}')"></div>`;
 }
 
-function buildHighwayMarkup(): string {
-	const bar =
-		"<span>AN — 2077</span><i></i><span>NIGHT CITY　 /　 04 SIGNALS</span><i></i><span>接 入 夜 之 城</span>";
-	const rays = list(44, (i) => {
-		const x = i % 2 ? 1400 : -400;
-		const y = 620 + (i % 3 === 0 ? -1 : 1) * (30 + rng(i + 3) * 530);
-		const color = ["#eaffff", "#ff2d32", "#4acbff", "#3e64ff"][i % 4];
-		return `<path d="M500 620L${x} ${y}" stroke="${color}" stroke-width="${(0.6 + 3 * rng(i)).toFixed(2)}" pathLength="1" stroke-dasharray=".16 1" stroke-dashoffset=".16"/>`;
-	});
-	const slices = VESPERA_ROLES.map(
-		(role, i) =>
-			`<div class="an-slice"><img src="${role.cityImg}" alt="" style="--x:-${role.slice[0]}%;--y:-${role.slice[1]}%"><label><small>0${i + 1}　//</small>${role.name}</label></div>`,
-	).join("");
-
-	return (
-		bgLayer(VESPERA_BACKDROPS.highway, "an-road") +
-		`<div class="an-full an-shutter"></div>
-		<svg class="an-full an-drive" viewBox="0 0 1000 1000" preserveAspectRatio="none">${rays}</svg>
-		<div class="an-sweepLine"></div>
-		<div class="an-introID">NIGHT CITY　//　2077</div>
-		<div class="an-full an-wave"></div>
-		<div class="an-bigType an-typeOutline">AFTER</div>
-		<div class="an-full an-tech">
-			<div class="an-film top">${bar}</div>
-			<div class="an-film">${bar}</div>
-			<div class="an-locator">+　PACIFIC　 /　 LOCAL FEED</div>
-			<div class="an-switch">NETWORK　/　2077　 ◢</div>
-		</div>
-		<div class="an-bigType an-cutText" style="background-image:url('${VESPERA_BACKDROPS.highway}')">AFTER</div>
-		<div class="an-full an-gallery" style="background:#04060d">
-			<div class="an-full an-strips">${slices}</div>
-			<div class="an-film top">${bar}</div>
-			<div class="an-film">${bar}</div>
-		</div>
-		<div class="an-full an-blades"><div></div><div></div><div></div><div></div></div>
-		<div class="an-full an-center an-brandShot">
-			<div class="an-wordmark"><span>AFTER</span><em><i></i><i></i></em><span>NEON</span></div>
-			<div class="an-subtitle">夜 之 城　 /　 2077</div>
-		</div>
-		<div class="an-full an-grain"></div>`
-	);
-}
-
 function buildLancetMarkup(idx: number): string {
 	const role = VESPERA_ROLES[idx];
 	const arch = "M8 414V128Q8 63 105 6Q202 63 202 128V414L105 430Z";
@@ -320,6 +267,39 @@ function buildLancetMarkup(idx: number): string {
 	</svg></div>`;
 }
 
+/** 3.2s「时间的形状」开屏（圆点 → 蓝块 → 唱片环 → 中心圆洞向外真撕开） */
+function buildTimeShapeBoot(): string {
+	return `
+		<div class="an-boot-scene">
+			<div class="an-flood"></div>
+			<div class="an-watermark" aria-hidden="true">AFTER // NEON</div>
+			<div class="an-dot"></div>
+			<div class="an-boot-loading">LOADING TRACK...</div>
+			<div class="an-boot-slogan">夜之城<br /><i>2077</i></div>
+			<div class="an-lock">
+				<div class="an-side is-left">
+					<span class="an-side-mono">ARCHIVE // 2077</span>
+					<span class="an-side-big">接入<i>夜之城</i></span>
+				</div>
+				<div class="an-side is-right">
+					<span class="an-side-mono">AFTER // NEON</span>
+					<span class="an-side-big">BOOT<i>SEQ</i></span>
+				</div>
+			</div>
+		</div>
+		<div class="an-ring-layer" aria-hidden="true">
+			<div class="an-ring">
+				<svg viewBox="0 0 400 400">
+					<circle class="an-disc" cx="200" cy="200" r="188"/>
+					<circle class="an-line" cx="200" cy="200" r="172"/>
+					<circle class="an-line" cx="200" cy="200" r="138"/>
+					<g class="an-spin"><circle class="an-arc" cx="200" cy="200" r="156"/></g>
+				</svg>
+			</div>
+		</div>
+	`;
+}
+
 function buildPortalMarkup(): string {
 	const vine = list(
 		2,
@@ -334,8 +314,8 @@ function buildPortalMarkup(): string {
 	return `
 		<div class="an-full an-bg an-lastScene" style="background-image:linear-gradient(#04000a66,#06000acc),url('${VESPERA_ROLES[3].cityImg}')"></div>
 		<div class="an-goldbeam"></div>
-		<div class="an-full an-parchment">${bgLayer(VESPERA_BACKDROPS.parchment, "an-engraving")}<svg class="an-ink" viewBox="0 0 1000 640" preserveAspectRatio="none">${vine}</svg></div>
-		<div class="an-full an-sanctum">
+		<div class="an-full an-parchment" style="clip-path:${tearPolygon(0)}">${bgLayer(VESPERA_BACKDROPS.parchment, "an-engraving")}<svg class="an-ink" viewBox="0 0 1000 640" preserveAspectRatio="none">${vine}</svg></div>
+		<div class="an-full an-sanctum" style="clip-path:${tearPolygon(0)}">
 			${bgLayer(VESPERA_BACKDROPS.sanctum, "an-sky")}
 			<div class="an-full an-skyveil"></div>
 			<div class="an-full an-windows">${list(4, buildLancetMarkup)}</div>
@@ -348,7 +328,7 @@ function buildPortalMarkup(): string {
 				</g>
 				<g class="an-seals">${seals}</g>
 			</svg>
-			${list(58, (i) => `<i class="an-spark" style="top:${(rng(i + 61) * 100).toFixed(2)}%;left:${(rng(i + 43) * 100).toFixed(2)}%;width:${(1 + 3 * rng(i)).toFixed(2)}px;aspect-ratio:1"></i>`)}
+			${list(58, (i) => `<i class="an-spark" style="--an-i:${i};top:${(rng(i + 61) * 100).toFixed(2)}%;left:${(rng(i + 43) * 100).toFixed(2)}%;width:${(1 + 3 * rng(i)).toFixed(2)}px;aspect-ratio:1"></i>`)}
 			<div class="an-legend">
 				<span>BEFORE // NEON</span>
 				<strong>CODEX VESPERA</strong>
@@ -358,19 +338,57 @@ function buildPortalMarkup(): string {
 }
 
 function tearPolygon(f: number): string {
+	// 用像素而不是百分比：百分比会让 GSAP 每帧走 _convertToPx（插入探测元素 + 读 offsetHeight），
+	// 每帧触发一次强制同步布局，两段 clip-path 缓动就能卡掉主线程 2 秒。
+	const vw = window.innerWidth || 1440;
+	const vh = window.innerHeight || 900;
 	const curve = (s: number, i: number) =>
 		50 + s * f * (55 + rng(i + 27) * 15 + Math.abs(i - 11) * 1.3);
 	return (
 		"polygon(" +
 		Array.from({ length: 46 }, (_, i) => {
 			const k = i < 23 ? i : 45 - i;
-			return `${curve(i < 23 ? -1 : 1, k).toFixed(2)}% ${((k * 100) / 22).toFixed(2)}%`;
+			const x = (curve(i < 23 ? -1 : 1, k) / 100) * vw;
+			const y = (k / 22) * vh;
+			return `${x.toFixed(1)}px ${y.toFixed(1)}px`;
 		}).join(",") +
 		")"
 	);
 }
 
 let pendingTargetUrl: string | undefined;
+const pausedLivingVideos: HTMLVideoElement[] = [];
+
+function pauseLivingVideos() {
+	for (const v of document.querySelectorAll<HTMLVideoElement>(
+		".living-bg-video",
+	)) {
+		if (!v.paused) {
+			try {
+				v.pause();
+				pausedLivingVideos.push(v);
+			} catch {}
+		}
+	}
+}
+
+function resumeLivingBg(nextTargetUrl?: string) {
+	const targetPath = (
+		(nextTargetUrl || window.location.pathname).replace(/\/+$/, "") || "/"
+	);
+	const onSuspended =
+		targetPath.startsWith("/before-neon") || targetPath.startsWith("/aether");
+	const videos = pausedLivingVideos.splice(0);
+	if (onSuspended) return;
+	try {
+		window.__afterneonLivingBg?.setPaused?.(false);
+	} catch {}
+	for (const v of videos) {
+		try {
+			void v.play().catch(() => {});
+		} catch {}
+	}
+}
 
 function finishCinema() {
 	if (!busy) return;
@@ -379,11 +397,12 @@ function finishCinema() {
 		window.clearTimeout(pendingNavTimer);
 		pendingNavTimer = null;
 	}
-	if (pendingTargetUrl) {
-		const url = pendingTargetUrl;
-		pendingTargetUrl = undefined;
-		navigateBehindCurtain(url);
+	const nextUrl = pendingTargetUrl;
+	pendingTargetUrl = undefined;
+	if (nextUrl) {
+		navigateBehindCurtain(nextUrl);
 	}
+	resumeLivingBg(nextUrl);
 	try {
 		timeline?.kill();
 	} catch {}
@@ -396,6 +415,13 @@ function finishCinema() {
 			fx.innerHTML = "";
 			(fx as HTMLElement).style.cssText = "";
 		}
+	}
+	// Restore any homepage hero stagger properties cleanly if skipped mid-boot
+	for (const el of document.querySelectorAll<HTMLElement>(
+		"#banner-title, #banner-subtitle, .cyber-hero-cta",
+	)) {
+		el.style.opacity = "";
+		el.style.transform = "";
 	}
 	document.documentElement.style.overflow = prevOverflow;
 }
@@ -421,9 +447,13 @@ async function runSequence(
 	busy = true;
 	pendingTargetUrl = targetUrl;
 	prevOverflow = document.documentElement.style.overflow;
+	// 开屏/穿越动画期间暂停站点级动态背景的视频解码，避免和 GSAP 抢 GPU/主线程
+	window.__afterneonLivingBg?.setPaused?.(true);
+	pauseLivingVideos();
 
 	const isGold = mode === "portal" || mode === "back";
 	root.classList.toggle("is-gold", isGold);
+	root.classList.toggle("is-boot-v2", mode === "boot");
 	if (soundBtn) {
 		soundBtn.hidden = mode === "back";
 		soundBtn.textContent = `音效 ${soundEnabled ? "开" : "关"}`;
@@ -432,7 +462,7 @@ async function runSequence(
 
 	const preloadUrls =
 		mode === "boot"
-			? [VESPERA_BACKDROPS.highway, ...VESPERA_ROLES.map((r) => r.cityImg)]
+			? []
 			: mode === "portal"
 				? [
 						VESPERA_BACKDROPS.parchment,
@@ -453,14 +483,14 @@ async function runSequence(
 	fx.style.cssText = "";
 
 	if (mode === "boot") {
-		fx.innerHTML = buildHighwayMarkup();
+		fx.innerHTML = buildTimeShapeBoot();
 	} else if (mode === "portal") {
 		fx.innerHTML = buildPortalMarkup();
 	} else {
 		fx.innerHTML = bgLayer(VESPERA_BACKDROPS.sanctum, "an-sky");
 	}
 
-	const duration = mode === "back" ? 1.35 : mode === "portal" ? 5 : afterCast(5);
+	const duration = mode === "back" ? 1.35 : mode === "portal" ? 5 : 3.2;
 	const tl = gsap.timeline({
 		paused: true,
 		onComplete: () => finishCinema(),
@@ -468,45 +498,88 @@ async function runSequence(
 	timeline = tl;
 
 	if (mode === "boot") {
-		tl.fromTo("#an-cinema-root .an-road", { opacity: 0, scale: 1.01 }, { opacity: 1, scale: 1.08, duration: 0.56 }, 0)
-			.fromTo("#an-cinema-root .an-sweepLine", { scaleX: 0 }, { scaleX: 1, duration: 0.34 }, 0.06)
-			.fromTo("#an-cinema-root .an-introID", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.28 }, 0.08)
-			.to("#an-cinema-root .an-introID, #an-cinema-root .an-sweepLine", { opacity: 0, duration: 0.14 }, 0.46)
-			.fromTo("#an-cinema-root .an-wave", { yPercent: 110 }, { yPercent: 0, duration: 0.32, ease: "expo.out" }, 0.44)
-			.fromTo("#an-cinema-root .an-tech", { opacity: 0 }, { opacity: 1, duration: 0.17 }, 0.57)
-			.fromTo("#an-cinema-root .an-cutText", { xPercent: 110 }, { xPercent: 0, duration: 0.52, ease: "expo.out" }, 0.5)
-			.fromTo("#an-cinema-root .an-typeOutline", { xPercent: -70, yPercent: 60 }, { xPercent: 12, yPercent: 30, duration: 0.85 }, 0.49)
-			.to("#an-cinema-root .an-cutText", { scale: 1.28, duration: 0.35, ease: "power3.in" }, 0.98)
-			.fromTo("#an-cinema-root .an-gallery", { clipPath: "inset(50% 0% 50% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.33 }, 1.12)
-			.fromTo("#an-cinema-root .an-slice", { yPercent: (i: number) => (i % 2 ? 118 : -118) }, { yPercent: 0, duration: 0.46, stagger: 0.094, ease: "expo.out" }, 1.09)
-			.fromTo("#an-cinema-root .an-slice img", { scale: 1.18 }, { scale: 1, duration: 1.2, stagger: 0.05 }, 1.09)
-			.fromTo("#an-cinema-root .an-slice label", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.06 }, 1.4)
-			.fromTo("#an-cinema-root .an-blades div", { yPercent: 103 }, { yPercent: -103, ease: "power2.inOut", duration: 0.68, stagger: 0.05 }, afterCast(1.96))
-			.to("#an-cinema-root .an-wave, #an-cinema-root .an-bigType, #an-cinema-root .an-gallery, #an-cinema-root .an-tech", { opacity: 0, duration: 0.14 }, afterCast(2.35))
-			.set("#an-cinema-root .an-shutter", { opacity: 0.1 }, afterCast(2.28))
-			.to("#an-cinema-root .an-road", { scale: 1.96, duration: 1.27, ease: "power2.in" }, afterCast(2.28))
-			.to("#an-cinema-root .an-drive path", { attr: { "stroke-dashoffset": -1 }, duration: 0.48, ease: "power2.in", stagger: 0.018 }, afterCast(2.32))
-			.to("#an-cinema-root .an-shutter", { opacity: 1, duration: 0.45 }, afterCast(3.13))
-			.fromTo("#an-cinema-root .an-wordmark span", { xPercent: (i: number) => (i ? 153 : -153) }, { xPercent: 0, duration: 0.48, ease: "expo.out" }, afterCast(3.19))
-			.fromTo("#an-cinema-root .an-wordmark i", { yPercent: (i: number) => (i ? 300 : -300), opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.32 }, afterCast(3.28))
-			.fromTo("#an-cinema-root .an-subtitle", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4 }, afterCast(3.5))
-			.to("#an-cinema-root .an-brandShot", { scale: 1.08, duration: 0.89 }, afterCast(3.34))
-			.to("#an-cinema-root .an-brandShot", { scale: 3, opacity: 0, duration: 0.32, ease: "power3.in" }, afterCast(4.13))
-			.fromTo(root, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(50% 0% 50% 0%)", duration: 0.48, ease: "power3.inOut", immediateRender: false }, afterCast(4.29));
+		const q = <T extends Element>(sel: string) => fx.querySelector<T>(sel);
+		const scene = q<HTMLElement>(".an-boot-scene");
+		const flood = q<HTMLElement>(".an-flood");
+		const watermark = q<HTMLElement>(".an-watermark");
+		const dot = q<HTMLElement>(".an-dot");
+		const loading = q<HTMLElement>(".an-boot-loading");
+		const slogan = q<HTMLElement>(".an-boot-slogan");
+		const ring = q<HTMLElement>(".an-ring");
+		const sideL = q<HTMLElement>(".an-side.is-left");
+		const sideR = q<HTMLElement>(".an-side.is-right");
+		if (scene && flood && watermark && dot && loading && slogan && ring && sideL && sideR) {
+			const r0 = ring.offsetWidth / 2;
+			const maxR = Math.hypot(window.innerWidth, window.innerHeight) / 2 + 80;
+			const hole = { r: -2 };
+			const heroItems = Array.from(
+				document.querySelectorAll<HTMLElement>(
+					"#banner-title, #banner-subtitle, .cyber-hero-cta",
+				),
+			);
+			gsap.set(flood, { scale: 0 });
+			gsap.set(dot, { opacity: 0, scale: 0.5 });
+			gsap.set(watermark, { opacity: 0, x: 90 });
+			gsap.set(loading, { opacity: 0, x: -12 });
+			gsap.set(slogan, { opacity: 0, x: 26, filter: "blur(6px)" });
+			gsap.set(ring, { opacity: 0, scale: 0.62 });
+			gsap.set([sideL, sideR], { opacity: 0, y: 12 });
+			if (heroItems.length) gsap.set(heroItems, { opacity: 0, y: 18 });
+			// 1. 暗场预热 0.0–0.8
+			tl.to(dot, { opacity: 1, scale: 1, duration: 0.38, ease: "power2.out" }, 0.1)
+				.to(dot, { scale: 1.09, duration: 0.28, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0.22)
+				.to(loading, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 0.14)
+				.to(slogan, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.56, ease: "power3.out" }, 0.26)
+				// 2. 电光蓝色块爆发 0.8–1.5
+				.to(dot, { opacity: 0, duration: 0.28, ease: "power2.in" }, 0.78)
+				.to(flood, { scale: 1, duration: 0.7, ease: "expo.inOut" }, 0.8)
+				.to(watermark, { opacity: 0.15, x: -90, duration: 0.7, ease: "power2.inOut" }, 0.86)
+				.to([loading, slogan], { opacity: 0, duration: 0.22, ease: "power2.in" }, 0.82)
+				.to(watermark, { opacity: 0, duration: 0.2, ease: "power1.in" }, 1.48)
+				// 3. 唱片环锚点锁定 1.5–2.3
+				.to(ring, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out" }, 1.5)
+				.to(sideL, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 1.62)
+				.to(sideR, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 1.68)
+				// 4. 真·中心圆洞向外撕开 + 首页内容 60ms 错落浮现 2.3–3.2（零强制布局）
+				.call(() => {
+					hole.r = r0 * 0.94;
+					scene.style.setProperty("--an-hole", `${hole.r.toFixed(1)}px`);
+				}, [], 2.3)
+				.to(hole, {
+					r: maxR,
+					duration: 0.88,
+					ease: "expo.out",
+					onUpdate: () => {
+						scene.style.setProperty("--an-hole", `${hole.r.toFixed(1)}px`);
+					},
+				}, 2.3)
+				.to(q(".an-disc"), { opacity: 0, duration: 0.26, ease: "power1.in" }, 2.3)
+				.to(ring, { scale: maxR / r0, duration: 0.88, ease: "expo.out" }, 2.3)
+				.to(ring, { opacity: 0, duration: 0.42, ease: "power1.in" }, 2.66)
+				.to([sideL, sideR], { opacity: 0, duration: 0.22, ease: "power2.in" }, 2.3);
+			if (heroItems.length) {
+				tl.to(heroItems, { opacity: 1, y: 0, duration: 0.52, stagger: 0.06, ease: "power3.out" }, 2.46);
+			}
+		}
 	} else if (mode === "portal") {
 		tl.to("#an-cinema-root .an-lastScene", { opacity: 0.18, duration: 0.48 }, 0)
 			.fromTo("#an-cinema-root .an-goldbeam", { scaleY: 0 }, { scaleY: 1, duration: 0.42, ease: "expo.inOut" }, 0.08)
-			.fromTo("#an-cinema-root .an-parchment", { clipPath: tearPolygon(0) }, { clipPath: tearPolygon(1), duration: 0.64, ease: "power3.inOut" }, 0.3)
+			.call(() => {
+				const el = fx.querySelector<HTMLElement>(".an-parchment");
+				if (el) el.style.clipPath = tearPolygon(1);
+			}, [], 0.3)
 			.fromTo("#an-cinema-root .an-engraving", { scale: 1.28, opacity: 0.16 }, { scale: 1, opacity: 1, duration: 1.02 }, 0.55)
 			.fromTo("#an-cinema-root .an-ink path[stroke]", { attr: { "stroke-dasharray": 1, "stroke-dashoffset": 1 } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.86, ease: "sine.inOut" }, 0.84)
 			.fromTo("#an-cinema-root .an-ink path:not([stroke])", { opacity: 0 }, { opacity: 1, duration: 0.21, stagger: 0.024 }, 1.12)
-			.fromTo("#an-cinema-root .an-sanctum", { clipPath: tearPolygon(0) }, { clipPath: tearPolygon(1), duration: 0.76, ease: "power3.inOut" }, 1.43)
+			.call(() => {
+				const el = fx.querySelector<HTMLElement>(".an-sanctum");
+				if (el) el.style.clipPath = tearPolygon(1);
+			}, [], 1.43)
 			.fromTo("#an-cinema-root .an-sky", { scale: 1.22 }, { scale: 1, duration: 2.91, ease: "sine.out" }, 1.69)
 			.fromTo("#an-cinema-root .an-lancet", { yPercent: 85, opacity: 0, rotationY: (i: number) => (i < 2 ? -62 : 62) }, { yPercent: 0, opacity: 1, rotationY: 0, stagger: 0.09, duration: 0.61, ease: "expo.out" }, 1.76)
 			.fromTo("#an-cinema-root .an-windows", { scale: 0.92 }, { scale: 1.025, duration: 1.32 }, 1.79)
 			.to("#an-cinema-root .an-lancet", { xPercent: (i: number) => (i - 1.5) * 225, scale: 1.6, rotationY: (i: number) => (i < 2 ? 54 : -54), opacity: 0, duration: 0.62, ease: "power3.in" }, 2.89)
 			.to("#an-cinema-root .an-skyveil", { opacity: 0, duration: 0.58 }, 3)
-			.fromTo("#an-cinema-root .an-spark", { opacity: 0, y: 65 }, { opacity: 0.9, y: -65, duration: 1.65, stagger: 0.024, ease: "sine.out" }, 1.92)
 			.fromTo("#an-cinema-root .an-celestial", { opacity: 0, scale: 0.28 }, { opacity: 1, scale: 1, duration: 0.61, ease: "expo.out" }, 3.19)
 			.fromTo("#an-cinema-root .an-orbits", { rotation: -98, svgOrigin: "0 0" }, { rotation: 8, svgOrigin: "0 0", duration: 1.54, ease: "power2.out" }, 3.16)
 			.to("#an-cinema-root .an-orbits", { opacity: 0.29, duration: 0.45 }, 3.48)

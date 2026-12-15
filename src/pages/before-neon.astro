@@ -11,6 +11,8 @@ import {
 const title = "CODEX VESPERA · 星缄古卷摄影集";
 const description =
 	"BEFORE // NEON 特别企划：AI 娘暗黑古典精装摄影集。零门槛自由翻阅 DeepSeek、Gemini、GPT、Claude 四位角色的暮光古国肖像、暗房随笔与风物志舆图。";
+const ogImage =
+	"https://afterneon.top/assets/images/vespera/og-codex-vespera.jpg";
 
 const payloadJson = JSON.stringify({
 	roles: VESPERA_ROLES,
@@ -30,6 +32,20 @@ const dustSeeds = Array.from({ length: 24 }, (_, i) => {
 ---
 
 <MainGridLayout title={title} description={description}>
+	<Fragment slot="head">
+		<!-- LCP 提前：首屏的星穹背景 + DeepSeek 人像 -->
+		<link rel="preload" as="image" href={VESPERA_BACKDROPS.sanctum} />
+		<link
+			rel="preload"
+			as="image"
+			href={VESPERA_ROLES[0].bookImg}
+			fetchpriority="high"
+		/>
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:image" content={ogImage} />
+	</Fragment>
 	<section
 		id="vespera-root"
 		class="vp-shell onload-animation"

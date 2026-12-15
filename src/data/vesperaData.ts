@@ -41,7 +41,6 @@ export interface VesperaPlate {
 }
 
 export const VESPERA_BACKDROPS = {
-	highway: "/assets/images/vespera/bg-night-city-highway.webp",
 	parchment: "/assets/images/vespera/bg-parchment-engraving.webp",
 	sanctum: "/assets/images/vespera/bg-gothic-starry-sanctum.webp",
 	atlas: "/assets/images/vespera/map-vespera-atlas.webp",

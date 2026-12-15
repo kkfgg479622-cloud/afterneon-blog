@@ -112,16 +112,31 @@ const scenesJson = JSON.stringify(scenes);
 	var switchTimer = null;
 	var preloadTimer = null;
 	var isSuspended = false;
+	var hasBooted = false;
 
 	function isAetherRoute() {
 		return window.location && window.location.pathname.indexOf("/aether") === 0;
 	}
 
+	function isVesperaRoute() {
+		return window.location && window.location.pathname.indexOf("/before-neon") === 0;
+	}
+
 	function syncRouteSuspension() {
-		var shouldSuspend = document.hidden || isAetherRoute();
+		var isAether = isAetherRoute();
+		var isVespera = isVesperaRoute();
+		var shouldSuspend = document.hidden || isAether || isVespera;
 		isSuspended = shouldSuspend;
 		if (pillEl) {
-			pillEl.style.display = isAetherRoute() ? "none" : "";
+			pillEl.style.display = isAether || isVespera ? "none" : "";
+		}
+		if (root) {
+			root.style.display = isVespera ? "none" : "";
+		}
+		if (!shouldSuspend && !hasBooted) {
+			hasBooted = true;
+			showScene(curIndex, false, true);
+			return;
 		}
 		slots.forEach(function (slot) {
 			var vid = slot.querySelector("video");
@@ -282,13 +297,23 @@ const scenesJson = JSON.stringify(scenes);
 		}, { passive: true });
 	}
 
+	function bindLivingSwupHooks() {
+		if (window.swup && window.swup.hooks && !window.__afterneonLivingSwupBound) {
+			window.swup.hooks.on("page:view", syncRouteSuspension);
+			window.swup.hooks.on("content:replace", syncRouteSuspension);
+			window.__afterneonLivingSwupBound = true;
+		}
+	}
+
 	document.addEventListener("visibilitychange", syncRouteSuspension);
 	document.addEventListener("swup:page:view", syncRouteSuspension);
+	document.addEventListener("swup:contentReplaced", syncRouteSuspension);
 	document.addEventListener("astro:after-swap", syncRouteSuspension);
+	document.addEventListener("swup:enable", bindLivingSwupHooks);
+	bindLivingSwupHooks();
 
-	// Boot initial random scene immediately
+	// Lazy-boot initial scene only when not on suspended routes (/before-neon, /aether)
 	syncRouteSuspension();
-	showScene(curIndex, false, true);
 
 	window.__afterneonLivingBg = {
 		next: function () { showScene(curIndex + 1, true); },
