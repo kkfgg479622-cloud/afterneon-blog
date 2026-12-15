@@ -17,6 +17,7 @@
 	body:has(#vespera-root) #right-sidebar {
 		display: none !important;
 	}
+	body:has(#vespera-root) #main-grid > *,
 	body:has(#vespera-root) #main-grid > div:has(#swup-container),
 	body:has(#vespera-root) #swup-container,
 	body:has(#vespera-root) #content-wrapper {

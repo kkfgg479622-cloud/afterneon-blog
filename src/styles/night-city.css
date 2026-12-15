@@ -20,9 +20,11 @@
 	body:has(#ai-badges-root) #right-sidebar {
 		display: none !important;
 	}
+	body:has(#night-city-root) #main-grid > *,
 	body:has(#night-city-root) #main-grid > div:has(#swup-container),
 	body:has(#night-city-root) #swup-container,
 	body:has(#night-city-root) #content-wrapper,
+	body:has(#ai-badges-root) #main-grid > *,
 	body:has(#ai-badges-root) #main-grid > div:has(#swup-container),
 	body:has(#ai-badges-root) #swup-container,
 	body:has(#ai-badges-root) #content-wrapper {
