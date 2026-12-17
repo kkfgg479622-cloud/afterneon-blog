@@ -17,7 +17,10 @@ declare global {
 	interface Window {
 		__afterneonPagesRuntime?: RuntimeState;
 		__afterneonGeminiPet?: {
-			setState?: (pose: string, line?: string) => void;
+			setState?: (
+				pose: string,
+				opts?: string | { customLine?: string; speak?: boolean; tag?: string },
+			) => void;
 		};
 		swup?: {
 			hooks?: {
@@ -57,7 +60,10 @@ function nudgePet(pose: string, line: string) {
 	try {
 		const petApi = window.__afterneonGeminiPet;
 		if (petApi && typeof petApi.setState === "function") {
-			petApi.setState(pose || "idea", line || "");
+			petApi.setState(
+				pose || "idea",
+				line ? { customLine: line, speak: true } : { speak: true },
+			);
 		}
 	} catch {
 		// Ignore when pet is unavailable

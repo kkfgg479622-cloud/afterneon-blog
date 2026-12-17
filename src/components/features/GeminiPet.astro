@@ -32,6 +32,8 @@
 					src="/assets/gemini-pet/idle_paw.webp"
 					alt="吉米奈 Gemini-chan"
 					draggable="false"
+					loading="lazy"
+					fetchpriority="low"
 					decoding="async"
 				/>
 			</div>
@@ -45,7 +47,7 @@
 <!-- Minimized bottom-edge peeking mode ("暗中观察") -->
 <div id="gp-peek" class="gp-peek" data-swup-ignore role="button" tabindex="0" title="点击把吉米奈叫出来">
 	<div class="gp-peek-tip">暗中观察中…点我出来！</div>
-	<img src="/assets/gemini-pet/peek.webp" alt="吉米奈暗中观察" draggable="false" decoding="async" />
+	<img src="/assets/gemini-pet/peek.webp" alt="吉米奈暗中观察" draggable="false" loading="lazy" fetchpriority="low" decoding="async" />
 </div>
 
 <!-- Ultra-minimal corner star restore button (used when hidden or auto-tucked on /aether/) -->
@@ -53,7 +55,8 @@
 
 <script is:inline data-swup-ignore-script>
 (function () {
-	if (window.__afterneonGeminiPet) return;
+	function initGeminiPet() {
+		if (window.__afterneonGeminiPet) return;
 
 	var BASE = "/assets/gemini-pet/";
 	var STICKERS = {
@@ -354,7 +357,11 @@
 
 	function setState(state, opts) {
 		if (!STICKERS[state]) return;
-		opts = opts || {};
+		if (typeof opts === "string") {
+			opts = opts ? { customLine: opts, speak: true } : {};
+		} else {
+			opts = opts || {};
+		}
 		currentState = state;
 		pet.dataset.state = state;
 		img.src = STICKERS[state];
@@ -643,6 +650,13 @@
 			pet.classList.remove("is-scrolling");
 		}, 700);
 	}, { passive: true });
+	}
+
+	if (typeof window.delayNeon === "function") {
+		window.delayNeon(initGeminiPet);
+	} else {
+		initGeminiPet();
+	}
 })();
 </script>
 

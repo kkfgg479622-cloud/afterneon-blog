@@ -86,7 +86,8 @@ const scenesJson = JSON.stringify(scenes);
 
 <script is:inline data-swup-ignore-script define:vars={{ scenesJson }}>
 (function () {
-	if (window.__afterneonLivingBg) return;
+	function initLivingBackground() {
+		if (window.__afterneonLivingBg) return;
 
 	var scenes = JSON.parse(scenesJson);
 	var root = document.getElementById("living-bg-root");
@@ -324,6 +325,13 @@ const scenesJson = JSON.stringify(scenes);
 			return { index: curIndex, total: scenes.length, scene: scenes[curIndex], autoRotate: autoRotate };
 		}
 	};
+	}
+
+	if (typeof window.delayNeon === "function") {
+		window.delayNeon(initLivingBackground);
+	} else {
+		initLivingBackground();
+	}
 })();
 </script>
 

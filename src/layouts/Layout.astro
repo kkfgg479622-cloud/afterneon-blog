@@ -133,6 +133,49 @@ const canonicalUrl = new URL(
     <ThemeBootstrap
       pureStylesheets={pureStylesheets}
     />
+    <script is:inline>
+      (function () {
+        if (window.delayNeon && window.releaseNeon) return;
+        var pending = false;
+        var p = window.location.pathname.replace(/\/+$/, "") || "/";
+        var isHome = p === "/" || p === "/index.html";
+        try {
+          pending =
+            isHome &&
+            !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+            !window.location.search.includes("noboot=1") &&
+            window.sessionStorage.getItem("afterneon_boot_seen_v1") !== "1";
+        } catch {}
+        window.delayNeon = function (fn) {
+          if (typeof fn !== "function") return;
+          if (pending) {
+            window.addEventListener("resume-neon", fn, { once: true });
+          } else {
+            fn();
+          }
+        };
+        window.releaseNeon = function () {
+          var wasPending = pending;
+          pending = false;
+          document.documentElement.classList.remove("starting");
+          if (wasPending) {
+            window.dispatchEvent(new Event("resume-neon"));
+          }
+        };
+        if (pending) {
+          document.documentElement.classList.add("starting");
+          window.setTimeout(function () {
+            if (pending) window.releaseNeon();
+          }, 16000);
+          var link = document.createElement("link");
+          link.rel = "preload";
+          link.as = "image";
+          link.href = "/assets/images/vespera/bg-night-city-highway.webp";
+          link.fetchPriority = "high";
+          document.head.appendChild(link);
+        }
+      })();
+    </script>
     {analyticsConfig?.googleAnalyticsId && (
             <GoogleAnalytics analyticsId={analyticsConfig.googleAnalyticsId} />
     )}
@@ -850,13 +893,13 @@ const canonicalUrl = new URL(
 </style>
 
 <script>
+	import "@/scripts/afterneon-cinema";
 	if (document.documentElement.dataset.siteTheme === "pure") {
 		void import("@/scripts/pure-layout-runtime");
 	} else {
 		void import("@/scripts/aemeath-layout-runtime");
 	}
 	void import("@/scripts/afterneon-pages-runtime");
-	void import("@/scripts/afterneon-cinema");
 </script>
 
 <!-- 关于我页面的服务器状态由持久布局统一管理，确保 Swup 无刷新切页后仍会初始化。 -->

@@ -1,6 +1,6 @@
 /* ==========================================================================
    AFTER // NEON · GSAP Cinema Engine
-   - 3.2s「时间的形状」Boot Intro: 圆点 → 蓝块 → 唱片环 → 圆撕开（每会话一次，可重播）
+   - Night City 5.45s Cyber Boot Intro (once per session on /, replayable)
    - CODEX VESPERA 5.0s Gothic Lancet Portal Transition (into /before-neon/)
    - 1.35s Star-Curtain Return Transition (back to /night-city/ or /)
    ========================================================================== */
@@ -8,6 +8,9 @@
 import { VESPERA_BACKDROPS, VESPERA_ROLES } from "@/data/vesperaData";
 
 const BOOT_SESSION_KEY = "afterneon_boot_seen_v1";
+
+const EXTRA_HOLD = 0.45;
+const afterCast = (seconds: number) => seconds + EXTRA_HOLD;
 
 interface CinemaAPI {
 	playBoot: (opts?: { force?: boolean }) => Promise<void>;
@@ -22,7 +25,10 @@ interface CinemaAPI {
 declare global {
 	interface Window {
 		__afterneonCinema?: CinemaAPI;
+		__afterneonCinemaInit?: boolean;
 		__afterneonLivingBg?: { setPaused?: (paused: boolean) => void };
+		delayNeon?: (fn: () => void) => void;
+		releaseNeon?: () => void;
 		swup?: {
 			navigate?: (url: string) => void;
 			hooks?: {
@@ -31,6 +37,15 @@ declare global {
 		};
 	}
 }
+
+interface NetworkInfoLike {
+	saveData?: boolean;
+	effectiveType?: string;
+}
+
+type PriorityImage = HTMLImageElement & {
+	fetchPriority?: "high" | "low" | "auto";
+};
 
 const rng = (n: number) => {
 	const a = Math.sin(n * 479.331) * 43527;
@@ -41,6 +56,7 @@ const list = (n: number, fn: (i: number) => string) =>
 	Array.from({ length: n }, (_, i) => fn(i)).join("");
 
 let busy = false;
+let sequenceId = 0;
 let currentMode: "boot" | "portal" | "back" = "boot";
 let timeline: any = null;
 let prevOverflow = "";
@@ -135,26 +151,35 @@ function playScore(isGold: boolean, offsetSec = 0) {
 		});
 		note(3.46, 1.52, 440, 440, 0.22, "sine", 0.25);
 	} else {
-		// 3.2s「时间的形状」开屏音效（与新时间轴对齐）
-		// 1) 圆点亮起 0.10–0.78
-		note(0.12, 0.5, 1040, 1040, 0.12);
-		note(0.14, 0.34, 520, 520, 0.07, "sine");
-		// 2) 电光蓝块爆发 0.78–1.50
-		note(0.8, 0.5, 98, 42, 0.85);
-		wind(0.78, 0.74, 180, 5200, 0.42);
-		[0.82, 1.0, 1.18, 1.36].forEach((a, i) => {
-			note(a, 0.2, [440, 660, 880, 1320][i], 220, 0.09, "triangle", 0.004);
+		note(0.07, 0.5, 100, 44, 0.9);
+		note(0.15, 0.35, 960, 960, 0.15);
+		wind(0.3, 0.5, 240, 6500, 0.43);
+		[
+			0.58,
+			1.17,
+			1.3,
+			1.43,
+			1.56,
+			afterCast(2.28),
+			afterCast(3.35),
+			afterCast(4.3),
+		].forEach((a, i) => {
+			note(a, 0.36, 176, 44, 0.8);
+			note(
+				a,
+				0.16,
+				[440, 660, 880, 990, 1320, 220, 440, 660][i],
+				220,
+				0.11,
+				"triangle",
+				0.005,
+			);
 		});
-		// 3) 唱片环锁定 1.50–2.30
-		note(1.5, 0.5, 80, 40, 0.75);
-		[197.55, 293.66, 392, 587.33].forEach((f) => {
-			note(1.5, 0.78, f, f, 0.2, "sine");
-		});
-		// 4) 圆撕开 2.30–3.20
-		wind(2.3, 0.86, 4200, 260, 0.36);
-		[261.63, 392, 523.25, 783.99].forEach((f, i) => {
-			note(2.32 + i * 0.055, 0.8, f, f, 0.18, "triangle", 0.02);
-		});
+		wind(afterCast(1.98), 1.65, 90, 4800, 0.6);
+		wind(afterCast(4), 0.92, 5600, 160, 0.45);
+		[55, 110, 164.81, 220, 329.62].forEach((f) =>
+			note(afterCast(3.35), 1.56, f, f, 0.23, "triangle"),
+		);
 	}
 }
 
@@ -199,20 +224,182 @@ function ensureOverlay(): HTMLElement {
 	return el;
 }
 
-function preloadWithTimeout(urls: string[], timeoutMs = 1100): Promise<void> {
-	const loaders = urls.map(
-		(src) =>
-			new Promise<void>((resolve) => {
-				const img = new Image();
-				img.onload = () => resolve();
-				img.onerror = () => resolve();
-				img.src = src;
-			}),
+const BOOK_PREFETCH_URLS = [
+	VESPERA_BACKDROPS.parchment,
+	VESPERA_BACKDROPS.sanctum,
+	...VESPERA_ROLES.map((r) => r.bookImg),
+];
+
+let curtain: HTMLElement | null = null;
+let abortGate: (() => void) | null = null;
+let warming = false;
+let pinned: HTMLImageElement[] = [];
+
+function getNormalizedPath(): string {
+	return window.location.pathname.replace(/\/+$/, "") || "/";
+}
+
+function getNetworkInfo(): NetworkInfoLike | undefined {
+	return (navigator as Navigator & { connection?: NetworkInfoLike }).connection;
+}
+
+function shouldSkipWarm(): boolean {
+	const conn = getNetworkInfo();
+	if (conn?.saveData) return true;
+	if (/2g/i.test(conn?.effectiveType || "")) return true;
+	return false;
+}
+
+function warm() {
+	if (warming || getNormalizedPath() !== "/" || shouldSkipWarm()) return;
+	warming = true;
+	const run = async () => {
+		for (const url of BOOK_PREFETCH_URLS) {
+			if (busy || document.hidden || getNormalizedPath() !== "/" || shouldSkipWarm()) {
+				warming = false;
+				return;
+			}
+			const pic = new Image() as PriorityImage;
+			pic.fetchPriority = "low";
+			pic.src = url;
+			await pic.decode?.().catch(() => {});
+		}
+	};
+	const ric = (
+		window as Window & {
+			requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+		}
+	).requestIdleCallback;
+	if (typeof ric === "function") {
+		ric(() => {
+			void run();
+		});
+	} else {
+		window.setTimeout(() => {
+			void run();
+		}, 900);
+	}
+}
+
+function reveal() {
+	const old = curtain;
+	curtain = null;
+	if (old) {
+		old.classList.add("lift");
+		window.setTimeout(() => old.remove(), 240);
+	}
+}
+
+function endGate() {
+	abortGate?.();
+	abortGate = null;
+	pinned = [];
+	reveal();
+	document.documentElement.classList.remove("projecting");
+	window.releaseNeon?.();
+	warm();
+}
+
+function instrument(gold: boolean): string {
+	const repeat = (n: number, fn: (i: number) => string) =>
+		Array.from({ length: n }, (_, i) => fn(i)).join("");
+	const ring = (r: number, style = "") => `<circle r="${r}" ${style}/>`;
+	const star =
+		'<path fill="currentColor" d="M0 -50 Q3 -5 33 0 Q3 5 0 50 Q-3 5 -33 0 Q-3 -5 0 -50"/>';
+	const art = gold
+		? `<g class="orbit">${ring(137)}${ring(132)}${repeat(12, (i) => `<ellipse rx="32" ry="63" cy="-55" transform="rotate(${i * 30})"/>`)}</g>` +
+			`<g class="turn">${ring(102)}${ring(96, 'stroke-dasharray="1 4"')}${repeat(8, (i) => `<path transform="rotate(${45 * i})" d="M0 -145 L5 -124 L0 -114 L-5 -124Z" fill="currentColor"/>`)}</g>` +
+			`<circle r="54" fill="#17110e"/>${ring(48)}${star}`
+		: `<g class="turn">${ring(134, 'stroke-dasharray="95 24 4 8" stroke-width="3"')}${ring(122, 'stroke-dasharray="1 5"')}</g>` +
+			`<g class="orbit">${ring(90, 'stroke-dasharray="88 54"')}<path d="M0 0L-89 -89A126 126 0 0 1 0 -126Z" fill="url(#an-gate-sweep)" stroke="none"/><path d="M0 0V-128"/><circle cy="-125" r="3" fill="white"/></g>` +
+			`<path d="M-155 0H-34M34 0H155M0 -155V-34M0 34V155" opacity=".56"/>${ring(27)}<path fill="currentColor" d="M-17 12L-4 -12H3L-10 12ZM-4 12L9 -12H16L3 12Z"/>`;
+	return `<svg viewBox="-160 -160 320 320" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true"><defs><linearGradient id="an-gate-sweep"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".5"/></linearGradient></defs>${ring(149, 'opacity=".3"')}${art}</svg>`;
+}
+
+async function prepare(
+	urls: string[],
+	mode: "boot" | "portal" | "back",
+	id: number,
+): Promise<any | null> {
+	document.documentElement.classList.add("projecting");
+	document.documentElement.style.overflow = "hidden";
+	const gold = mode !== "boot";
+	const total = urls.length + 1;
+	let count = 0;
+	let stopped = false;
+	let timer: number | undefined;
+	let show: number | undefined;
+
+	const stop = new Promise<null>((resolve) => {
+		abortGate = () => resolve(null);
+		timer = window.setTimeout(() => abortGate?.(), 9500);
+	});
+
+	const panel = document.createElement("section");
+	panel.className = `signalGate${gold ? " gilded" : ""}`;
+	panel.setAttribute("role", "status");
+	panel.innerHTML = `<header>${gold ? "M C C C L X X V I I　 /　 ARCHIVUM" : "NC — 2077　 /　 UPLINK  01"}</header><button type="button" aria-label="跳过加载">跳过 ›</button><article>${instrument(gold)}<h2>${gold ? "CODEX VESPERA" : "AFTER <i>//</i> NEON"}</h2><p>${gold ? "校准星轨 · 正在解封古卷" : "校准信号 · 正在接入夜之城"}</p><div><b></b></div><output aria-live="polite"></output></article><footer>${gold ? "✦　 STELLAE  ·  MEMORIA 　✦" : "LINK PROTOCOL　 //　 NIGHT CITY"}</footer>`;
+	panel.querySelector("button")?.addEventListener("click", () => {
+		if (id === sequenceId) finishCinema();
+	});
+
+	const barEl = panel.querySelector<HTMLElement>("b");
+	const outEl = panel.querySelector<HTMLElement>("output");
+	const update = () => {
+		if (barEl) barEl.style.transform = `scaleX(${count / total})`;
+		if (outEl) {
+			outEl.textContent = `${String(count).padStart(2, "0")}  /  ${String(total).padStart(2, "0")}${gold ? "　·　印记" : "　·　同步"}`;
+		}
+	};
+	update();
+
+	show = window.setTimeout(
+		() => {
+			if (stopped || !busy || id !== sequenceId) return;
+			curtain = panel;
+			document.body.append(panel);
+		},
+		mode === "back" ? 350 : 100,
 	);
-	return Promise.race([
-		Promise.all(loaders).then(() => {}),
-		new Promise<void>((resolve) => window.setTimeout(resolve, timeoutMs)),
-	]);
+
+	try {
+		const loads = urls.map(async (url) => {
+			if (stopped) return;
+			const pic = new Image() as PriorityImage;
+			pinned.push(pic);
+			pic.fetchPriority = "high";
+			pic.src = url;
+			if (typeof pic.decode === "function") {
+				await pic.decode();
+			} else {
+				await new Promise<void>((resolve, reject) => {
+					pic.onload = () => resolve();
+					pic.onerror = () => reject(new Error(`Image load failed: ${url}`));
+				});
+			}
+			if (stopped || id !== sequenceId) return;
+			count += 1;
+			update();
+		});
+
+		const engine = import("gsap").then((m) => {
+			if (!stopped && id === sequenceId) {
+				count += 1;
+				update();
+			}
+			return m.gsap;
+		});
+
+		const result = await Promise.race([stop, Promise.all([engine, ...loads])]);
+		if (!result || !busy || id !== sequenceId) return null;
+		return result[0];
+	} catch {
+		return null;
+	} finally {
+		stopped = true;
+		if (show !== undefined) window.clearTimeout(show);
+		if (timer !== undefined) window.clearTimeout(timer);
+	}
 }
 
 function navigateBehindCurtain(targetUrl?: string) {
@@ -267,37 +454,49 @@ function buildLancetMarkup(idx: number): string {
 	</svg></div>`;
 }
 
-/** 3.2s「时间的形状」开屏（圆点 → 蓝块 → 唱片环 → 中心圆洞向外真撕开） */
-function buildTimeShapeBoot(): string {
-	return `
-		<div class="an-boot-scene">
-			<div class="an-flood"></div>
-			<div class="an-watermark" aria-hidden="true">AFTER // NEON</div>
-			<div class="an-dot"></div>
-			<div class="an-boot-loading">LOADING TRACK...</div>
-			<div class="an-boot-slogan">夜之城<br /><i>2077</i></div>
-			<div class="an-lock">
-				<div class="an-side is-left">
-					<span class="an-side-mono">ARCHIVE // 2077</span>
-					<span class="an-side-big">接入<i>夜之城</i></span>
-				</div>
-				<div class="an-side is-right">
-					<span class="an-side-mono">AFTER // NEON</span>
-					<span class="an-side-big">BOOT<i>SEQ</i></span>
-				</div>
-			</div>
+function buildHighwayMarkup(): string {
+	const bar =
+		"<span>AN — 2077</span><i></i><span>NIGHT CITY　 /　 04 SIGNALS</span><i></i><span>接 入 夜 之 城</span>";
+	// Project the streaks from the vanishing point once. Only their transforms animate.
+	const rays = list(28, (i) => {
+		const x = (i % 2 ? 0.9 : -0.9) * window.innerWidth;
+		const y = (i % 3 === 0 ? -1 : 1) * (0.03 + rng(i + 3) * 0.53) * window.innerHeight;
+		const color = ["#eaffff", "#ff2d32", "#4acbff", "#3e64ff"][i % 4];
+		const length = Math.hypot(x, y) * 0.16;
+		return `<i style="width:${length.toFixed(1)}px;height:${(0.6 + 3 * rng(i)).toFixed(2)}px;background:${color};--angle:${Math.atan2(y, x)}rad;--delay:${i * 29}ms"></i>`;
+	});
+	const slices = VESPERA_ROLES.map(
+		(role, i) =>
+			`<div class="an-slice"><img src="${role.cityImg}" alt="" style="--x:${role.slice[0] / 100};--y:${role.slice[1] / 100}"><label><small>0${i + 1}　//</small>${role.name}</label></div>`,
+	).join("");
+
+	return (
+		bgLayer(VESPERA_BACKDROPS.highway, "an-road") +
+		`<div class="an-full an-shutter"></div>
+		<div class="an-full an-drive">${rays}</div>
+		<div class="an-sweepLine"></div>
+		<div class="an-introID">NIGHT CITY　//　2077</div>
+		<div class="an-full an-wave"></div>
+		<div class="an-bigType an-typeOutline">AFTER</div>
+		<div class="an-full an-tech">
+			<div class="an-film top">${bar}</div>
+			<div class="an-film">${bar}</div>
+			<div class="an-locator">+　PACIFIC　 /　 LOCAL FEED</div>
+			<div class="an-switch">NETWORK　/　2077　 ◢</div>
 		</div>
-		<div class="an-ring-layer" aria-hidden="true">
-			<div class="an-ring">
-				<svg viewBox="0 0 400 400">
-					<circle class="an-disc" cx="200" cy="200" r="188"/>
-					<circle class="an-line" cx="200" cy="200" r="172"/>
-					<circle class="an-line" cx="200" cy="200" r="138"/>
-					<g class="an-spin"><circle class="an-arc" cx="200" cy="200" r="156"/></g>
-				</svg>
-			</div>
+		<div class="an-bigType an-cutText" style="background-image:url('${VESPERA_BACKDROPS.highway}')">AFTER</div>
+		<div class="an-full an-gallery" style="background:#04060d">
+			<div class="an-full an-strips">${slices}</div>
+			<div class="an-film top">${bar}</div>
+			<div class="an-film">${bar}</div>
 		</div>
-	`;
+		<div class="an-full an-blades"><div></div><div></div><div></div><div></div></div>
+		<div class="an-full an-center an-brandShot">
+			<div class="an-wordmark"><span>AFTER</span><em><i></i><i></i></em><span>NEON</span></div>
+			<div class="an-subtitle">夜 之 城　 /　 2077</div>
+		</div>
+		<div class="an-full an-grain"></div>`
+	);
 }
 
 function buildPortalMarkup(): string {
@@ -393,6 +592,7 @@ function resumeLivingBg(nextTargetUrl?: string) {
 function finishCinema() {
 	if (!busy) return;
 	busy = false;
+	endGate();
 	if (pendingNavTimer !== null) {
 		window.clearTimeout(pendingNavTimer);
 		pendingNavTimer = null;
@@ -410,6 +610,7 @@ function finishCinema() {
 	silence();
 	if (overlayRoot) {
 		overlayRoot.hidden = true;
+		overlayRoot.classList.remove("an-closing");
 		const fx = overlayRoot.querySelector(".an-fx");
 		if (fx) {
 			fx.innerHTML = "";
@@ -430,9 +631,13 @@ async function runSequence(
 	mode: "boot" | "portal" | "back",
 	targetUrl?: string,
 ) {
-	if (busy) finishCinema();
+	if (busy) {
+		if (currentMode === mode && pendingTargetUrl === targetUrl) return;
+		finishCinema();
+	}
 	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	if (reduced) {
+		window.releaseNeon?.();
 		if (targetUrl) navigateBehindCurtain(targetUrl);
 		return;
 	}
@@ -443,6 +648,7 @@ async function runSequence(
 	const soundBtn = root.querySelector<HTMLButtonElement>(".an-sound-btn");
 	if (!fx || !prog) return;
 
+	const id = ++sequenceId;
 	currentMode = mode;
 	busy = true;
 	pendingTargetUrl = targetUrl;
@@ -453,7 +659,7 @@ async function runSequence(
 
 	const isGold = mode === "portal" || mode === "back";
 	root.classList.toggle("is-gold", isGold);
-	root.classList.toggle("is-boot-v2", mode === "boot");
+	root.classList.remove("an-closing");
 	if (soundBtn) {
 		soundBtn.hidden = mode === "back";
 		soundBtn.textContent = `音效 ${soundEnabled ? "开" : "关"}`;
@@ -462,7 +668,7 @@ async function runSequence(
 
 	const preloadUrls =
 		mode === "boot"
-			? []
+			? [VESPERA_BACKDROPS.highway, ...VESPERA_ROLES.map((r) => r.cityImg)]
 			: mode === "portal"
 				? [
 						VESPERA_BACKDROPS.parchment,
@@ -471,26 +677,27 @@ async function runSequence(
 					]
 				: [VESPERA_BACKDROPS.sanctum];
 
-	const [{ gsap }] = await Promise.all([
-		import("gsap"),
-		preloadWithTimeout(preloadUrls, 1100),
-	]);
+	const gsap = await prepare(preloadUrls, mode, id);
+	if (!gsap) {
+		if (busy && id === sequenceId) finishCinema();
+		return;
+	}
 
-	if (!busy) return;
+	if (!busy || id !== sequenceId) return;
 
 	document.documentElement.style.overflow = "hidden";
 	root.hidden = false;
 	fx.style.cssText = "";
 
 	if (mode === "boot") {
-		fx.innerHTML = buildTimeShapeBoot();
+		fx.innerHTML = buildHighwayMarkup();
 	} else if (mode === "portal") {
 		fx.innerHTML = buildPortalMarkup();
 	} else {
 		fx.innerHTML = bgLayer(VESPERA_BACKDROPS.sanctum, "an-sky");
 	}
 
-	const duration = mode === "back" ? 1.35 : mode === "portal" ? 5 : 3.2;
+	const duration = mode === "back" ? 1.35 : mode === "portal" ? 5 : afterCast(5);
 	const tl = gsap.timeline({
 		paused: true,
 		onComplete: () => finishCinema(),
@@ -498,69 +705,34 @@ async function runSequence(
 	timeline = tl;
 
 	if (mode === "boot") {
-		const q = <T extends Element>(sel: string) => fx.querySelector<T>(sel);
-		const scene = q<HTMLElement>(".an-boot-scene");
-		const flood = q<HTMLElement>(".an-flood");
-		const watermark = q<HTMLElement>(".an-watermark");
-		const dot = q<HTMLElement>(".an-dot");
-		const loading = q<HTMLElement>(".an-boot-loading");
-		const slogan = q<HTMLElement>(".an-boot-slogan");
-		const ring = q<HTMLElement>(".an-ring");
-		const sideL = q<HTMLElement>(".an-side.is-left");
-		const sideR = q<HTMLElement>(".an-side.is-right");
-		if (scene && flood && watermark && dot && loading && slogan && ring && sideL && sideR) {
-			const r0 = ring.offsetWidth / 2;
-			const maxR = Math.hypot(window.innerWidth, window.innerHeight) / 2 + 80;
-			const hole = { r: -2 };
-			const heroItems = Array.from(
-				document.querySelectorAll<HTMLElement>(
-					"#banner-title, #banner-subtitle, .cyber-hero-cta",
-				),
-			);
-			gsap.set(flood, { scale: 0 });
-			gsap.set(dot, { opacity: 0, scale: 0.5 });
-			gsap.set(watermark, { opacity: 0, x: 90 });
-			gsap.set(loading, { opacity: 0, x: -12 });
-			gsap.set(slogan, { opacity: 0, x: 26, filter: "blur(6px)" });
-			gsap.set(ring, { opacity: 0, scale: 0.62 });
-			gsap.set([sideL, sideR], { opacity: 0, y: 12 });
-			if (heroItems.length) gsap.set(heroItems, { opacity: 0, y: 18 });
-			// 1. 暗场预热 0.0–0.8
-			tl.to(dot, { opacity: 1, scale: 1, duration: 0.38, ease: "power2.out" }, 0.1)
-				.to(dot, { scale: 1.09, duration: 0.28, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0.22)
-				.to(loading, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 0.14)
-				.to(slogan, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.56, ease: "power3.out" }, 0.26)
-				// 2. 电光蓝色块爆发 0.8–1.5
-				.to(dot, { opacity: 0, duration: 0.28, ease: "power2.in" }, 0.78)
-				.to(flood, { scale: 1, duration: 0.7, ease: "expo.inOut" }, 0.8)
-				.to(watermark, { opacity: 0.15, x: -90, duration: 0.7, ease: "power2.inOut" }, 0.86)
-				.to([loading, slogan], { opacity: 0, duration: 0.22, ease: "power2.in" }, 0.82)
-				.to(watermark, { opacity: 0, duration: 0.2, ease: "power1.in" }, 1.48)
-				// 3. 唱片环锚点锁定 1.5–2.3
-				.to(ring, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out" }, 1.5)
-				.to(sideL, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 1.62)
-				.to(sideR, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 1.68)
-				// 4. 真·中心圆洞向外撕开 + 首页内容 60ms 错落浮现 2.3–3.2（零强制布局）
-				.call(() => {
-					hole.r = r0 * 0.94;
-					scene.style.setProperty("--an-hole", `${hole.r.toFixed(1)}px`);
-				}, [], 2.3)
-				.to(hole, {
-					r: maxR,
-					duration: 0.88,
-					ease: "expo.out",
-					onUpdate: () => {
-						scene.style.setProperty("--an-hole", `${hole.r.toFixed(1)}px`);
-					},
-				}, 2.3)
-				.to(q(".an-disc"), { opacity: 0, duration: 0.26, ease: "power1.in" }, 2.3)
-				.to(ring, { scale: maxR / r0, duration: 0.88, ease: "expo.out" }, 2.3)
-				.to(ring, { opacity: 0, duration: 0.42, ease: "power1.in" }, 2.66)
-				.to([sideL, sideR], { opacity: 0, duration: 0.22, ease: "power2.in" }, 2.3);
-			if (heroItems.length) {
-				tl.to(heroItems, { opacity: 1, y: 0, duration: 0.52, stagger: 0.06, ease: "power3.out" }, 2.46);
-			}
-		}
+		tl.fromTo("#an-cinema-root .an-road", { opacity: 0, scale: 1.01 }, { opacity: 1, scale: 1.08, duration: 0.56 }, 0)
+			.fromTo("#an-cinema-root .an-sweepLine", { scaleX: 0 }, { scaleX: 1, duration: 0.34 }, 0.06)
+			.fromTo("#an-cinema-root .an-introID", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.28 }, 0.08)
+			.to("#an-cinema-root .an-introID, #an-cinema-root .an-sweepLine", { opacity: 0, duration: 0.14 }, 0.46)
+			.fromTo("#an-cinema-root .an-wave", { yPercent: 110 }, { yPercent: 0, duration: 0.32, ease: "expo.out" }, 0.44)
+			.fromTo("#an-cinema-root .an-tech", { opacity: 0 }, { opacity: 1, duration: 0.17 }, 0.57)
+			.fromTo("#an-cinema-root .an-cutText", { xPercent: 110 }, { xPercent: 0, duration: 0.52, ease: "expo.out" }, 0.5)
+			.fromTo("#an-cinema-root .an-typeOutline", { xPercent: -70, yPercent: 60 }, { xPercent: 12, yPercent: 30, duration: 0.85 }, 0.49)
+			.to("#an-cinema-root .an-cutText", { scale: 1.28, duration: 0.35, ease: "power3.in" }, 0.98)
+			.call(() => fx.querySelector(".an-gallery")?.classList.add("is-open"), [], 1.12)
+			.fromTo("#an-cinema-root .an-slice", { yPercent: (i: number) => (i % 2 ? 118 : -118) }, { yPercent: 0, duration: 0.46, stagger: 0.094, ease: "expo.out" }, 1.09)
+			.fromTo("#an-cinema-root .an-slice img", { scale: 1.18 }, { scale: 1, duration: 1.2, stagger: 0.05 }, 1.09)
+			.fromTo("#an-cinema-root .an-slice label", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.06 }, 1.4)
+			.fromTo("#an-cinema-root .an-blades div", { yPercent: 103 }, { yPercent: -103, ease: "power2.inOut", duration: 0.68, stagger: 0.05 }, afterCast(1.96))
+			.to("#an-cinema-root .an-wave, #an-cinema-root .an-bigType, #an-cinema-root .an-gallery, #an-cinema-root .an-tech", { opacity: 0, duration: 0.14 }, afterCast(2.35))
+			.set("#an-cinema-root .an-shutter", { opacity: 0.1 }, afterCast(2.28))
+			.to("#an-cinema-root .an-road", { scale: 1.96, duration: 1.27, ease: "power2.in" }, afterCast(2.28))
+			.call(() => fx.querySelector(".an-drive")?.classList.add("is-active"), [], afterCast(2.32))
+			.to("#an-cinema-root .an-shutter", { opacity: 1, duration: 0.45 }, afterCast(3.13))
+			.fromTo("#an-cinema-root .an-wordmark span", { xPercent: (i: number) => (i ? 153 : -153) }, { xPercent: 0, duration: 0.48, ease: "expo.out" }, afterCast(3.19))
+			.fromTo("#an-cinema-root .an-wordmark i", { yPercent: (i: number) => (i ? 300 : -300), opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.32 }, afterCast(3.28))
+			.fromTo("#an-cinema-root .an-subtitle", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4 }, afterCast(3.5))
+			.to("#an-cinema-root .an-brandShot", { scale: 1.08, duration: 0.89 }, afterCast(3.34))
+			.to("#an-cinema-root .an-brandShot", { scale: 3, opacity: 0, duration: 0.32, ease: "power3.in" }, afterCast(4.13))
+			.call(() => {
+				root.classList.add("an-closing");
+				root.style.clipPath = "inset(50% 0%)";
+			}, [], afterCast(4.29));
 	} else if (mode === "portal") {
 		tl.to("#an-cinema-root .an-lastScene", { opacity: 0.18, duration: 0.48 }, 0)
 			.fromTo("#an-cinema-root .an-goldbeam", { scaleY: 0 }, { scaleY: 1, duration: 0.42, ease: "expo.inOut" }, 0.08)
@@ -586,32 +758,38 @@ async function runSequence(
 			.fromTo("#an-cinema-root .an-legend > *", { opacity: 0, y: 19 }, { opacity: 1, y: 0, stagger: 0.09, duration: 0.41, ease: "power3.out" }, 3.38)
 			.to("#an-cinema-root .an-celestial, #an-cinema-root .an-legend", { scale: 1.23, opacity: 0, duration: 0.43, ease: "power3.in" }, 4.27)
 			.to(root, { opacity: 0, duration: 0.57, ease: "sine.inOut" }, 4.43);
-
-		if (targetUrl) {
-			pendingNavTimer = window.setTimeout(() => {
-				const url = pendingTargetUrl;
-				pendingTargetUrl = undefined;
-				navigateBehindCurtain(url);
-			}, 1550);
-		}
 	} else {
 		tl.to("#an-cinema-root .an-sky", { scale: 1.4, duration: 1.15 }, 0).to(
 			root,
 			{ clipPath: "inset(0% 50% 0% 50%)", duration: 0.86, ease: "power3.inOut" },
 			0.16,
 		);
-		if (targetUrl) {
-			pendingNavTimer = window.setTimeout(() => {
-				const url = pendingTargetUrl;
-				pendingTargetUrl = undefined;
-				navigateBehindCurtain(url);
-			}, 260);
-		}
+	}
+
+	if (mode === "boot") {
+		tl.call(() => window.releaseNeon?.(), [], 4.2);
 	}
 
 	tl.fromTo(prog, { scaleX: 0 }, { scaleX: 1, duration, ease: "none" }, 0);
 	root.style.opacity = "1";
-	root.style.clipPath = "none";
+	root.style.clipPath = mode === "boot" ? "inset(0%)" : "none";
+
+	await new Promise<void>((done) =>
+		requestAnimationFrame(() => requestAnimationFrame(() => done())),
+	);
+	if (!busy || id !== sequenceId) return;
+
+	if (targetUrl && (mode === "portal" || mode === "back")) {
+		const navDelay = mode === "portal" ? 1550 : 260;
+		pendingNavTimer = window.setTimeout(() => {
+			if (!busy || id !== sequenceId) return;
+			const url = pendingTargetUrl;
+			pendingTargetUrl = undefined;
+			navigateBehindCurtain(url);
+		}, navDelay);
+	}
+
+	reveal();
 	tl.play(0);
 
 	if (mode !== "back") playScore(mode === "portal");
@@ -622,7 +800,10 @@ const api: CinemaAPI = {
 		const force = Boolean(opts?.force);
 		if (!force) {
 			try {
-				if (sessionStorage.getItem(BOOT_SESSION_KEY) === "1") return;
+				if (sessionStorage.getItem(BOOT_SESSION_KEY) === "1") {
+					window.releaseNeon?.();
+					return;
+				}
 			} catch {}
 		}
 		try {
@@ -642,38 +823,80 @@ const api: CinemaAPI = {
 	toggleSound: toggleSoundInternal,
 };
 
-window.__afterneonCinema = api;
+if (!window.__afterneonCinemaInit) {
+	window.__afterneonCinemaInit = true;
+	window.__afterneonCinema = api;
 
-window.addEventListener("keydown", (e) => {
-	if (e.key === "Escape" && busy) finishCinema();
-});
+	window.addEventListener("keydown", (e) => {
+		if (e.key === "Escape" && busy) finishCinema();
+	});
 
-document.addEventListener("visibilitychange", () => {
-	if (document.hidden && busy) finishCinema();
-});
+	document.addEventListener("visibilitychange", () => {
+		if (document.hidden && busy) finishCinema();
+	});
 
-// Delegated click handlers for site-wide replay / portal triggers
-document.addEventListener("click", (ev) => {
-	const target = ev.target as HTMLElement | null;
-	const trigger = target?.closest<HTMLElement>("[data-cinema-action]");
-	if (!trigger) return;
-	const action = trigger.getAttribute("data-cinema-action");
-	const href =
-		trigger.getAttribute("href") || trigger.getAttribute("data-cinema-href") || "";
-	if (action === "boot-replay") {
-		ev.preventDefault();
-		void api.playBoot({ force: true });
-	} else if (action === "portal") {
-		ev.preventDefault();
-		void api.playPortal(href || "/before-neon/");
-	} else if (action === "return") {
-		ev.preventDefault();
-		void api.playReturn(href || "/night-city/");
+	// Capture-phase click handler so Swup never navigates early while the loading gate is active
+	document.addEventListener(
+		"click",
+		(ev) => {
+			if (
+				ev.defaultPrevented ||
+				ev.button !== 0 ||
+				ev.ctrlKey ||
+				ev.metaKey ||
+				ev.shiftKey ||
+				ev.altKey
+			) {
+				return;
+			}
+			const target = ev.target as HTMLElement | null;
+			const trigger = target?.closest<HTMLElement>("[data-cinema-action]");
+			if (!trigger) return;
+			if (trigger.getAttribute("target") === "_blank") return;
+			const action = trigger.getAttribute("data-cinema-action");
+			const href =
+				trigger.getAttribute("href") ||
+				trigger.getAttribute("data-cinema-href") ||
+				"";
+			if (action === "boot-replay") {
+				ev.preventDefault();
+				ev.stopPropagation();
+				ev.stopImmediatePropagation();
+				void api.playBoot({ force: true });
+			} else if (action === "portal") {
+				ev.preventDefault();
+				ev.stopPropagation();
+				ev.stopImmediatePropagation();
+				void api.playPortal(href || "/before-neon/");
+			} else if (action === "return") {
+				ev.preventDefault();
+				ev.stopPropagation();
+				ev.stopImmediatePropagation();
+				void api.playReturn(href || "/night-city/");
+			}
+		},
+		true,
+	);
+
+	// Auto-play Night City cyber boot intro once per browser session on Homepage (/)
+	const normalizedPath = getNormalizedPath();
+	if (normalizedPath === "/" && !window.location.search.includes("noboot=1")) {
+		void api.playBoot({ force: false });
+	} else {
+		window.releaseNeon?.();
 	}
-});
 
-// Auto-play Night City cyber boot intro once per browser session on Homepage (/)
-const normalizedPath = window.location.pathname.replace(/\/+$/, "") || "/";
-if (normalizedPath === "/" && !window.location.search.includes("noboot=1")) {
-	void api.playBoot({ force: false });
+	if (normalizedPath === "/") {
+		if (document.readyState === "complete") {
+			if (!busy) warm();
+		} else {
+			window.addEventListener(
+				"load",
+				() => {
+					if (!busy) warm();
+				},
+				{ once: true },
+			);
+		}
+	}
 }

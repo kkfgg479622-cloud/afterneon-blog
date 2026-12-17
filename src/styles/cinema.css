@@ -54,11 +54,10 @@
 	padding: 7px 14px;
 	border-radius: 999px;
 	border: 1px solid rgba(255, 255, 255, 0.35);
-	background: rgba(5, 9, 18, 0.76);
+	background: rgba(5, 9, 18, 0.88);
 	color: #f4f8ff;
 	font-size: 12px;
 	letter-spacing: 0.08em;
-	backdrop-filter: blur(8px);
 	cursor: pointer;
 	transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 }
@@ -261,247 +260,563 @@
 	}
 }
 
-/* ---------- 2. 3.2s「时间的形状」开屏（圆点 → 蓝块 → 唱片环 → 中心圆洞真撕开） ---------- */
-#an-cinema-root.is-boot-v2 {
-	background: transparent;
-	font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+/* ---------- 2. NIGHT CITY CYBER BOOT INTRO ---------- */
+#an-cinema-root .an-road {
+	background-size: max(100vw, 177.78vh) auto;
+	background-position: 50% 62%;
+	transform-origin: 50% 62%;
 }
 
-#an-cinema-root .an-boot-scene {
+#an-cinema-root .an-sweepLine {
 	position: absolute;
-	inset: 0;
-	overflow: hidden;
-	background: #0b0d12;
-	--an-hole: -2px;
-	-webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--an-hole), #000 calc(var(--an-hole) + 1.5px));
-	mask-image: radial-gradient(circle at 50% 50%, transparent var(--an-hole), #000 calc(var(--an-hole) + 1.5px));
-}
-
-#an-cinema-root .an-flood {
-	position: absolute;
-	left: 50%;
-	top: 50%;
-	width: 165vmax;
-	height: 165vmax;
-	margin: -82.5vmax 0 0 -82.5vmax;
-	border-radius: 50%;
-	background: radial-gradient(circle at 50% 50%, #24a8ff 0%, #1698f5 52%, #0e6fd1 100%);
-	transform: scale(0);
-	will-change: transform;
-}
-
-#an-cinema-root .an-dot {
-	position: absolute;
-	left: 50%;
-	top: 50%;
-	width: 16px;
-	height: 16px;
-	margin: -8px 0 0 -8px;
-	border-radius: 50%;
-	background: radial-gradient(circle at 38% 34%, #ffffff 0%, #9bd9ff 38%, #1698f5 100%);
-	box-shadow: 0 0 28px rgba(56, 212, 255, 0.78);
-	will-change: transform, opacity;
-}
-
-#an-cinema-root .an-watermark {
-	position: absolute;
-	left: 0;
-	right: 0;
-	top: 50%;
-	margin-top: -0.38em;
-	text-align: center;
-	font-size: clamp(72px, 18vw, 300px);
-	line-height: 0.82;
-	font-weight: 900;
-	letter-spacing: -0.04em;
-	white-space: nowrap;
-	color: #f5f7fa;
-	pointer-events: none;
-	will-change: transform, opacity;
-}
-
-#an-cinema-root .an-boot-loading {
-	position: absolute;
-	left: clamp(18px, 4vw, 56px);
-	top: 50%;
-	transform: translateY(-50%);
-	font-family: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
-	font-size: 11px;
-	letter-spacing: 0.22em;
-	text-transform: uppercase;
-	color: rgba(245, 247, 250, 0.62);
-	will-change: transform, opacity;
-}
-
-#an-cinema-root .an-boot-slogan {
-	position: absolute;
-	right: clamp(18px, 4vw, 56px);
-	top: 50%;
-	transform: translateY(-50%);
-	text-align: right;
-	font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, Georgia, serif;
-	font-size: clamp(24px, 3.4vw, 46px);
-	line-height: 1.1;
-	letter-spacing: -0.01em;
-	color: #f5f7fa;
-	will-change: transform, opacity, filter;
-}
-
-#an-cinema-root .an-boot-slogan i {
-	color: #4cc8ff;
-	font-style: normal;
-}
-
-#an-cinema-root .an-lock {
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-}
-
-#an-cinema-root .an-side {
-	position: absolute;
-	top: 50%;
-	transform: translateY(-50%);
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	color: rgba(255, 255, 255, 0.9);
-	will-change: transform, opacity;
-}
-
-#an-cinema-root .an-side.is-left {
-	left: clamp(20px, 4.5vw, 60px);
-	align-items: flex-start;
-	text-align: left;
-}
-
-#an-cinema-root .an-side.is-right {
-	right: clamp(20px, 4.5vw, 60px);
-	align-items: flex-end;
-	text-align: right;
-}
-
-#an-cinema-root .an-side-mono {
-	font-family: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
-	font-size: 11px;
-	letter-spacing: 0.22em;
-	text-transform: uppercase;
-	color: rgba(7, 19, 38, 0.82);
-	font-weight: 700;
-}
-
-#an-cinema-root .an-side-big {
-	font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, Georgia, serif;
-	font-size: clamp(20px, 2.4vw, 34px);
-	line-height: 1.2;
-	color: #ffffff;
-	text-shadow: 0 2px 14px rgba(4, 24, 56, 0.28);
-}
-
-#an-cinema-root .an-side-big i {
-	font-style: normal;
-	color: #061529;
-	background: rgba(255, 255, 255, 0.94);
-	padding: 1px 10px 3px;
-	border-radius: 6px;
-	margin-left: 6px;
-	box-shadow: 0 4px 16px rgba(5, 20, 48, 0.18);
-}
-
-#an-cinema-root .an-ring-layer {
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-}
-
-#an-cinema-root .an-ring {
-	position: absolute;
-	left: 50%;
-	top: 50%;
-	width: clamp(220px, 42vmin, 440px);
-	height: clamp(220px, 42vmin, 440px);
-	margin-left: calc(-1 * clamp(220px, 42vmin, 440px) / 2);
-	margin-top: calc(-1 * clamp(220px, 42vmin, 440px) / 2);
-	will-change: transform, opacity;
-}
-
-#an-cinema-root .an-ring svg {
+	top: 62%;
 	width: 100%;
-	height: 100%;
-	display: block;
+	height: 2px;
+	background: #e1ffff;
+	box-shadow: 0 0 16px 5px #09acff;
+}
+
+#an-cinema-root .an-introID {
+	position: absolute;
+	bottom: 41%;
+	width: 100%;
+	text-align: center;
+	font-size: clamp(12px, 1vw, 21px);
+	letter-spacing: 0.4em;
+	color: #cdfbff;
+}
+
+#an-cinema-root .an-wave {
+	background: linear-gradient(-45deg, #021576, #153dff 41%, #267bfa);
+	transform: skewY(-8deg);
+	inset: -25% -10%;
+}
+
+#an-cinema-root .an-bigType {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	font: bold 30vw/0.82 "Arial Black", Arial, sans-serif;
+	letter-spacing: -0.09em;
+	translate: -52% -50%;
+	white-space: nowrap;
+	transform: skewX(-10deg);
+}
+
+#an-cinema-root .an-cutText {
+	background-size: cover;
+	background-position: center;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	-webkit-text-stroke: 1px #d4faff;
+}
+
+#an-cinema-root .an-typeOutline {
+	color: transparent;
+	-webkit-text-stroke: 1px rgba(198, 233, 255, 0.47);
+}
+
+#an-cinema-root .an-tech .an-locator,
+#an-cinema-root .an-tech .an-switch {
+	position: absolute;
+	left: 5%;
+	top: 16%;
+	padding: 0.5em 1em;
+	background: #060d22;
+	color: #ffffff;
+	font: clamp(10px, 1vw, 20px) Consolas, monospace;
+	letter-spacing: 0.24em;
+}
+
+#an-cinema-root .an-tech .an-switch {
+	left: auto;
+	right: 5%;
+	top: auto;
+	bottom: 16%;
+	background: #fb3249;
+}
+
+#an-cinema-root .an-strips {
+	inset: 7% -4%;
+	display: flex;
+	transform: skew(-9deg);
 	overflow: visible;
 }
 
-#an-cinema-root .an-disc {
-	fill: #0b0d12;
+#an-cinema-root .an-slice {
+	width: 25%;
+	height: 100%;
+	position: relative;
+	overflow: hidden;
+	border-right: 4px solid #06091b;
+	background: #1832cc;
 }
 
-#an-cinema-root .an-line {
-	fill: none;
-	stroke: rgba(245, 247, 250, 0.2);
-	stroke-width: 1;
+#an-cinema-root .an-slice img {
+	position: absolute;
+	top: 42%;
+	left: 50%;
+	/* Crop the oversized still to the panel plus its skew bleed.
+	   Keep the original camera scale and align the role's focal point. */
+	--shot-width: max(154vw, 249vh);
+	width: calc(100% + 17vh);
+	height: calc(var(--shot-width) * 0.5625);
+	object-fit: cover;
+	object-position: calc(50% + (0.5 - var(--x)) * var(--shot-width)) center;
+	translate: -50% calc(-100% * var(--y));
+	transform-origin: 50% calc(100% * var(--y));
+	transform: skewX(9deg);
+	max-width: none;
 }
 
-#an-cinema-root .an-arc {
-	fill: none;
-	stroke: #ffffff;
-	stroke-width: 2.6;
-	stroke-linecap: round;
-	stroke-dasharray: 82 900;
+#an-cinema-root .an-slice::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(transparent 49%, rgba(5, 17, 43, 0.34) 68%, #010613 99%);
 }
 
-#an-cinema-root .an-spin {
-	transform-origin: 200px 200px;
-	animation: an-boot-spin 2.4s linear infinite;
+#an-cinema-root .an-slice label {
+	position: absolute;
+	bottom: 9%;
+	left: 24%;
+	z-index: 2;
+	font: bold 2.6vw Arial, sans-serif;
+	color: #ffffff;
+	letter-spacing: -0.05em;
 }
 
-@keyframes an-boot-spin {
+#an-cinema-root .an-slice:first-child label {
+	left: 38%;
+}
+
+#an-cinema-root .an-slice small {
+	display: block;
+	margin-bottom: 5px;
+	font: 11px Consolas, monospace;
+	color: #87feff;
+	letter-spacing: 0.17em;
+}
+
+#an-cinema-root .an-film {
+	position: absolute;
+	inset: auto 0 0;
+	height: 7%;
+	background: #04060d;
+	display: flex;
+	align-items: center;
+	justify-content: space-evenly;
+	letter-spacing: 0.25em;
+	color: #94efff;
+	font-size: clamp(9px, 0.83vw, 18px);
+}
+
+#an-cinema-root .an-film.top {
+	top: 0;
+	bottom: auto;
+	color: #ffffff;
+}
+
+#an-cinema-root .an-film span:first-child {
+	margin-left: 11vw;
+}
+
+#an-cinema-root .an-film span:last-child {
+	margin-right: 11vw;
+}
+
+#an-cinema-root .an-film i {
+	width: 12vw;
+	height: 10px;
+	background: repeating-linear-gradient(110deg, #f03644 0 4px, transparent 4px 7px);
+}
+
+#an-cinema-root .an-blades {
+	display: flex;
+	inset: -5% -12%;
+	transform: skew(-11deg);
+}
+
+#an-cinema-root .an-blades div {
+	flex: 1;
+	background: #0e3dfe;
+	margin-right: -2px;
+	border-left: 6px solid #bcffff;
+}
+
+#an-cinema-root .an-blades div:nth-child(2) {
+	background: #070e20;
+}
+
+#an-cinema-root .an-blades div:nth-child(3) {
+	background: #fc3249;
+}
+
+#an-cinema-root .an-gallery {
+	clip-path: inset(50% 0);
+	transition: clip-path 330ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+#an-cinema-root .an-gallery.is-open {
+	clip-path: inset(0);
+}
+
+#an-cinema-root.an-closing {
+	transition: clip-path 480ms cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+#an-cinema-root :is(.an-road, .an-slice, .an-slice img, .an-wave, .an-blades div, .an-brandShot, .an-cutText, .an-typeOutline) {
+	will-change: transform;
+	backface-visibility: hidden;
+}
+
+#an-cinema-root .an-drive i {
+	position: absolute;
+	left: 50%;
+	top: 62%;
+	transform-origin: left center;
+	opacity: 0;
+}
+
+#an-cinema-root .an-drive.is-active i {
+	animation: an-streak 480ms cubic-bezier(0.55, 0.055, 0.675, 0.19) var(--delay) both;
+}
+
+@keyframes an-streak {
+	from {
+		transform: rotate(var(--angle)) translate3d(0, 0, 0) scaleX(0);
+		opacity: 0;
+	}
+	14% { opacity: 1; }
+	to {
+		transform: rotate(var(--angle)) translate3d(625%, 0, 0) scaleX(1);
+		opacity: 1;
+	}
+}
+
+#an-cinema-root .an-drive {
+	width: 100%;
+	height: 100%;
+}
+
+#an-cinema-root .an-shutter {
+	background: linear-gradient(rgba(2, 5, 16, 0.85), rgba(5, 19, 37, 0.27) 60%, rgba(2, 5, 16, 0.86));
+}
+
+#an-cinema-root .an-wordmark {
+	display: flex;
+	align-items: center;
+	gap: 2.5vw;
+	font: 900 italic 11vw/0.98 "Arial Black", Arial, sans-serif;
+	letter-spacing: -0.085em;
+	color: #f2fcff;
+	text-shadow: 0 3px 20px rgba(1, 18, 30, 0.92);
+}
+
+#an-cinema-root .an-wordmark em {
+	display: flex;
+	gap: 0.85vw;
+	transform: skew(-25deg);
+	margin-left: 1.6vw;
+}
+
+#an-cinema-root .an-wordmark i {
+	display: block;
+	width: 1.55vw;
+	height: 8vw;
+	background: #49f9ff;
+}
+
+#an-cinema-root .an-wordmark i + i {
+	background: #fa3442;
+}
+
+#an-cinema-root .an-subtitle {
+	position: absolute;
+	top: calc(50% + 6.8vw);
+	letter-spacing: 0.5em;
+	color: #c5fafa;
+	font-size: clamp(10px, 1vw, 20px);
+}
+
+#an-cinema-root .an-grain {
+	background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.08) 2px 3px);
+}
+
+@media (max-aspect-ratio: 4/5) {
+	#an-cinema-root .an-strips {
+		flex-direction: column;
+		inset: 7% -4%;
+		transform: skewY(-6deg);
+	}
+	#an-cinema-root .an-slice {
+		width: 100%;
+		height: 25%;
+		border-right: none;
+		border-bottom: 3px solid #080f18;
+	}
+	#an-cinema-root .an-slice img {
+		top: 52%;
+		left: 55%;
+		--shot-width: max(201vw, 120vh);
+		width: var(--shot-width);
+		height: calc(100% + 14vw);
+		object-position: center calc(50% + (0.5 - var(--y)) * var(--shot-width) * 0.5625);
+		translate: calc(-100% * var(--x)) -50%;
+		transform-origin: calc(100% * var(--x)) 50%;
+		transform: skewY(6deg);
+	}
+	#an-cinema-root .an-slice label,
+	#an-cinema-root .an-slice:first-child label {
+		left: 10%;
+		font-size: 5vw;
+	}
+	#an-cinema-root .an-slice small {
+		font-size: 9px;
+	}
+	#an-cinema-root .an-film {
+		letter-spacing: 0.08em;
+	}
+	#an-cinema-root .an-film span:first-child {
+		margin-left: 0;
+	}
+	#an-cinema-root .an-film i {
+		display: none;
+	}
+	#an-cinema-root .an-film span:last-child {
+		display: none;
+	}
+	#an-cinema-root .an-tech .an-locator {
+		top: 27%;
+	}
+	#an-cinema-root .an-tech .an-switch {
+		bottom: 27%;
+	}
+	#an-cinema-root .an-wordmark {
+		font-size: 12vw;
+	}
+	#an-cinema-root .an-subtitle {
+		top: 56%;
+		letter-spacing: 0.25em;
+	}
+}
+
+/* ---------- 3. DUAL-WORLD LOADING GATES (CYBER RADAR & GILDED ASTROLABE) ---------- */
+html.starting body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	background: #030b13;
+	z-index: 2147483645;
+	pointer-events: none;
+}
+
+html.starting #an-cinema-root {
+	z-index: 2147483646;
+}
+
+html.starting.projecting:has(#an-cinema-root:not([hidden])) body::before {
+	display: none;
+}
+
+html.projecting body > *:not(#an-cinema-root):not(.signalGate),
+html.projecting body > *:not(#an-cinema-root):not(.signalGate) * {
+	animation-play-state: paused !important;
+}
+
+.signalGate {
+	--ink: #75f6ff;
+	--light: #efffff;
+	--field: #092a37;
+	--base: #02070e;
+	position: fixed;
+	inset: 0;
+	z-index: 2147483647;
+	display: grid;
+	place-items: center;
+	color: var(--ink);
+	background: radial-gradient(ellipse at 50% 44%, var(--field), var(--base) 70%);
+	font: 11px/1.5 Consolas, ui-monospace, "Microsoft YaHei", monospace;
+	letter-spacing: 0.18em;
+	isolation: isolate;
+	transition: opacity 0.22s ease;
+	overflow: hidden;
+	user-select: none;
+}
+
+.signalGate::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background:
+		linear-gradient(#7bfcff0a 1px, transparent 1px),
+		linear-gradient(90deg, #7bfcff0a 1px, transparent 1px);
+	background-size: 50px 50px;
+	-webkit-mask-image: radial-gradient(#000, transparent 75%);
+	mask-image: radial-gradient(#000, transparent 75%);
+}
+
+.signalGate.gilded {
+	--ink: #dfb572;
+	--light: #ffebc5;
+	--base: #090708;
+	--field: #352117;
+	font-family: Georgia, "Times New Roman", serif;
+}
+
+.signalGate.gilded::before {
+	background:
+		radial-gradient(ellipse at 30% 40%, #ffe4af80 0.6px, transparent 1.2px) 0 0 / 131px 109px,
+		radial-gradient(#f5ce8e66 0.5px, transparent 1px) 0 0 / 83px 61px;
+	transform: rotate(-12deg) scale(1.3);
+}
+
+.signalGate::after {
+	content: "";
+	position: absolute;
+	inset: 20px;
+	border: 1px solid currentColor;
+	opacity: 0.16;
+	pointer-events: none;
+}
+
+.signalGate header,
+.signalGate footer,
+.signalGate button {
+	position: absolute;
+	top: 36px;
+	left: 4vw;
+	opacity: 0.8;
+}
+
+.signalGate button {
+	right: 4vw;
+	left: auto;
+	color: inherit;
+	background: none;
+	border: none;
+	cursor: pointer;
+	padding: 10px;
+	top: 26px;
+	font-size: 14px;
+	font-family: inherit;
+	letter-spacing: inherit;
+}
+
+.signalGate button:hover {
+	opacity: 1;
+}
+
+.signalGate footer {
+	top: auto;
+	bottom: 36px;
+	left: auto;
+}
+
+.signalGate article {
+	text-align: center;
+	display: grid;
+	justify-items: center;
+	gap: 14px;
+}
+
+.signalGate svg {
+	width: min(38vh, 67vw, 340px);
+	height: auto;
+	filter: drop-shadow(0 0 10px color-mix(in srgb, currentColor 32%, transparent));
+}
+
+.signalGate .turn,
+.signalGate .orbit {
+	animation: gateSpin 13s linear infinite;
+	transform-origin: 0 0;
+}
+
+.signalGate .orbit {
+	animation-duration: 2.6s;
+	animation-direction: reverse;
+}
+
+.signalGate.gilded .orbit {
+	animation-duration: 36s;
+}
+
+.signalGate h2 {
+	font: 700 clamp(20px, 5vw, 48px)/1.1 Arial, sans-serif;
+	letter-spacing: 0.12em;
+	color: var(--light);
+	margin: 10px 0 0;
+}
+
+.signalGate h2 i {
+	font-style: normal;
+	color: #ff5162;
+}
+
+.signalGate.gilded h2 {
+	font: 400 clamp(21px, 4vw, 46px)/1.1 Georgia, "Times New Roman", serif;
+	letter-spacing: 0.13em;
+	animation: inkReveal 1s ease-out both;
+}
+
+.signalGate p {
+	margin: 0;
+	letter-spacing: 0.3em;
+	font-size: 12px;
+}
+
+.signalGate article div {
+	height: 2px;
+	width: min(60vw, 320px);
+	background: #ffffff20;
+	margin-top: 10px;
+	overflow: hidden;
+}
+
+.signalGate b {
+	display: block;
+	height: 100%;
+	background: currentColor;
+	box-shadow: 0 0 9px currentColor;
+	transform-origin: left;
+	transition: transform 0.28s ease;
+}
+
+.signalGate.lift {
+	opacity: 0;
+	pointer-events: none;
+}
+
+@keyframes gateSpin {
 	to {
 		transform: rotate(360deg);
 	}
 }
 
-@media (max-width: 720px) {
-	#an-cinema-root .an-boot-loading,
-	#an-cinema-root .an-boot-slogan {
-		left: 0;
-		right: 0;
-		text-align: center;
-		transform: none;
+@keyframes inkReveal {
+	from {
+		opacity: 0;
+		clip-path: inset(0 50%);
 	}
-	#an-cinema-root .an-boot-loading {
-		top: 26%;
-		font-size: 10px;
+	to {
+		opacity: 1;
+		clip-path: inset(0);
 	}
-	#an-cinema-root .an-boot-slogan {
-		top: auto;
-		bottom: 24%;
-		font-size: 26px;
+}
+
+@media (max-height: 520px) {
+	.signalGate footer {
+		display: none;
 	}
-	#an-cinema-root .an-ring {
-		width: 220px;
-		height: 220px;
-		margin-left: -110px;
-		margin-top: -110px;
+	.signalGate article {
+		gap: 6px;
 	}
-	#an-cinema-root .an-side {
-		left: 0 !important;
-		right: 0 !important;
-		align-items: center !important;
-		text-align: center !important;
-		transform: none;
+	.signalGate header {
+		top: 22px;
 	}
-	#an-cinema-root .an-side.is-left {
-		top: 15%;
-	}
-	#an-cinema-root .an-side.is-right {
-		top: auto;
-		bottom: 16%;
-	}
-	#an-cinema-root .an-side-big {
-		font-size: 20px;
-	}
-	#an-cinema-root .an-watermark {
-		font-size: 64px;
+	.signalGate button {
+		top: 12px;
 	}
 }

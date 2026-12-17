@@ -213,6 +213,7 @@ const remoteReferrerPolicy =
 			class={imageClass}
 			style={imageStyle}
 			loading={loading}
+			fetchpriority={loading === "lazy" ? "low" : undefined}
 			formats={formats}
 			fallbackFormat={fallbackFormat}
 			quality={quality}
@@ -230,6 +231,7 @@ const remoteReferrerPolicy =
 			class={imageClass}
 			style={imageStyle}
 			loading={loading}
+			fetchpriority={loading === "lazy" ? "low" : undefined}
 			decoding="async"
 			data-cover-img
 			data-remote="true"
