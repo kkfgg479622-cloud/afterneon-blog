@@ -167,6 +167,11 @@ import { url } from "@/utils/url-utils";
 		};
 
 		private tick = (now: number) => {
+			if (document.documentElement.classList.contains("projecting")) {
+				this.lastFrame = now;
+				this.frame = requestAnimationFrame(this.tick);
+				return;
+			}
 			if (!this.lastFrame) this.lastFrame = now;
 			const delta = now - this.lastFrame;
 			if (delta >= 1000 / 30) {

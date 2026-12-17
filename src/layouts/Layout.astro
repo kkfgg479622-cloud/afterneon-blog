@@ -133,6 +133,30 @@ const canonicalUrl = new URL(
     <ThemeBootstrap
       pureStylesheets={pureStylesheets}
     />
+    <style is:inline>
+      html.starting body::before{content:"";position:fixed;inset:0;background:#030b13;z-index:2147483645;pointer-events:none}
+      html.starting #an-cinema-root{z-index:2147483646}
+      html.starting.projecting:has(#an-cinema-root:not([hidden])) body::before{display:none}
+      html.projecting body>*:not(#an-cinema-root):not(.signalGate),html.projecting body>*:not(#an-cinema-root):not(.signalGate) *{animation-play-state:paused!important}
+      .signalGate{--ink:#75f6ff;--light:#efffff;--field:#092a37;--base:#02070e;position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;color:var(--ink);background:radial-gradient(ellipse at 50% 44%,var(--field),var(--base) 70%);font:11px/1.5 Consolas,ui-monospace,"Microsoft YaHei",monospace;letter-spacing:.18em;isolation:isolate;transition:opacity .22s ease;overflow:hidden;user-select:none}
+      .signalGate::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#7bfcff0a 1px,transparent 1px),linear-gradient(90deg,#7bfcff0a 1px,transparent 1px);background-size:50px 50px;-webkit-mask-image:radial-gradient(#000,transparent 75%);mask-image:radial-gradient(#000,transparent 75%)}
+      .signalGate::after{content:"";position:absolute;inset:20px;border:1px solid currentColor;opacity:.16;pointer-events:none}
+      .signalGate header,.signalGate footer,.signalGate button{position:absolute;top:36px;left:4vw;opacity:.8}
+      .signalGate button{right:4vw;left:auto;color:inherit;background:none;border:none;cursor:pointer;padding:10px;top:26px;font-size:14px;font-family:inherit;letter-spacing:inherit}
+      .signalGate footer{top:auto;bottom:36px;left:auto}
+      .signalGate article{text-align:center;display:grid;justify-items:center;gap:14px}
+      .signalGate svg{width:min(38vh,67vw,340px);height:auto}
+      .signalGate .turn,.signalGate .orbit{animation:gateSpin 13s linear infinite;transform-origin:0 0}
+      .signalGate .orbit{animation-duration:2.6s;animation-direction:reverse}
+      .signalGate h2{font:700 clamp(20px,5vw,48px)/1.1 Arial,sans-serif;letter-spacing:.12em;color:var(--light);margin:10px 0 0}
+      .signalGate h2 i{font-style:normal;color:#ff5162}
+      .signalGate p{margin:0;letter-spacing:.3em;font-size:12px}
+      .signalGate article div{height:2px;width:min(60vw,320px);background:#ffffff20;margin-top:10px;overflow:hidden}
+      .signalGate b{display:block;height:100%;background:currentColor;box-shadow:0 0 9px currentColor;transform-origin:left;transition:transform .28s ease}
+      .signalGate.lift{opacity:0;pointer-events:none}
+      @keyframes gateSpin{to{transform:rotate(360deg)}}
+      @media(max-height:520px){.signalGate footer{display:none}.signalGate article{gap:6px}.signalGate header{top:22px}.signalGate button{top:12px}}
+    </style>
     <script is:inline>
       (function () {
         if (window.delayNeon && window.releaseNeon) return;
@@ -146,6 +170,7 @@ const canonicalUrl = new URL(
             !window.location.search.includes("noboot=1") &&
             window.sessionStorage.getItem("afterneon_boot_seen_v1") !== "1";
         } catch {}
+        window.__anBootPending = pending;
         window.delayNeon = function (fn) {
           if (typeof fn !== "function") return;
           if (pending) {
@@ -157,22 +182,66 @@ const canonicalUrl = new URL(
         window.releaseNeon = function () {
           var wasPending = pending;
           pending = false;
+          window.__anBootPending = false;
           document.documentElement.classList.remove("starting");
+          var earlyGate = document.getElementById("an-boot-gate");
+          if (earlyGate && !window.__afterneonCinema?.isPlaying?.()) {
+            earlyGate.classList.add("lift");
+            window.setTimeout(function () { earlyGate.remove(); }, 240);
+            document.documentElement.classList.remove("projecting");
+            document.documentElement.style.overflow = "";
+          }
           if (wasPending) {
             window.dispatchEvent(new Event("resume-neon"));
           }
         };
         if (pending) {
-          document.documentElement.classList.add("starting");
+          document.documentElement.classList.add("starting", "projecting");
+          document.documentElement.style.overflow = "hidden";
           window.setTimeout(function () {
             if (pending) window.releaseNeon();
           }, 16000);
-          var link = document.createElement("link");
-          link.rel = "preload";
-          link.as = "image";
-          link.href = "/assets/images/vespera/bg-night-city-highway.webp";
-          link.fetchPriority = "high";
-          document.head.appendChild(link);
+          var bootUrls = [
+            "/assets/images/vespera/bg-night-city-highway.webp",
+            "/assets/images/cyberpunk/scene-2077-deepseek-street.webp",
+            "/assets/images/cyberpunk/scene-2077-gemini-koi.webp",
+            "/assets/images/cyberpunk/scene-2077-gpt-palms.webp",
+            "/assets/images/cyberpunk/scene-2077-claude-alley.webp"
+          ];
+          var state = {
+            urls: bootUrls,
+            total: bootUrls.length + 1,
+            count: 0,
+            pinned: [],
+            aborted: false,
+            onProgress: null,
+            promises: []
+          };
+          window.__anBootPreload = state;
+          state.promises = bootUrls.map(function (href) {
+            var link = document.createElement("link");
+            link.rel = "preload";
+            link.as = "image";
+            link.href = href;
+            link.fetchPriority = "high";
+            document.head.appendChild(link);
+
+            var img = new Image();
+            state.pinned.push(img);
+            try { img.fetchPriority = "high"; } catch {}
+            img.src = href;
+            var dec = typeof img.decode === "function"
+              ? img.decode()
+              : new Promise(function (res, rej) {
+                  img.onload = function () { res(); };
+                  img.onerror = function () { rej(new Error(href)); };
+                });
+            return dec.then(function () {
+              if (state.aborted) return;
+              state.count += 1;
+              if (typeof state.onProgress === "function") state.onProgress(state.count, state.total);
+            });
+          });
         }
       })();
     </script>
@@ -701,6 +770,55 @@ const canonicalUrl = new URL(
       },
     ]}
   >
+    <script is:inline>
+      (function () {
+        if (!window.__anBootPending || document.getElementById("an-boot-gate")) return;
+        var panel = document.createElement("section");
+        panel.id = "an-boot-gate";
+        panel.className = "signalGate";
+        panel.setAttribute("role", "status");
+        panel.innerHTML =
+          '<header>NC — 2077　 /　 UPLINK  01</header>' +
+          '<button type="button" aria-label="跳过加载">跳过 ›</button>' +
+          '<article>' +
+            '<svg viewBox="-160 -160 320 320" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true">' +
+              '<defs><linearGradient id="an-gate-sweep"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".5"/></linearGradient></defs>' +
+              '<circle r="149" opacity=".3"/>' +
+              '<g class="turn"><circle r="134" stroke-dasharray="95 24 4 8" stroke-width="3"/><circle r="122" stroke-dasharray="1 5"/></g>' +
+              '<g class="orbit"><circle r="90" stroke-dasharray="88 54"/><path d="M0 0L-89 -89A126 126 0 0 1 0 -126Z" fill="url(#an-gate-sweep)" stroke="none"/><path d="M0 0V-128"/><circle cy="-125" r="3" fill="white"/></g>' +
+              '<path d="M-155 0H-34M34 0H155M0 -155V-34M0 34V155" opacity=".56"/><circle r="27"/><path fill="currentColor" d="M-17 12L-4 -12H3L-10 12ZM-4 12L9 -12H16L3 12Z"/>' +
+            '</svg>' +
+            '<h2>AFTER <i>//</i> NEON</h2>' +
+            '<p>校准信号 · 正在接入夜之城</p>' +
+            '<div><b></b></div>' +
+            '<output aria-live="polite"></output>' +
+          '</article>' +
+          '<footer>LINK PROTOCOL　 //　 NIGHT CITY</footer>';
+        var bar = panel.querySelector("b");
+        var out = panel.querySelector("output");
+        var state = window.__anBootPreload;
+        function syncProgress(c, t) {
+          if (bar) bar.style.transform = "scaleX(" + (c / t) + ")";
+          if (out) out.textContent = String(c).padStart(2, "0") + "  /  " + String(t).padStart(2, "0") + "　·　同步";
+        }
+        syncProgress(state ? state.count : 0, state ? state.total : 6);
+        if (state) state.onProgress = syncProgress;
+        var skipBtn = panel.querySelector("button");
+        if (skipBtn) {
+          skipBtn.addEventListener("click", function () {
+            try { window.sessionStorage.setItem("afterneon_boot_seen_v1", "1"); } catch {}
+            if (state) state.aborted = true;
+            if (window.__afterneonCinema && window.__afterneonCinema.isPlaying()) {
+              window.__afterneonCinema.skip();
+            } else {
+              window.__anBootSkipped = true;
+              window.releaseNeon && window.releaseNeon();
+            }
+          });
+        }
+        document.body.appendChild(panel);
+      })();
+    </script>
 
     <!-- 页面顶部渐变高光效果 - 只在full和semifull模式下显示 -->
     {shouldShowTopHighlight && <div class="top-gradient-highlight" />}

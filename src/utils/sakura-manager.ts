@@ -299,9 +299,11 @@ export class SakuraManager {
 		const animate = () => {
 			if (!this.ctx || !this.canvas || !this.sakuraList) return;
 
-			this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-			this.sakuraList.update();
-			this.sakuraList.draw(this.ctx);
+			if (!document.documentElement.classList.contains("projecting")) {
+				this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+				this.sakuraList.update();
+				this.sakuraList.draw(this.ctx);
+			}
 			this.animationId = requestAnimationFrame(animate);
 		};
 

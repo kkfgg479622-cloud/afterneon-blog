@@ -130,6 +130,7 @@ const activePaths = [
 						target={child.external ? "_blank" : undefined}
 						isActive={isLinkActive(child)}
 						navActivePaths={getLinkActivePaths(child).join("|")}
+						cinemaAction={!child.external && normalizePath(child.url) === "/before-neon" ? "portal" : undefined}
 						isLast={index === (processedLink.children?.length || 0) - 1}
 						class:list={["dropdown-item h-10", isLinkActive(child) && "dropdown-item-active"]}
 					>
@@ -158,6 +159,7 @@ const activePaths = [
 			aria-label={processedLink.name} 
 			href={processedLink.external ? processedLink.url : url(processedLink.url)} 
 			target={processedLink.external ? "_blank" : null}
+			data-cinema-action={!processedLink.external && normalizePath(processedLink.url) === "/before-neon" ? "portal" : undefined}
 			aria-current={isActive ? "page" : undefined}
 			class:list={[
 				"nav-link navbar-link btn-plain scale-animation rounded-lg h-10 font-bold px-4 active:scale-95",

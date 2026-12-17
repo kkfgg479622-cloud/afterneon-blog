@@ -22,11 +22,25 @@ interface CinemaAPI {
 	toggleSound: () => boolean;
 }
 
+interface EarlyBootPreload {
+	urls: string[];
+	total: number;
+	count: number;
+	pinned: HTMLImageElement[];
+	aborted: boolean;
+	onProgress: ((count: number, total: number) => void) | null;
+	promises: Promise<void>[];
+}
+
 declare global {
 	interface Window {
 		__afterneonCinema?: CinemaAPI;
 		__afterneonCinemaInit?: boolean;
 		__afterneonLivingBg?: { setPaused?: (paused: boolean) => void };
+		__anBootPending?: boolean;
+		__anBootSkipped?: boolean;
+		__anBootPreload?: EarlyBootPreload;
+		__fireflySetMobileMenuOpen?: (open: boolean) => void;
 		delayNeon?: (fn: () => void) => void;
 		releaseNeon?: () => void;
 		swup?: {
@@ -293,9 +307,20 @@ function reveal() {
 function endGate() {
 	abortGate?.();
 	abortGate = null;
+	if (window.__anBootPreload) {
+		window.__anBootPreload.aborted = true;
+		window.__anBootPreload.onProgress = null;
+		window.__anBootPreload.pinned = [];
+		window.__anBootPreload = undefined;
+	}
 	pinned = [];
+	const earlyGate = document.getElementById("an-boot-gate");
+	if (earlyGate && earlyGate !== curtain) {
+		earlyGate.classList.add("lift");
+		window.setTimeout(() => earlyGate.remove(), 240);
+	}
 	reveal();
-	document.documentElement.classList.remove("projecting");
+	document.documentElement.classList.remove("projecting", "starting");
 	window.releaseNeon?.();
 	warm();
 }
@@ -325,7 +350,15 @@ async function prepare(
 	document.documentElement.style.overflow = "hidden";
 	const gold = mode !== "boot";
 	const total = urls.length + 1;
-	let count = 0;
+	const earlyPanel =
+		mode === "boot" ? document.getElementById("an-boot-gate") : null;
+	const earlyPreload =
+		mode === "boot" && window.__anBootPreload && !window.__anBootPreload.aborted
+			? window.__anBootPreload
+			: null;
+
+	let count = earlyPreload ? earlyPreload.count : 0;
+	let gsapDone = false;
 	let stopped = false;
 	let timer: number | undefined;
 	let show: number | undefined;
@@ -335,56 +368,80 @@ async function prepare(
 		timer = window.setTimeout(() => abortGate?.(), 9500);
 	});
 
-	const panel = document.createElement("section");
-	panel.className = `signalGate${gold ? " gilded" : ""}`;
-	panel.setAttribute("role", "status");
-	panel.innerHTML = `<header>${gold ? "M C C C L X X V I I　 /　 ARCHIVUM" : "NC — 2077　 /　 UPLINK  01"}</header><button type="button" aria-label="跳过加载">跳过 ›</button><article>${instrument(gold)}<h2>${gold ? "CODEX VESPERA" : "AFTER <i>//</i> NEON"}</h2><p>${gold ? "校准星轨 · 正在解封古卷" : "校准信号 · 正在接入夜之城"}</p><div><b></b></div><output aria-live="polite"></output></article><footer>${gold ? "✦　 STELLAE  ·  MEMORIA 　✦" : "LINK PROTOCOL　 //　 NIGHT CITY"}</footer>`;
-	panel.querySelector("button")?.addEventListener("click", () => {
-		if (id === sequenceId) finishCinema();
-	});
+	let panel: HTMLElement;
+	if (earlyPanel) {
+		panel = earlyPanel;
+		curtain = earlyPanel;
+	} else {
+		panel = document.createElement("section");
+		panel.className = `signalGate${gold ? " gilded" : ""}`;
+		panel.setAttribute("role", "status");
+		panel.innerHTML = `<header>${gold ? "M C C C L X X V I I　 /　 ARCHIVUM" : "NC — 2077　 /　 UPLINK  01"}</header><button type="button" aria-label="跳过加载">跳过 ›</button><article>${instrument(gold)}<h2>${gold ? "CODEX VESPERA" : "AFTER <i>//</i> NEON"}</h2><p>${gold ? "校准星轨 · 正在解封古卷" : "校准信号 · 正在接入夜之城"}</p><div><b></b></div><output aria-live="polite"></output></article><footer>${gold ? "✦　 STELLAE  ·  MEMORIA 　✦" : "LINK PROTOCOL　 //　 NIGHT CITY"}</footer>`;
+		panel.querySelector("button")?.addEventListener("click", () => {
+			if (id === sequenceId) finishCinema();
+		});
+	}
 
 	const barEl = panel.querySelector<HTMLElement>("b");
 	const outEl = panel.querySelector<HTMLElement>("output");
 	const update = () => {
-		if (barEl) barEl.style.transform = `scaleX(${count / total})`;
+		const doneCount = Math.min(
+			total,
+			(earlyPreload ? earlyPreload.count : count) + (gsapDone ? 1 : 0),
+		);
+		if (barEl) barEl.style.transform = `scaleX(${doneCount / total})`;
 		if (outEl) {
-			outEl.textContent = `${String(count).padStart(2, "0")}  /  ${String(total).padStart(2, "0")}${gold ? "　·　印记" : "　·　同步"}`;
+			outEl.textContent = `${String(doneCount).padStart(2, "0")}  /  ${String(total).padStart(2, "0")}${gold ? "　·　印记" : "　·　同步"}`;
 		}
 	};
 	update();
 
-	show = window.setTimeout(
-		() => {
-			if (stopped || !busy || id !== sequenceId) return;
-			curtain = panel;
-			document.body.append(panel);
-		},
-		mode === "back" ? 350 : 100,
-	);
+	if (earlyPreload) {
+		earlyPreload.onProgress = () => {
+			if (!stopped && id === sequenceId) update();
+		};
+	}
+
+	if (!earlyPanel) {
+		show = window.setTimeout(
+			() => {
+				if (stopped || !busy || id !== sequenceId) return;
+				curtain = panel;
+				document.body.append(panel);
+			},
+			mode === "back" ? 350 : 100,
+		);
+	}
 
 	try {
-		const loads = urls.map(async (url) => {
-			if (stopped) return;
-			const pic = new Image() as PriorityImage;
-			pinned.push(pic);
-			pic.fetchPriority = "high";
-			pic.src = url;
-			if (typeof pic.decode === "function") {
-				await pic.decode();
-			} else {
-				await new Promise<void>((resolve, reject) => {
-					pic.onload = () => resolve();
-					pic.onerror = () => reject(new Error(`Image load failed: ${url}`));
-				});
-			}
-			if (stopped || id !== sequenceId) return;
-			count += 1;
-			update();
-		});
+		let loads: Promise<void>[];
+		if (earlyPreload) {
+			pinned.push(...earlyPreload.pinned);
+			loads = earlyPreload.promises;
+		} else {
+			loads = urls.map(async (url) => {
+				if (stopped) return;
+				const pic = new Image() as PriorityImage;
+				pinned.push(pic);
+				pic.fetchPriority = "high";
+				pic.src = url;
+				if (typeof pic.decode === "function") {
+					await pic.decode();
+				} else {
+					await new Promise<void>((resolve, reject) => {
+						pic.onload = () => resolve();
+						pic.onerror = () => reject(new Error(`Image load failed: ${url}`));
+					});
+				}
+				if (stopped || id !== sequenceId) return;
+				count += 1;
+				update();
+			});
+		}
 
 		const engine = import("gsap").then((m) => {
 			if (!stopped && id === sequenceId) {
-				count += 1;
+				gsapDone = true;
 				update();
 			}
 			return m.gsap;
@@ -397,6 +454,7 @@ async function prepare(
 		return null;
 	} finally {
 		stopped = true;
+		if (earlyPreload) earlyPreload.onProgress = null;
 		if (show !== undefined) window.clearTimeout(show);
 		if (timer !== undefined) window.clearTimeout(timer);
 	}
@@ -448,6 +506,7 @@ function buildLancetMarkup(idx: number): string {
 				<text x="105" y="397" font-size="22" letter-spacing="1">${role.name}</text>
 			</g>
 		</g>
+		<path d="${arch}" stroke="#030008" stroke-opacity=".55" stroke-width="10"/>
 		<path d="${arch}" stroke-width="4"/>
 		<path d="${arch}" transform="translate(6 7) scale(.943 .97)"/>
 		<path d="M4 425V114M206 425V114M0 134H24M186 134H210" stroke-width="2"/>
@@ -652,7 +711,8 @@ async function runSequence(
 	currentMode = mode;
 	busy = true;
 	pendingTargetUrl = targetUrl;
-	prevOverflow = document.documentElement.style.overflow;
+	const currentOverflow = document.documentElement.style.overflow;
+	prevOverflow = currentOverflow === "hidden" ? "" : currentOverflow;
 	// 开屏/穿越动画期间暂停站点级动态背景的视频解码，避免和 GSAP 抢 GPU/主线程
 	window.__afterneonLivingBg?.setPaused?.(true);
 	pauseLivingVideos();
@@ -766,10 +826,6 @@ async function runSequence(
 		);
 	}
 
-	if (mode === "boot") {
-		tl.call(() => window.releaseNeon?.(), [], 4.2);
-	}
-
 	tl.fromTo(prog, { scaleX: 0 }, { scaleX: 1, duration, ease: "none" }, 0);
 	root.style.opacity = "1";
 	root.style.clipPath = mode === "boot" ? "inset(0%)" : "none";
@@ -780,7 +836,9 @@ async function runSequence(
 	if (!busy || id !== sequenceId) return;
 
 	if (targetUrl && (mode === "portal" || mode === "back")) {
-		const navDelay = mode === "portal" ? 1550 : 260;
+		// Trigger Swup navigation at 3.65s (after the 4 heavy 3D gothic lancets exit at 3.51s)
+		// so page rendering never competes with the 3D stained-glass rotation window.
+		const navDelay = mode === "portal" ? 3650 : 260;
 		pendingNavTimer = window.setTimeout(() => {
 			if (!busy || id !== sequenceId) return;
 			const url = pendingTargetUrl;
@@ -835,7 +893,8 @@ if (!window.__afterneonCinemaInit) {
 		if (document.hidden && busy) finishCinema();
 	});
 
-	// Capture-phase click handler so Swup never navigates early while the loading gate is active
+	// Capture-phase click handler so Swup never navigates early while the loading gate is active.
+	// Intercepts both explicit [data-cinema-action] triggers and ANY same-origin link to /before-neon/.
 	document.addEventListener(
 		"click",
 		(ev) => {
@@ -850,14 +909,52 @@ if (!window.__afterneonCinemaInit) {
 				return;
 			}
 			const target = ev.target as HTMLElement | null;
-			const trigger = target?.closest<HTMLElement>("[data-cinema-action]");
-			if (!trigger) return;
-			if (trigger.getAttribute("target") === "_blank") return;
-			const action = trigger.getAttribute("data-cinema-action");
-			const href =
-				trigger.getAttribute("href") ||
-				trigger.getAttribute("data-cinema-href") ||
-				"";
+			const explicitTrigger = target?.closest<HTMLElement>("[data-cinema-action]");
+			const anchorTrigger = !explicitTrigger
+				? target?.closest<HTMLAnchorElement>("a[href]")
+				: null;
+
+			let action: string | null = null;
+			let href = "";
+
+			if (explicitTrigger) {
+				if (explicitTrigger.getAttribute("target") === "_blank") return;
+				action = explicitTrigger.getAttribute("data-cinema-action");
+				href =
+					explicitTrigger.getAttribute("href") ||
+					explicitTrigger.getAttribute("data-cinema-href") ||
+					"";
+			} else if (anchorTrigger) {
+				if (
+					anchorTrigger.hasAttribute("data-cinema-ignore") ||
+					anchorTrigger.getAttribute("target") === "_blank" ||
+					anchorTrigger.hasAttribute("download")
+				) {
+					return;
+				}
+				const rawHref = anchorTrigger.getAttribute("href") || "";
+				if (!rawHref || rawHref.startsWith("#")) return;
+				try {
+					const resolved = new URL(rawHref, window.location.origin);
+					if (resolved.origin !== window.location.origin) return;
+					const destPath = resolved.pathname.replace(/\/+$/, "") || "/";
+					if (destPath === "/before-neon" && getNormalizedPath() !== "/before-neon") {
+						action = "portal";
+						href = resolved.pathname + resolved.search + resolved.hash;
+					}
+				} catch {
+					return;
+				}
+			}
+
+			if (!action) return;
+
+			if (target?.closest("#nav-menu-panel")) {
+				try {
+					window.__fireflySetMobileMenuOpen?.(false);
+				} catch {}
+			}
+
 			if (action === "boot-replay") {
 				ev.preventDefault();
 				ev.stopPropagation();
@@ -880,7 +977,11 @@ if (!window.__afterneonCinemaInit) {
 
 	// Auto-play Night City cyber boot intro once per browser session on Homepage (/)
 	const normalizedPath = getNormalizedPath();
-	if (normalizedPath === "/" && !window.location.search.includes("noboot=1")) {
+	if (
+		normalizedPath === "/" &&
+		!window.location.search.includes("noboot=1") &&
+		!window.__anBootSkipped
+	) {
 		void api.playBoot({ force: false });
 	} else {
 		window.releaseNeon?.();

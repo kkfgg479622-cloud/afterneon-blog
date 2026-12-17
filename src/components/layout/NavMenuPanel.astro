@@ -134,6 +134,7 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 						data-open={group.children.some((child) => isLinkActive(child)) ? "true" : "false"}
 						data-mobile-nav-item
 						data-active-paths={group.activePaths.join("|")}
+						data-cinema-action={!group.external && normalizePath(group.url) === "/before-neon" ? "portal" : undefined}
 					>
 						<button
 							type="button"
@@ -163,6 +164,7 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 					aria-current={isLinkActive(child) ? "page" : undefined}
 					data-mobile-nav-item
 					data-active-paths={!child.external ? normalizePath(child.url) : ""}
+					data-cinema-action={!child.external && normalizePath(child.url) === "/before-neon" ? "portal" : undefined}
 					>
 										{child.external && child.iconImage ? (
 											<img src={child.iconImage} alt="" aria-hidden="true" class="mobile-nav-item-icon object-contain" loading="eager" decoding="async" />
@@ -187,6 +189,7 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 						aria-current={isLinkActive(group) ? "page" : undefined}
 						data-mobile-nav-item
 						data-active-paths={group.activePaths.join("|")}
+						data-cinema-action={!group.external && normalizePath(group.url) === "/before-neon" ? "portal" : undefined}
 					>
 						{group.external && group.iconImage ? (
 							<img src={group.iconImage} alt="" aria-hidden="true" class="mobile-nav-item-icon object-contain" loading="eager" decoding="async" />
