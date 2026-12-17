@@ -168,7 +168,7 @@
 	aspect-ratio: 1;
 	left: 50%;
 	top: 44%;
-	translate: -50% -50%;
+	transform: translate(-50%, -50%);
 	will-change: transform, opacity;
 }
 
@@ -176,7 +176,7 @@
 	position: absolute;
 	left: 50%;
 	top: 44%;
-	translate: -50% -50%;
+	transform: translate(-50%, -50%);
 	text-align: center;
 	white-space: nowrap;
 	font-family: Georgia, "Times New Roman", serif;
@@ -306,9 +306,8 @@
 	left: 50%;
 	font: bold 30vw/0.82 "Arial Black", Arial, sans-serif;
 	letter-spacing: -0.09em;
-	translate: -52% -50%;
 	white-space: nowrap;
-	transform: skewX(-10deg);
+	transform: translate(-52%, -50%) skewX(-10deg);
 }
 
 #an-cinema-root .an-cutText {
@@ -361,20 +360,28 @@
 	background: #1832cc;
 }
 
-#an-cinema-root .an-slice img {
+#an-cinema-root .an-slice-pos {
 	position: absolute;
 	top: 42%;
 	left: 50%;
 	/* Crop the oversized still to the panel plus its skew bleed.
-	   Keep the original camera scale and align the role's focal point. */
+	   Keep the original camera scale and align the role's focal point.
+	   Kept on a wrapper so GSAP scale on <img> never clobbers CSS translate. */
 	--shot-width: max(154vw, 249vh);
 	width: calc(100% + 17vh);
 	height: calc(var(--shot-width) * 0.5625);
+	transform: translate(-50%, calc(-100% * var(--y))) skewX(9deg);
+	transform-origin: 50% calc(100% * var(--y));
+	max-width: none;
+}
+
+#an-cinema-root .an-slice img {
+	display: block;
+	width: 100%;
+	height: 100%;
 	object-fit: cover;
 	object-position: calc(50% + (0.5 - var(--x)) * var(--shot-width)) center;
-	translate: -50% calc(-100% * var(--y));
 	transform-origin: 50% calc(100% * var(--y));
-	transform: skewX(9deg);
 	max-width: none;
 }
 
@@ -564,16 +571,18 @@
 		border-right: none;
 		border-bottom: 3px solid #080f18;
 	}
-	#an-cinema-root .an-slice img {
+	#an-cinema-root .an-slice-pos {
 		top: 52%;
 		left: 55%;
 		--shot-width: max(201vw, 120vh);
 		width: var(--shot-width);
 		height: calc(100% + 14vw);
-		object-position: center calc(50% + (0.5 - var(--y)) * var(--shot-width) * 0.5625);
-		translate: calc(-100% * var(--x)) -50%;
+		transform: translate(calc(-100% * var(--x)), -50%) skewY(6deg);
 		transform-origin: calc(100% * var(--x)) 50%;
-		transform: skewY(6deg);
+	}
+	#an-cinema-root .an-slice img {
+		object-position: center calc(50% + (0.5 - var(--y)) * var(--shot-width) * 0.5625);
+		transform-origin: calc(100% * var(--x)) 50%;
 	}
 	#an-cinema-root .an-slice label,
 	#an-cinema-root .an-slice:first-child label {

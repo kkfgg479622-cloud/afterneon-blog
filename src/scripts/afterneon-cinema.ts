@@ -526,7 +526,7 @@ function buildHighwayMarkup(): string {
 	});
 	const slices = VESPERA_ROLES.map(
 		(role, i) =>
-			`<div class="an-slice"><img src="${role.cityImg}" alt="" style="--x:${role.slice[0] / 100};--y:${role.slice[1] / 100}"><label><small>0${i + 1}　//</small>${role.name}</label></div>`,
+			`<div class="an-slice"><div class="an-slice-pos" style="--x:${role.slice[0] / 100};--y:${role.slice[1] / 100}"><img src="${role.cityImg}" alt=""></div><label><small>0${i + 1}　//</small>${role.name}</label></div>`,
 	).join("");
 
 	return (
@@ -771,8 +771,8 @@ async function runSequence(
 			.to("#an-cinema-root .an-introID, #an-cinema-root .an-sweepLine", { opacity: 0, duration: 0.14 }, 0.46)
 			.fromTo("#an-cinema-root .an-wave", { yPercent: 110 }, { yPercent: 0, duration: 0.32, ease: "expo.out" }, 0.44)
 			.fromTo("#an-cinema-root .an-tech", { opacity: 0 }, { opacity: 1, duration: 0.17 }, 0.57)
-			.fromTo("#an-cinema-root .an-cutText", { xPercent: 110 }, { xPercent: 0, duration: 0.52, ease: "expo.out" }, 0.5)
-			.fromTo("#an-cinema-root .an-typeOutline", { xPercent: -70, yPercent: 60 }, { xPercent: 12, yPercent: 30, duration: 0.85 }, 0.49)
+			.fromTo("#an-cinema-root .an-cutText", { xPercent: 58, yPercent: -50, skewX: -10 }, { xPercent: -52, yPercent: -50, skewX: -10, duration: 0.52, ease: "expo.out" }, 0.5)
+			.fromTo("#an-cinema-root .an-typeOutline", { xPercent: -122, yPercent: 10, skewX: -10 }, { xPercent: -40, yPercent: -20, skewX: -10, duration: 0.85 }, 0.49)
 			.to("#an-cinema-root .an-cutText", { scale: 1.28, duration: 0.35, ease: "power3.in" }, 0.98)
 			.call(() => fx.querySelector(".an-gallery")?.classList.add("is-open"), [], 1.12)
 			.fromTo("#an-cinema-root .an-slice", { yPercent: (i: number) => (i % 2 ? 118 : -118) }, { yPercent: 0, duration: 0.46, stagger: 0.094, ease: "expo.out" }, 1.09)
@@ -812,6 +812,7 @@ async function runSequence(
 			.fromTo("#an-cinema-root .an-windows", { scale: 0.92 }, { scale: 1.025, duration: 1.32 }, 1.79)
 			.to("#an-cinema-root .an-lancet", { xPercent: (i: number) => (i - 1.5) * 225, scale: 1.6, rotationY: (i: number) => (i < 2 ? 54 : -54), opacity: 0, duration: 0.62, ease: "power3.in" }, 2.89)
 			.to("#an-cinema-root .an-skyveil", { opacity: 0, duration: 0.58 }, 3)
+			.set("#an-cinema-root .an-celestial, #an-cinema-root .an-legend", { xPercent: -50, yPercent: -50 }, 0)
 			.fromTo("#an-cinema-root .an-celestial", { opacity: 0, scale: 0.28 }, { opacity: 1, scale: 1, duration: 0.61, ease: "expo.out" }, 3.19)
 			.fromTo("#an-cinema-root .an-orbits", { rotation: -98, svgOrigin: "0 0" }, { rotation: 8, svgOrigin: "0 0", duration: 1.54, ease: "power2.out" }, 3.16)
 			.to("#an-cinema-root .an-orbits", { opacity: 0.29, duration: 0.45 }, 3.48)
