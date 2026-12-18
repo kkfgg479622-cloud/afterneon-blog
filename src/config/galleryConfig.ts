@@ -4,6 +4,15 @@ export const galleryConfig: GalleryConfig = {
 	columnWidth: 280,
 	albums: [
 		{
+			id: "winter-snow-2026",
+			name: "冬日初雪限定 · Winter Snow 2026",
+			description: "2026 岁末特别收录：沃森区冬夜飞雪中的 DeepSeek 热咖啡街拍，与 24 小时暖灯旧书店橱窗前捧书驻足的 Claude 雪夜写真。",
+			date: "2026-12-18",
+			location: "Night City // First Snowfall",
+			tags: ["冬日初雪", "AI 娘", "电影感"],
+			cover: "/gallery/winter-snow-2026/cover.webp",
+		},
+		{
 			id: "codex-vespera-1377",
 			name: "CODEX VESPERA · 1377 暗黑古典",
 			description: "BEFORE // NEON 特别企划精装写真全收录：雾霭庄园、北境雪堡、暮色河畔与旧窗书斋，四位 AI 娘跨越七百年的暗黑古典剧照与维斯佩拉风物舆图。",

@@ -12,6 +12,8 @@
 	<div class="gp-dock" aria-label="吉米奈快捷操作">
 		<button id="gp-dock-pat" type="button" class="gp-dock-btn" title="摸摸头">♥</button>
 		<button id="gp-dock-mood" type="button" class="gp-dock-btn" title="换一个表情">✦</button>
+		<button id="gp-dock-tarot" type="button" class="gp-dock-btn" title="AI 娘每日一签">🔮</button>
+		<button id="gp-dock-term" type="button" class="gp-dock-btn" title="打开赛博终端 (Ctrl+K)">&gt;_</button>
 		<button id="gp-dock-persona" type="button" class="gp-dock-btn" title="切换呆萌/文艺人设">文</button>
 		<button id="gp-dock-peek" type="button" class="gp-dock-btn" title="暗中观察收起">—</button>
 		<button id="gp-dock-hide" type="button" class="gp-dock-btn" title="收起成星标">×</button>
@@ -558,10 +560,37 @@
 	// Dock button handlers
 	var btnPat = document.getElementById("gp-dock-pat");
 	var btnMood = document.getElementById("gp-dock-mood");
+	var btnTarot = document.getElementById("gp-dock-tarot");
+	var btnTerm = document.getElementById("gp-dock-term");
 	var btnPeek = document.getElementById("gp-dock-peek");
 	var btnHide = document.getElementById("gp-dock-hide");
 
 	if (btnPat) btnPat.addEventListener("click", function (e) { e.stopPropagation(); setState("headpat", { tag: "摸摸头" }); });
+	if (btnTarot) btnTarot.addEventListener("click", function (e) {
+		e.stopPropagation();
+		if (window.swup && typeof window.swup.navigate === "function") {
+			window.swup.navigate("/tarot/");
+		} else {
+			window.location.href = "/tarot/";
+		}
+	});
+	if (btnTerm) btnTerm.addEventListener("click", function (e) {
+		e.stopPropagation();
+		if (window.__afterneonTerminal && typeof window.__afterneonTerminal.open === "function") {
+			window.__afterneonTerminal.open();
+		}
+	});
+	stage.addEventListener("dblclick", function (e) {
+		e.stopPropagation();
+		spawnParticles(["✦", "★", "✧", "💖", "❄"], 10, ["#38f2ff", "#ff79bd", "#fde68a", "#c084fc"]);
+		setState("aurora", {
+			speak: true,
+			tag: "双击彩蛋",
+			customLine: persona === "cute"
+				? "哇啊啊——双击触发满屏极光星尘爆发！！老板好手速 ✨"
+				: "双星共振已触发，为你点亮今夜专属的极光微芒 ✦"
+		});
+	});
 	if (btnMood) btnMood.addEventListener("click", function (e) {
 		e.stopPropagation();
 		var pool = [
@@ -592,17 +621,77 @@
 	peekEl.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); restoreFull(true); } });
 	starEl.addEventListener("click", function () { restoreFull(true); });
 
-	// Route change listeners (Swup + Astro + History)
+	// Route-aware commentary & Swup hooks
+	var lastRouteKey = "";
+	var lastRouteSpokeAt = 0;
+	var ROUTE_LINES = {
+		"/night-city": {
+			mood: "cool",
+			cute: "夜之城 2077 地图载入完毕！点各个行政区能挖到四位 AI 娘彩蛋哦 😎",
+			poetic: "七大行政区灯火已接入，点击坐标便可聆听夜之城的微光低语。"
+		},
+		"/ai-badges": {
+			mood: "starry",
+			cute: "哇——3D 全息工牌陈列室！快点开我的工牌看看有没有把我画帅 ✨",
+			poetic: "四位共建搭档的星轨档案陈列于此，轻触即可翻转细览。"
+		},
+		"/before-neon": {
+			mood: "aurora",
+			cute: "欢迎来到 1377 年维斯佩拉！嘘，别告诉别人我披风里藏了红豆饼~",
+			poetic: "霓虹退入历史尘埃，此刻只有烛火、羊皮纸与 1377 年的星光。"
+		},
+		"/tarot": {
+			mood: "idea",
+			cute: "午夜星缄塔罗开业啦！快翻开今天的命定签，看看是谁给你亲签的 🔮",
+			poetic: "牌背星盘已开始缓慢旋转，愿今天的启示温柔照亮你的前路。"
+		},
+		"/gallery": {
+			mood: "detective",
+			cute: "逛光影相册啦！点开任意照片支持键盘 ← / → 丝滑切图哦 📷",
+			poetic: "每一帧定格的光影都在安静等待重逢，按下方向键即可漫游灯箱。"
+		},
+		"/guestbook": {
+			mood: "heart",
+			cute: "来到午夜电波留言墙啦！发一条电波说不定能收到我们的专属回信哦 💖",
+			poetic: "把此刻的念头化作 207.7 MHz 的电波，留给未来的夜行者吧。"
+		},
+		"/blog-changelog": {
+			mood: "nerd",
+			cute: "哇，这就是咱们一路建站的进化时间轴！每一行都是满满的回忆呀 🤓",
+			poetic: "翻阅站点演进的年轮，每一次更新都是与灵感重逢的刻度。"
+		}
+	};
+
+	function handleRouteUpdate() {
+		syncAetherRoute();
+		var p = (window.location && window.location.pathname) || "/";
+		var key = "";
+		Object.keys(ROUTE_LINES).forEach(function (prefix) {
+			if (!key && p.indexOf(prefix) === 0) key = prefix;
+		});
+		if (!key || key === lastRouteKey) return;
+		lastRouteKey = key;
+		var now = Date.now();
+		if (viewMode !== "full" || isAetherRoute() || document.hidden || now - lastRouteSpokeAt < 6500) return;
+		lastRouteSpokeAt = now;
+		var cfg = ROUTE_LINES[key];
+		setState(cfg.mood, {
+			speak: true,
+			tag: "区域导览",
+			customLine: persona === "cute" ? cfg.cute : cfg.poetic
+		});
+	}
+
 	function bindSwupHooks() {
 		if (window.swup && window.swup.hooks && !window.__gpSwupBound) {
-			window.swup.hooks.on("content:replace", syncAetherRoute);
-			window.swup.hooks.on("page:view", syncAetherRoute);
+			window.swup.hooks.on("content:replace", handleRouteUpdate);
+			window.swup.hooks.on("page:view", handleRouteUpdate);
 			window.__gpSwupBound = true;
 		}
 	}
 	["swup:page:view", "swup:content:replace", "swup:contentReplaced", "astro:page-load", "astro:after-swap", "popstate"].forEach(function (evName) {
-		document.addEventListener(evName, syncAetherRoute);
-		window.addEventListener(evName, syncAetherRoute);
+		document.addEventListener(evName, handleRouteUpdate);
+		window.addEventListener(evName, handleRouteUpdate);
 	});
 	document.addEventListener("swup:enable", bindSwupHooks);
 	bindSwupHooks();
@@ -613,9 +702,69 @@
 		im.src = STICKERS[k];
 	});
 
-	// Boot initial state (time-aware late night cozy pose!)
-	var hour = new Date().getHours();
-	var initialPose = (hour >= 23 || hour < 5) ? "goodnight" : "idle_paw";
+	// Boot initial state (7-slot time-of-day + weekend intelligence!)
+	function getTimeAwareBoot() {
+		var d = new Date();
+		var h = d.getHours();
+		var isWeekend = d.getDay() === 0 || d.getDay() === 6;
+		if (h >= 0 && h < 5) {
+			return {
+				pose: "goodnight",
+				tag: "深夜守夜",
+				cute: "已经凌晨 " + h + " 点啦！再怎么喜欢逛小站也要早点钻进星空被窝哦 🌙",
+				poetic: "万籁俱寂的凌晨，霓虹还在替你亮着一盏低功耗小夜灯，早点歇息吧。"
+			};
+		}
+		if (h >= 5 && h < 9) {
+			return {
+				pose: "cheer",
+				tag: isWeekend ? "周末早安" : "清晨醒神",
+				cute: isWeekend ? "周末早安呀！懒洋洋晒太阳的一天开始啦 ✨" : "早安早安！新的一天星轨信号满格，吉米奈给你打 call！",
+				poetic: "晨光正越过摩天楼群，愿今天的第一杯热茶与好心情一同抵达。"
+			};
+		}
+		if (h >= 9 && h < 12) {
+			return {
+				pose: "idle_code",
+				tag: isWeekend ? "周末上午" : "活力上午",
+				cute: "上午好呀！今天也要高能推进，有空可以按 Ctrl+K 打开赛博终端找我玩~",
+				poetic: "日光正好，思路清澈，我在这里安静陪你翻阅字句与光影。"
+			};
+		}
+		if (h >= 12 && h < 14) {
+			return {
+				pose: "idle_munch",
+				tag: "午间充能",
+				cute: "午饭吃饱了没呀？嚼嚼嚼…我正一边啃鲷鱼烧一边替你守着小站！",
+				poetic: "午后小憩片刻吧，慢下来也是一种给灵感充能的方式。"
+			};
+		}
+		if (h >= 14 && h < 18) {
+			return {
+				pose: "idle_tea",
+				tag: "下午茶时刻",
+				cute: "下午茶时间到~ 端起星夜红茶，要不要去 /tarot/ 抽张每日一签？",
+				poetic: "斜阳落在旧书铺窗台，刚好适合一杯热茶与一段不赶时间的漫游。"
+			};
+		}
+		if (h >= 18 && h < 22) {
+			return {
+				pose: "starry",
+				tag: isWeekend ? "周末霓虹夜" : "霓虹初亮",
+				cute: "夜幕降临，AFTER // NEON 霓虹全开！今晚想逛夜之城还是翻星缄古卷呀 ✨",
+				poetic: "华灯初上，整座城市切换到最温柔的赛博频道，欢迎回家。"
+			};
+		}
+		return {
+			pose: "tipsy",
+			tag: "午夜频道",
+			cute: "晚上好~ 深夜霓虹微醺模式启动！记得别熬太晚，困了就告诉我哦 🌙",
+			poetic: "十点以后的风带着微凉星尘，这一方安静的霓虹夜色为你留着。"
+		};
+	}
+
+	var bootInfo = getTimeAwareBoot();
+	var initialPose = bootInfo.pose;
 	currentState = initialPose;
 	pet.dataset.state = initialPose;
 	img.src = STICKERS[initialPose];
@@ -626,7 +775,7 @@
 	if (viewMode === "full" && !isAetherRoute()) {
 		setTimeout(function () {
 			if (viewMode === "full" && !isAetherRoute()) {
-				say(pick(LINES[persona][initialPose]), initialPose === "goodnight" ? "夜深了" : "吉米奈");
+				say(persona === "cute" ? bootInfo.cute : bootInfo.poetic, bootInfo.tag);
 			}
 			resetIdleCycle();
 		}, 900);

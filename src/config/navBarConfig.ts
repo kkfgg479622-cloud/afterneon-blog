@@ -21,7 +21,7 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 		name: "随笔",
 		url: "#",
 		icon: "material-symbols:article",
-		activePaths: ["/posts/", "/archive/", "/categories/", "/tags/", "/blog-changelog/"],
+		activePaths: ["/posts/", "/archive/", "/categories/", "/tags/", "/blog-changelog/", "/tarot/"],
 		children: [
 			// 归档
 			LinkPresets.Archive,
@@ -31,6 +31,9 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 
 			// 标签
 			LinkPresets.Tags,
+
+			// AI 娘每日一签
+			LinkPresets.Tarot,
 
 			// 站点演进日志
 			LinkPresets.BlogChangelog,
@@ -181,6 +184,11 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		name: "星缄古卷",
 		url: "/before-neon/",
 		icon: "material-symbols:auto-stories-rounded",
+	},
+	Tarot: {
+		name: "每日一签",
+		url: "/tarot/",
+		icon: "material-symbols:auto-awesome-rounded",
 	},
 	Bills: {
 		name: "账单",

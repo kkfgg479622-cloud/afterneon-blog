@@ -25,6 +25,23 @@ export type BlogChangelogEntry = {
 export const blogChangelogEntries: BlogChangelogEntry[] = [
 	{
 		date: "2026-12-18",
+		version: "v2.2.0",
+		displayDate: "2026.12.18",
+		kind: "彩蛋与互动",
+		title: "AI 娘每日一签塔罗、Ctrl+K 隐藏赛博终端、吉米奈智能进化与冬日初雪专辑",
+		summary:
+			"上线独立互动板块 /tarot/ 午夜星缄塔罗（支持 Canvas 导出 PNG 签卡）、全局 Ctrl+K 赛博命令行终端、吉米奈分时段与跨页智能吐槽，以及全新《冬日初雪限定》写真专辑。",
+		details: [
+			"新增 /tarot/《AI 娘每日一签 · 午夜星缄塔罗》：12 枚双世界塔罗牌，按日生成命定签，展示 2077 赛博与 1377 古卷双重批语并支持一键绘制保存高清 PNG 签卡。",
+			"全站挂载隐藏赛博终端（快捷键 Ctrl+K / Alt+T 或左下角入口）：支持 squad、ping deepseek/gemini/gpt/claude 对暗号、tarot、passport、vespera 光门穿越与 matrix 数据雨特效。",
+			"吉米奈桌宠升级至 v2.2：新增 7 时段智能问候与周末彩蛋、Swup 跨页区域导览吐槽、双击极光星尘彩蛋，并在悬浮操作栏增加每日一签与终端快捷按钮。",
+			"相册馆上线《冬日初雪限定 · Winter Snow 2026》专辑，首批收录 DeepSeek 沃森初雪与 Claude 暖灯旧书铺冬日限定写真。",
+		],
+		tags: ["AI 娘", "吉米奈", "CODEX VESPERA", "相册灯箱", "小站日志"],
+		tone: "feature",
+	},
+	{
+		date: "2026-12-18",
 		version: "v2.1.0",
 		displayDate: "2026.12.18",
 		kind: "功能与内容",

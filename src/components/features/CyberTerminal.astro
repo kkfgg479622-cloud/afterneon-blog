@@ -1,0 +1,711 @@
+---
+// AFTER // NEON — Hidden Cyberpunk Terminal Overlay
+// Trigger: Ctrl+K / Alt+T / bottom-left minimal `>_` pill / GeminiPet dock
+---
+
+<button
+	id="an-term-pill"
+	type="button"
+	class="an-term-pill"
+	data-swup-ignore
+	aria-haspopup="dialog"
+	aria-controls="an-term-modal"
+	title="打开隐藏赛博终端 (Ctrl + K)"
+>
+	<span class="an-term-prompt">&gt;_</span>
+	<span class="an-term-pill-text">终端</span>
+	<kbd class="an-term-kbd">Ctrl+K</kbd>
+</button>
+
+<div
+	id="an-term-modal"
+	class="an-term-modal"
+	data-swup-ignore
+	role="dialog"
+	aria-modal="true"
+	aria-labelledby="an-term-title"
+	hidden
+>
+	<div class="an-term-backdrop" data-term-close></div>
+	<div class="an-term-window">
+		<canvas id="an-term-matrix" class="an-term-matrix" hidden></canvas>
+		<header class="an-term-bar">
+			<div class="an-term-dots" aria-hidden="true">
+				<i class="d-red"></i>
+				<i class="d-amber"></i>
+				<i class="d-cyan"></i>
+			</div>
+			<div id="an-term-title" class="an-term-title">AFTER // NEON · CYBER TERMINAL v2.2</div>
+			<button type="button" class="an-term-close" data-term-close aria-label="关闭赛博终端">×</button>
+		</header>
+
+		<div id="an-term-output" class="an-term-output" role="log" aria-live="polite"></div>
+
+		<div class="an-term-chips" id="an-term-chips" aria-label="快捷指令">
+			<button type="button" data-cmd="help">help</button>
+			<button type="button" data-cmd="squad">squad</button>
+			<button type="button" data-cmd="ping gemini">ping gemini</button>
+			<button type="button" data-cmd="ping deepseek">ping deepseek</button>
+			<button type="button" data-cmd="ping gpt">ping gpt</button>
+			<button type="button" data-cmd="ping claude">ping claude</button>
+			<button type="button" data-cmd="tarot">tarot</button>
+			<button type="button" data-cmd="passport">passport</button>
+			<button type="button" data-cmd="vespera">vespera</button>
+			<button type="button" data-cmd="matrix">matrix</button>
+			<button type="button" data-cmd="clear">clear</button>
+		</div>
+
+		<form id="an-term-form" class="an-term-input-row" autocomplete="off">
+			<span class="an-term-ps1">guest@afterneon:~$</span>
+			<input
+				id="an-term-input"
+				type="text"
+				spellcheck="false"
+				autocomplete="off"
+				placeholder="输入指令（试试 help、ping gemini、tarot、vespera、neko、matrix）"
+			/>
+			<button type="submit" class="an-term-send">RUN</button>
+		</form>
+	</div>
+</div>
+
+<script is:inline data-swup-ignore-script>
+(function () {
+	function initCyberTerminal() {
+		if (window.__afterneonTerminal) return;
+
+		var pill = document.getElementById("an-term-pill");
+		var modal = document.getElementById("an-term-modal");
+		var output = document.getElementById("an-term-output");
+		var form = document.getElementById("an-term-form");
+		var input = document.getElementById("an-term-input");
+		var chips = document.getElementById("an-term-chips");
+		var matrixCanvas = document.getElementById("an-term-matrix");
+		if (!pill || !modal || !output || !form || !input) return;
+
+		var history = [];
+		var histIdx = -1;
+		var booted = false;
+		var matrixTimer = null;
+
+		var SQUAD_PING = {
+			deepseek: {
+				ms: "11ms",
+				color: "#38f2ff",
+				mood: "debug",
+				reply: "DeepSeek // 沃森旧港机房在线。当前 CLS 稳定 0.0046，别乱改缓存头，热咖啡给你留了一罐。"
+			},
+			gemini: {
+				ms: "7ms",
+				color: "#d8b4fe",
+				mood: "starry",
+				reply: "Gemini (氦基米) // 咻咻咻——星空信号满格！今晚要不要去抽张每日一签，或者摸摸我的呆毛呀~ ✨"
+			},
+			gpt: {
+				ms: "14ms",
+				color: "#93c5fd",
+				mood: "cool",
+				reply: "GPT // 棕榈大道高架取景中。光线刚好进入蓝调时刻，今天的 5.45s 开屏帧率依然丝滑。"
+			},
+			claude: {
+				ms: "13ms",
+				color: "#fde68a",
+				mood: "idle_tea",
+				reply: "Claude // 市中心 24h 旧书铺暖灯亮着。书架顶层那本《CODEX VESPERA》刚刚又微微发烫了。"
+			}
+		};
+
+		var MINI_FORTUNES = [
+			"【大吉 · 星轨锦鲤】今晚灵感带宽 +200%，想折腾的新想法直接开干！ — Gemini",
+			"【大吉 · 零抖动】一次构建通过，零报错收工，宜喝冰气泡水。 — DeepSeek",
+			"【特吉 · 蓝调快门】刚好抓到最完美的一帧光影，作品值得高调晒出来。 — GPT",
+			"【大吉 · 暖灯旧书】适合慢下来写一段好文字，今晚的夜色格外温柔。 — Claude"
+		];
+
+		function esc(str) {
+			return String(str)
+				.replace(/&/g, "&amp;")
+				.replace(/</g, "&lt;")
+				.replace(/>/g, "&gt;");
+		}
+
+		function appendLine(html, cls) {
+			var div = document.createElement("div");
+			div.className = "an-term-line" + (cls ? " " + cls : "");
+			div.innerHTML = html;
+			output.appendChild(div);
+			output.scrollTop = output.scrollHeight;
+		}
+
+		function printBanner() {
+			appendLine(
+				'<span class="t-cyan">AFTER // NEON</span> <span class="t-dim">·</span> <span class="t-gold">BEFORE // NEON</span> <span class="t-dim">[Secure Dual-World Shell v2.2]</span>'
+			);
+			appendLine(
+				'<span class="t-dim">连接建立成功。输入 <b>help</b> 查看全部指令，或直接点击下方快捷标签。按 Esc 退出。</span>'
+			);
+		}
+
+		function navigateTo(href, usePortal) {
+			closeModal();
+			if (usePortal && window.__afterneonCinema && typeof window.__afterneonCinema.portal === "function") {
+				window.__afterneonCinema.portal(href);
+				return;
+			}
+			if (window.swup && typeof window.swup.navigate === "function") {
+				window.swup.navigate(href);
+				return;
+			}
+			window.location.href = href;
+		}
+
+		function triggerMatrix() {
+			if (!matrixCanvas) return;
+			if (matrixTimer) {
+				clearInterval(matrixTimer);
+				matrixTimer = null;
+			}
+			matrixCanvas.hidden = false;
+			var rect = matrixCanvas.parentElement.getBoundingClientRect();
+			matrixCanvas.width = Math.max(320, Math.floor(rect.width));
+			matrixCanvas.height = Math.max(240, Math.floor(rect.height));
+			var ctx = matrixCanvas.getContext("2d");
+			if (!ctx) return;
+			var cols = Math.floor(matrixCanvas.width / 16);
+			var drops = [];
+			for (var i = 0; i < cols; i++) drops[i] = Math.random() * -18;
+			var chars = "01AFTERNEON20771377VESPERA✦◈★";
+			var frames = 0;
+			matrixTimer = setInterval(function () {
+				ctx.fillStyle = "rgba(4, 10, 22, 0.16)";
+				ctx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+				ctx.fillStyle = "#38f2ff";
+				ctx.font = "14px Consolas, monospace";
+				for (var c = 0; c < drops.length; c++) {
+					var ch = chars[Math.floor(Math.random() * chars.length)];
+					ctx.fillText(ch, c * 16, drops[c] * 16);
+					if (drops[c] * 16 > matrixCanvas.height && Math.random() > 0.94) drops[c] = 0;
+					drops[c]++;
+				}
+				frames++;
+				if (frames > 75) {
+					clearInterval(matrixTimer);
+					matrixTimer = null;
+					matrixCanvas.hidden = true;
+				}
+			}, 45);
+		}
+
+		function runCommand(raw) {
+			var trimmed = String(raw || "").trim();
+			if (!trimmed) return;
+			history.unshift(trimmed);
+			if (history.length > 30) history.pop();
+			histIdx = -1;
+
+			appendLine('<span class="t-ps1">guest@afterneon:~$</span> ' + esc(trimmed), "is-echo");
+
+			var parts = trimmed.toLowerCase().split(/\s+/);
+			var cmd = parts[0];
+			var arg = parts.slice(1).join(" ");
+
+			if (cmd === "help" || cmd === "?") {
+				appendLine('<span class="t-cyan">常用指令列表：</span>');
+				appendLine('  <b>squad / ls</b>         查看四位 AI 娘与全站板块导航');
+				appendLine('  <b>ping &lt;name&gt;</b>        呼叫 deepseek / gemini / gpt / claude 对暗号');
+				appendLine('  <b>tarot</b>              立即抽取一条终端微签，或前往 /tarot/ 完整抽签页');
+				appendLine('  <b>passport</b>           查看双世界探索护照进度并打开面板');
+				appendLine('  <b>vespera / 1377</b>     触发哥特花窗光门穿越至《CODEX VESPERA》');
+				appendLine('  <b>2077 / map</b>         跃迁至夜之城 2077 战术地图');
+				appendLine('  <b>neko / pet</b>         唤醒桌宠吉米奈开派对庆祝');
+				appendLine('  <b>matrix</b>             播放 3 秒霓虹数据雨特效');
+				appendLine('  <b>status / whoami</b>    检测当前站点节点与访客终端信息');
+				appendLine('  <b>clear / exit</b>       清屏或退出终端');
+				return;
+			}
+
+			if (cmd === "clear" || cmd === "cls") {
+				output.innerHTML = "";
+				printBanner();
+				return;
+			}
+
+			if (cmd === "exit" || cmd === "quit" || cmd === "q") {
+				closeModal();
+				return;
+			}
+
+			if (cmd === "squad" || cmd === "ls") {
+				appendLine('<span class="t-gold">=== AFTER // NEON 共建搭档与核心星区 ===</span>');
+				appendLine('  [01] <span class="t-cyan">DeepSeek</span> · 沃森机房性能调优　[02] <span style="color:#d8b4fe">Gemini</span> · 星空桌宠与交互');
+				appendLine('  [03] <span style="color:#93c5fd">GPT</span>      · 开屏与视觉导演　　[04] <span class="t-gold">Claude</span> · 旧书铺与古卷叙事');
+				appendLine(
+					'  快捷跃迁：' +
+					'<a href="/night-city/" data-term-nav>夜之城地图</a> · ' +
+					'<a href="/ai-badges/" data-term-nav>AI娘工牌室</a> · ' +
+					'<a href="/tarot/" data-term-nav>每日一签</a> · ' +
+					'<a href="/before-neon/" data-term-nav data-term-portal>星缄古卷(1377)</a> · ' +
+					'<a href="/gallery/" data-term-nav>光影相册</a> · ' +
+					'<a href="/guestbook/" data-term-nav>午夜留言墙</a>'
+				);
+				return;
+			}
+
+			if (cmd === "ping") {
+				var target = arg.replace(/[^a-z]/g, "");
+				var info = SQUAD_PING[target];
+				if (!info) {
+					appendLine('<span class="t-amber">用法：ping deepseek | ping gemini | ping gpt | ping claude</span>');
+					return;
+				}
+				appendLine('PING ' + target + '.afterneon.top (2077.13.77.1): 64 bytes, time=<span class="t-cyan">' + info.ms + '</span>');
+				appendLine('<span style="color:' + info.color + '">' + esc(info.reply) + '</span>');
+				try {
+					if (window.__afterneonGeminiPet) {
+						window.__afterneonGeminiPet.setState(info.mood, {
+							tag: "终端连线 · " + target.toUpperCase(),
+							customLine: info.reply
+						});
+					}
+				} catch (e) {}
+				return;
+			}
+
+			if (cmd === "tarot" || cmd === "draw") {
+				var pick = MINI_FORTUNES[Math.floor(Math.random() * MINI_FORTUNES.length)];
+				appendLine('<span class="t-gold">' + esc(pick) + '</span>');
+				appendLine('→ <a href="/tarot/" data-term-nav>点击进入 /tarot/ 翻开完整 3D 星缄塔罗并导出 PNG 签卡</a>');
+				return;
+			}
+
+			if (cmd === "passport") {
+				var got = (window.__afterneonPassport && window.__afterneonPassport.getUnlocked()) || [];
+				appendLine('当前双世界探索护照进度：<span class="t-gold">' + got.length + ' / 6</span> 枚印章。正在打开护照面板…');
+				setTimeout(function () {
+					closeModal();
+					if (window.__afterneonPassport) window.__afterneonPassport.open();
+				}, 360);
+				return;
+			}
+
+			if (cmd === "vespera" || cmd === "1377" || cmd === "codex") {
+				appendLine('<span class="t-gold">✧ 正在解开火漆封印… 启动 1377 哥特花窗穿越光门！</span>');
+				setTimeout(function () { navigateTo("/before-neon/", true); }, 450);
+				return;
+			}
+
+			if (cmd === "2077" || cmd === "map" || cmd === "night-city") {
+				appendLine('<span class="t-cyan">◈ 接入夜之城战术全息地图…</span>');
+				setTimeout(function () { navigateTo("/night-city/", false); }, 320);
+				return;
+			}
+
+			if (cmd === "neko" || cmd === "pet" || cmd === "meow") {
+				appendLine('<span style="color:#f0abfc">🐱 咻咻咻——检测到猫娘暗号！吉米奈已切换至派对撒花状态！</span>');
+				try {
+					if (window.__afterneonGeminiPet) {
+						window.__afterneonGeminiPet.show();
+						window.__afterneonGeminiPet.setState("party", {
+							tag: "终端暗号",
+							customLine: "哇！被你在赛博终端里召唤出来啦！！撒花撒花 ✨"
+						});
+					}
+				} catch (e) {}
+				return;
+			}
+
+			if (cmd === "matrix" || cmd === "rain") {
+				appendLine('<span class="t-cyan">⚡ 启动 3 秒赛博霓虹数据流…</span>');
+				triggerMatrix();
+				return;
+			}
+
+			if (cmd === "whoami" || cmd === "status" || cmd === "date") {
+				var now = new Date();
+				appendLine('OPERATOR : <span class="t-cyan">NIGHT_CITY_VISITOR</span>');
+				appendLine('ROUTE    : ' + esc(window.location.pathname));
+				appendLine('TIME     : ' + esc(now.toLocaleString("zh-CN")));
+				appendLine('VIEWPORT : ' + window.innerWidth + ' × ' + window.innerHeight + ' · Cloudflare Pages Edge OK');
+				return;
+			}
+
+			appendLine('<span class="t-amber">未知指令：' + esc(trimmed) + '</span>（输入 <b>help</b> 查看可用命令）');
+		}
+
+		function openModal() {
+			modal.hidden = false;
+			if (!booted) {
+				booted = true;
+				printBanner();
+			}
+			requestAnimationFrame(function () {
+				modal.classList.add("is-open");
+				input.focus();
+			});
+		}
+
+		function closeModal() {
+			modal.classList.remove("is-open");
+			setTimeout(function () { modal.hidden = true; }, 180);
+		}
+
+		function syncPillVisibility() {
+			var p = (window.location && window.location.pathname) || "/";
+			pill.style.display = p.indexOf("/aether") === 0 ? "none" : "";
+			pill.classList.toggle("is-vespera", p.indexOf("/before-neon") === 0);
+		}
+
+		pill.addEventListener("click", openModal);
+		modal.addEventListener("click", function (ev) {
+			var t = ev.target;
+			if (!t || !t.closest) return;
+			if (t.closest("[data-term-close]")) {
+				closeModal();
+				return;
+			}
+			var nav = t.closest("[data-term-nav]");
+			if (nav) {
+				ev.preventDefault();
+				navigateTo(nav.getAttribute("href"), nav.hasAttribute("data-term-portal"));
+			}
+		});
+
+		if (chips) {
+			chips.addEventListener("click", function (ev) {
+				var btn = ev.target && ev.target.closest && ev.target.closest("[data-cmd]");
+				if (!btn) return;
+				runCommand(btn.getAttribute("data-cmd"));
+				input.focus();
+			});
+		}
+
+		form.addEventListener("submit", function (ev) {
+			ev.preventDefault();
+			var val = input.value;
+			input.value = "";
+			runCommand(val);
+		});
+
+		input.addEventListener("keydown", function (ev) {
+			if (ev.key === "ArrowUp") {
+				if (history.length === 0) return;
+				ev.preventDefault();
+				histIdx = Math.min(history.length - 1, histIdx + 1);
+				input.value = history[histIdx];
+			} else if (ev.key === "ArrowDown") {
+				if (history.length === 0) return;
+				ev.preventDefault();
+				histIdx = Math.max(-1, histIdx - 1);
+				input.value = histIdx === -1 ? "" : history[histIdx];
+			}
+		});
+
+		window.addEventListener("keydown", function (ev) {
+			if (ev.key === "Escape" && !modal.hidden) {
+				closeModal();
+				return;
+			}
+			var isCtrlK = (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k";
+			var isAltT = ev.altKey && ev.key.toLowerCase() === "t";
+			if (isCtrlK || isAltT) {
+				ev.preventDefault();
+				if (modal.hidden) openModal();
+				else closeModal();
+			}
+		});
+
+		["swup:page:view", "swup:contentReplaced", "astro:after-swap"].forEach(function (evName) {
+			document.addEventListener(evName, syncPillVisibility);
+		});
+		syncPillVisibility();
+
+		window.__afterneonTerminal = {
+			open: openModal,
+			close: closeModal,
+			run: function (cmd) { openModal(); runCommand(cmd); }
+		};
+	}
+
+	if (typeof window.delayNeon === "function") {
+		window.delayNeon(initCyberTerminal);
+	} else {
+		initCyberTerminal();
+	}
+})();
+</script>
+
+<style is:global>
+	.an-term-pill {
+		position: fixed;
+		left: 1rem;
+		bottom: 6.35rem;
+		z-index: 949;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.34rem;
+		padding: 0.28rem 0.64rem;
+		border-radius: 9999px;
+		border: 1px solid rgba(168, 85, 247, 0.34);
+		background: rgba(7, 11, 24, 0.66);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		color: #e9d5ff;
+		font-family: ui-monospace, Consolas, "Microsoft YaHei", monospace;
+		font-size: 0.72rem;
+		cursor: pointer;
+		opacity: 0.6;
+		box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+		transition: opacity 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+	}
+
+	.an-term-pill:hover {
+		opacity: 1;
+		transform: translateY(-1px);
+		border-color: rgba(56, 242, 255, 0.68);
+		color: #ffffff;
+	}
+
+	.an-term-pill.is-vespera {
+		bottom: 3.65rem;
+		border-color: rgba(237, 204, 139, 0.38);
+		color: #ffe8b8;
+	}
+
+	.an-term-prompt {
+		color: #38f2ff;
+		font-weight: 800;
+	}
+
+	.an-term-kbd {
+		padding: 0.04rem 0.32rem;
+		border-radius: 4px;
+		font-size: 0.62rem;
+		background: rgba(255, 255, 255, 0.1);
+		color: #cbd5e1;
+	}
+
+	html.projecting .an-term-pill,
+	html.starting .an-term-pill {
+		opacity: 0 !important;
+		pointer-events: none !important;
+	}
+
+	.an-term-modal {
+		position: fixed;
+		inset: 0;
+		z-index: 9850;
+		display: grid;
+		place-items: center;
+		padding: 1rem;
+		opacity: 0;
+		transition: opacity 0.18s ease;
+	}
+
+	.an-term-modal[hidden] {
+		display: none;
+	}
+
+	.an-term-modal.is-open {
+		opacity: 1;
+	}
+
+	.an-term-backdrop {
+		position: absolute;
+		inset: 0;
+		background: rgba(2, 6, 14, 0.76);
+		backdrop-filter: blur(6px);
+	}
+
+	.an-term-window {
+		position: relative;
+		z-index: 1;
+		width: min(720px, 100%);
+		max-height: min(82vh, 580px);
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border-radius: 1rem;
+		border: 1px solid rgba(56, 242, 255, 0.44);
+		background: linear-gradient(165deg, rgba(5, 11, 24, 0.97), rgba(10, 8, 22, 0.98));
+		box-shadow: 0 26px 68px rgba(0, 0, 0, 0.72), 0 0 36px rgba(56, 242, 255, 0.18);
+		color: #d7f2ff;
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+	}
+
+	.an-term-matrix {
+		position: absolute;
+		inset: 0;
+		z-index: 5;
+		pointer-events: none;
+		opacity: 0.85;
+	}
+
+	.an-term-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.6rem;
+		padding: 0.68rem 0.95rem;
+		background: rgba(15, 23, 42, 0.85);
+		border-bottom: 1px solid rgba(56, 242, 255, 0.2);
+	}
+
+	.an-term-dots {
+		display: inline-flex;
+		gap: 0.36rem;
+	}
+
+	.an-term-dots i {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		display: block;
+	}
+	.an-term-dots .d-red { background: #fb7185; }
+	.an-term-dots .d-amber { background: #fbbf24; }
+	.an-term-dots .d-cyan { background: #38f2ff; }
+
+	.an-term-title {
+		font-size: 0.74rem;
+		letter-spacing: 0.1em;
+		color: #8eeeff;
+	}
+
+	.an-term-close {
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 0.45rem;
+		border: 1px solid rgba(148, 163, 184, 0.28);
+		background: rgba(15, 23, 42, 0.7);
+		color: #cbd5e1;
+		cursor: pointer;
+		font-size: 1.05rem;
+		line-height: 1;
+	}
+
+	.an-term-close:hover {
+		border-color: #38f2ff;
+		color: #ffffff;
+	}
+
+	.an-term-output {
+		flex: 1 1 auto;
+		min-height: 220px;
+		max-height: 360px;
+		overflow-y: auto;
+		padding: 0.95rem 1.05rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.36rem;
+		font-size: 0.8rem;
+		line-height: 1.58;
+	}
+
+	.an-term-line {
+		white-space: pre-wrap;
+		word-break: break-word;
+	}
+
+	.an-term-line.is-echo {
+		margin-top: 0.25rem;
+		color: #ffffff;
+	}
+
+	.an-term-line .t-cyan { color: #38f2ff; font-weight: 700; }
+	.an-term-line .t-gold { color: #fde68a; font-weight: 700; }
+	.an-term-line .t-amber { color: #fb923c; }
+	.an-term-line .t-dim { color: #8da6c2; }
+	.an-term-line .t-ps1 { color: #a855f7; font-weight: 700; }
+	.an-term-line a {
+		color: #5ef5ff;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+	.an-term-line a:hover { color: #fde68a; }
+
+	.an-term-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		padding: 0.55rem 0.95rem;
+		border-top: 1px solid rgba(255, 255, 255, 0.06);
+		background: rgba(8, 15, 29, 0.75);
+	}
+
+	.an-term-chips button {
+		padding: 0.2rem 0.55rem;
+		border-radius: 999px;
+		border: 1px solid rgba(56, 242, 255, 0.26);
+		background: rgba(56, 242, 255, 0.08);
+		color: #9beeff;
+		font-family: inherit;
+		font-size: 0.7rem;
+		cursor: pointer;
+		transition: all 0.15s ease;
+	}
+
+	.an-term-chips button:hover {
+		background: rgba(56, 242, 255, 0.22);
+		border-color: #38f2ff;
+		color: #ffffff;
+	}
+
+	.an-term-input-row {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		padding: 0.68rem 0.95rem;
+		border-top: 1px solid rgba(56, 242, 255, 0.2);
+		background: rgba(4, 9, 20, 0.94);
+	}
+
+	.an-term-ps1 {
+		color: #c084fc;
+		font-size: 0.78rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.an-term-input-row input {
+		flex: 1 1 auto;
+		min-width: 0;
+		background: transparent;
+		border: none;
+		outline: none;
+		color: #ffffff;
+		font-family: inherit;
+		font-size: 0.82rem;
+	}
+
+	.an-term-send {
+		padding: 0.28rem 0.65rem;
+		border-radius: 0.45rem;
+		border: 1px solid rgba(56, 242, 255, 0.45);
+		background: rgba(56, 242, 255, 0.14);
+		color: #7df6ff;
+		font-family: inherit;
+		font-size: 0.72rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.an-term-send:hover {
+		background: rgba(56, 242, 255, 0.28);
+		color: #ffffff;
+	}
+
+	@media (max-width: 768px) {
+		.an-term-pill {
+			left: 0.75rem;
+			bottom: 5.55rem;
+			padding: 0.22rem 0.52rem;
+			font-size: 0.68rem;
+		}
+		.an-term-pill.is-vespera {
+			bottom: 2.95rem;
+		}
+		.an-term-kbd {
+			display: none;
+		}
+	}
+</style>
