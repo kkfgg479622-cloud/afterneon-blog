@@ -227,6 +227,19 @@ export default defineConfig({
 				const url = new URL(page);
 				const pathname = url.pathname;
 
+				const excludedTemplatePaths = new Set([
+					"/bills/",
+					"/anime/",
+					"/bangumi/",
+					"/lottie/",
+					"/sponsor/",
+					"/links/",
+					"/changelog/",
+				]);
+				if (excludedTemplatePaths.has(pathname)) {
+					return false;
+				}
+
 				if (pathname === "/friends/" && !siteConfig.pages.friends) {
 					return false;
 				}

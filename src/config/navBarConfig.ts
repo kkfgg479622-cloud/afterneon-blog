@@ -21,7 +21,7 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 		name: "随笔",
 		url: "#",
 		icon: "material-symbols:article",
-		activePaths: ["/posts/", "/archive/", "/categories/", "/tags/"],
+		activePaths: ["/posts/", "/archive/", "/categories/", "/tags/", "/blog-changelog/"],
 		children: [
 			// 归档
 			LinkPresets.Archive,
@@ -31,6 +31,9 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 
 			// 标签
 			LinkPresets.Tags,
+
+			// 站点演进日志
+			LinkPresets.BlogChangelog,
 		],
 	});
 

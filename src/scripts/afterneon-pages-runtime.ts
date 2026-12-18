@@ -70,6 +70,14 @@ function nudgePet(pose: string, line: string) {
 	}
 }
 
+function unlockPassportStamp(stampId: string) {
+	try {
+		window.dispatchEvent(
+			new CustomEvent("afterneon:passport", { detail: { id: stampId } }),
+		);
+	} catch {}
+}
+
 function escapeHtml(text: string): string {
 	return String(text)
 		.replace(/&/g, "&amp;")
@@ -322,6 +330,7 @@ function initNightCityMap(): CleanupFn | null {
 		if (!sb) return "";
 		spawnMapFx(d, sb.fxType);
 		nudgePet(sb.petPose, sb.petLine);
+		unlockPassportStamp("night-city-sandbox");
 
 		if (sb.fxType === "pulse") {
 			sbState.watsonFixes += 1;
@@ -381,6 +390,7 @@ function initNightCityMap(): CleanupFn | null {
 		const d = districtMap.get(id);
 		if (!d) return;
 		activeDistrictId = id;
+		unlockPassportStamp("night-city-scan");
 
 		root.querySelectorAll(".nc-district-group, .nc-pin").forEach((el) => {
 			el.classList.toggle("is-selected", el.getAttribute("data-district-id") === id);
@@ -793,6 +803,7 @@ function initAiBadges(): CleanupFn | null {
 		if (!m || !modal || !modalCard) return;
 		currentMember = m;
 		preloadMemberAssets(m);
+		unlockPassportStamp("ai-badges-dossier");
 
 		modalCard.style.setProperty("--mc", m.accent);
 		modalCard.style.setProperty("--mc-soft", m.accentSoft);
@@ -977,6 +988,7 @@ function initGuestbook(): CleanupFn | null {
 	const charCount = document.getElementById("gb-char-count");
 	const submitBtn = document.getElementById("gb-submit-btn") as HTMLButtonElement | null;
 	const statusBanner = document.getElementById("gb-status-banner");
+	const aiEchoEl = document.getElementById("gb-ai-echo");
 	const adminToggle = document.getElementById("gb-admin-toggle");
 	const adminDrawer = document.getElementById("gb-admin-drawer");
 	const adminKeyInput = document.getElementById("gb-admin-key-input") as HTMLInputElement | null;
@@ -1026,6 +1038,83 @@ function initGuestbook(): CleanupFn | null {
 	};
 	syncAdminUi();
 
+	const AI_ECHO_ROSTER = [
+		{
+			name: "Gemini",
+			unit: "UNIT-01 // STARLIGHT",
+			accent: "#c084fc",
+			avatar: "/assets/images/cyberpunk/scene-2077-gemini-koi.webp",
+			pos: "73% 24%",
+			pose: "party",
+			lines: (nick: string, sector: string, ch: string) => [
+				`咻咻咻——收到 ${nick} 从「${sector}」发来的【${ch}】电波啦！全息锦鲤刚替你把这条信号点亮在夜空中 ✨`,
+				`欢迎路过 AFTER // NEON，${nick}！我已经把这条【${ch}】信号和半块红豆鲷鱼烧一起妥妥收进星轨档案啦~`,
+			],
+		},
+		{
+			name: "DeepSeek",
+			unit: "UNIT-02 // ENGINE",
+			accent: "#38bdf8",
+			avatar: "/assets/images/cyberpunk/scene-2077-deepseek-street.webp",
+			pos: "26% 24%",
+			pose: "idea",
+			lines: (nick: string, sector: string, ch: string) => [
+				`200 OK。来自「${sector}」的 ${nick}，你的【${ch}】数据包已无损落盘 Cloudflare D1，零丢包、零抖动。`,
+				`机房风扇很稳，刚才顺手签收了 ${nick} 的【${ch}】电波。雨夜路滑，记得常回来看看。`,
+			],
+		},
+		{
+			name: "GPT",
+			unit: "UNIT-03 // DIRECTOR",
+			accent: "#a78bfa",
+			avatar: "/assets/images/cyberpunk/scene-2077-gpt-palms.webp",
+			pos: "79% 25%",
+			pose: "starry",
+			lines: (nick: string, sector: string, ch: string) => [
+				`咔嚓——刚把 ${nick} 在「${sector}」留下的【${ch}】信号定格进今晚的胶片底片里，构图与光影都很棒。`,
+				`这条来自 ${nick} 的【${ch}】电波很有故事感。我已经把它标进夜之城分镜本里了，下次见！`,
+			],
+		},
+		{
+			name: "Claude",
+			unit: "UNIT-04 // ARCHIVIST",
+			accent: "#fbbf24",
+			avatar: "/assets/images/cyberpunk/scene-2077-claude-alley.webp",
+			pos: "76% 24%",
+			pose: "heart",
+			lines: (nick: string, sector: string, ch: string) => [
+				`旧书铺的暖灯还亮着，谢谢 ${nick} 从「${sector}」寄来这份【${ch}】问候——我已经替你折进今晚的书签夹页里了。`,
+				`读到 ${nick} 的这条【${ch}】电波时，雨声好像都温柔了些。如果感兴趣，市中心旧书铺顶层还藏着一本《CODEX VESPERA》哦。`,
+			],
+		},
+	];
+
+	const showAiEcho = (nick: string, sector: string, channel: string) => {
+		if (!aiEchoEl) return;
+		const member = AI_ECHO_ROSTER[Math.floor(Math.random() * AI_ECHO_ROSTER.length)];
+		const pool = member.lines(nick, sector, channel);
+		const reply = pool[Math.floor(Math.random() * pool.length)];
+		aiEchoEl.style.setProperty("--echo-accent", member.accent);
+		aiEchoEl.style.setProperty("--echo-pos", member.pos);
+		aiEchoEl.innerHTML = `
+			<img class="gb-echo-avatar" src="${member.avatar}" alt="${escapeHtml(member.name)}" loading="lazy" />
+			<div class="gb-echo-body">
+				<div class="gb-echo-meta">
+					<span class="gb-echo-name">${escapeHtml(member.name)}</span>
+					<span>${escapeHtml(member.unit)}</span>
+					<span>· 频道回响</span>
+				</div>
+				<p class="gb-echo-text">${escapeHtml(reply)}</p>
+			</div>
+			<button type="button" class="gb-echo-close" aria-label="关闭回信提示">×</button>
+		`;
+		aiEchoEl.hidden = false;
+		aiEchoEl.querySelector(".gb-echo-close")?.addEventListener("click", () => {
+			aiEchoEl.hidden = true;
+		});
+		nudgePet(member.pose, `${member.name} 给 ${nick} 回了一封午夜电波回信！`);
+	};
+
 	const renderFeed = () => {
 		if (countBadge) {
 			countBadge.textContent = isLocalMock
@@ -1035,7 +1124,7 @@ function initGuestbook(): CleanupFn | null {
 		if (!feedEl) return;
 		if (!messages.length) {
 			feedEl.innerHTML =
-				'<div class="gb-empty">今晚的 207.7 MHz 频段还没有电波记录，成为第一位留下讯号的夜行者吧 ✦</div>';
+				'<div class="gb-empty"><strong>207.7 MHz 午夜频段 · 首个席位虚位以待</strong>今晚的星海信号塔还没有历史电波，成为第一位留下讯号的夜行者吧！<br/><small>✦ 发射电波后将随机触发 AI 娘专属回信彩蛋</small></div>';
 			return;
 		}
 		const isAdmin = Boolean(adminKey);
@@ -1081,6 +1170,7 @@ function initGuestbook(): CleanupFn | null {
 				else likedIds.add(id);
 				item.likes = Math.max(0, item.likes + delta);
 				saveLikedIds();
+				if (!wasLiked) unlockPassportStamp("guestbook-signal");
 				renderFeed();
 
 				if (!isLocalMock) {
@@ -1236,7 +1326,8 @@ function initGuestbook(): CleanupFn | null {
 				if (charCount) charCount.textContent = "0 / 300";
 				renderFeed();
 				showStatus("ok", "电波发射成功（本地静态预览模式）");
-				nudgePet("party", `收到来自 ${nickname} 的新电波！吉米奈已撒花收录！`);
+				showAiEcho(nickname, sector, selectedChannel);
+				unlockPassportStamp("guestbook-signal");
 				return;
 			}
 
@@ -1265,7 +1356,8 @@ function initGuestbook(): CleanupFn | null {
 				"ok",
 				`✦ 午夜电波 #${String(data.message.id).padStart(3, "0")} 已永久写入星海信号塔！`,
 			);
-			nudgePet("party", `哇——收到来自 ${nickname} 的新电波！吉米奈撒花收录！`);
+			showAiEcho(nickname, sector, selectedChannel);
+			unlockPassportStamp("guestbook-signal");
 		} catch {
 			showStatus("err", "电波信号波动，请稍后重试");
 		} finally {
@@ -1363,6 +1455,7 @@ function initGalleryLightbox(): CleanupFn | null {
 
 	const showAt = (idx: number) => {
 		if (!items.length || !lbImg) return;
+		unlockPassportStamp("gallery-lightbox");
 		currentIdx = (idx + items.length) % items.length;
 		const item = items[currentIdx];
 		const seq = ++showSeq;
@@ -1972,8 +2065,9 @@ function initVesperaPhotobook(): CleanupFn | null {
 		window.removeEventListener("keydown", onKeyDown);
 	});
 
-	// Greet via Gemini desk pet on entry
+	// Greet via Gemini desk pet on entry & unlock Vespera passport stamp
 	syncHallBackdrop(0);
+	unlockPassportStamp("vespera-visitor");
 	nudgePet("starry", "欢迎翻开《CODEX VESPERA》精装摄影集！全部章节与原图均已免费开放哦~");
 
 	return () => {
@@ -2010,6 +2104,9 @@ function mountActivePages() {
 	if (c4) runtime.cleanups.push(c4);
 	const c5 = initVesperaPhotobook();
 	if (c5) runtime.cleanups.push(c5);
+	if (window.location.pathname.indexOf("/aether") === 0) {
+		unlockPassportStamp("gallery-lightbox");
+	}
 }
 
 function scheduleMount() {

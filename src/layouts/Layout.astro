@@ -6,6 +6,7 @@ import UmamiAnalytics from "@components/analytics/UmamiAnalytics.astro";
 import UmamiMetrics from "@components/analytics/UmamiMetrics.astro";
 import FriendsRuntimeManager from "@components/friends/FriendsRuntimeManager.astro";
 import ChangelogManager from "@components/features/ChangelogManager.astro";
+import ExplorerPassport from "@components/features/ExplorerPassport.astro";
 import FancyboxManager from "@components/features/FancyboxManager.astro";
 import FontSetup from "@components/features/FontSetup.astro";
 import GeminiPet from "@components/features/GeminiPet.astro";
@@ -121,6 +122,17 @@ const canonicalUrl = new URL(
 	Astro.url.pathname,
 	siteConfig.site_url,
 ).toString();
+const normalizedRoutePath =
+	Astro.url.pathname.replace(/\/+$/, "") || "/";
+const isNoIndexTemplateRoute = new Set([
+	"/bills",
+	"/anime",
+	"/bangumi",
+	"/lottie",
+	"/sponsor",
+	"/links",
+	"/changelog",
+]).has(normalizedRoutePath);
 
 // 使用固定的banner偏移量，position配置用于图片定位
 ---
@@ -291,6 +303,7 @@ const canonicalUrl = new URL(
       content={description || siteConfig.description || pageTitle}
     />
     <link rel="canonical" href={canonicalUrl} />
+    {isNoIndexTemplateRoute && <meta name="robots" content="noindex, nofollow" />}
     {
       siteConfig.keywords && siteConfig.keywords.length > 0 && (
         <meta name="keywords" content={siteConfig.keywords.join(", ")} />
@@ -824,6 +837,7 @@ const canonicalUrl = new URL(
     {shouldShowTopHighlight && <div class="top-gradient-highlight" />}
     <ConfigCarrier />
     <LivingBackground />
+    <ExplorerPassport />
     <GeminiPet />
     <MusicManager />
     <slot />

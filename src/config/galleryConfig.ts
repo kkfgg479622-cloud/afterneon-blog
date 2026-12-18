@@ -4,6 +4,15 @@ export const galleryConfig: GalleryConfig = {
 	columnWidth: 280,
 	albums: [
 		{
+			id: "codex-vespera-1377",
+			name: "CODEX VESPERA · 1377 暗黑古典",
+			description: "BEFORE // NEON 特别企划精装写真全收录：雾霭庄园、北境雪堡、暮色河畔与旧窗书斋，四位 AI 娘跨越七百年的暗黑古典剧照与维斯佩拉风物舆图。",
+			date: "2026-12-18",
+			location: "Vespera // 1377",
+			tags: ["CODEX VESPERA", "暗黑古典", "AI 娘"],
+			cover: "/gallery/codex-vespera-1377/cover.webp",
+		},
+		{
 			id: "2077-ai-cinema",
 			name: "2077 · AI 娘电影剧照",
 			description: "以陪伴建站的 AI 娘们为主角创作的赛博朋克 2077 剧场版光影：高架六轮车小队合照、暖灯独读、深空拨星轨、深夜车库与破晓天台。",
