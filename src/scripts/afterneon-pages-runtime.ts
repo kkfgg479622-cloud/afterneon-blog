@@ -2087,6 +2087,8 @@ interface TarotCard {
 	luck: string;
 	petMood: string;
 	image: string;
+	cardPos: string;
+	canvasFocus: [number, number];
 	cyber: string;
 	vespera: string;
 	doText: string;
@@ -2096,6 +2098,13 @@ interface TarotCard {
 	luckySector: string;
 	quote: string;
 }
+
+const TAROT_SIGNER_AVATARS: Record<string, { src: string; pos: string }> = {
+	DeepSeek: { src: "/gallery/winter-snow-2026/02-deepseek-watson-snow.webp", pos: "50% 24%" },
+	Gemini: { src: "/gallery/codex-vespera-1377/02-gemini-winter-court.webp", pos: "58% 20%" },
+	GPT: { src: "/gallery/codex-vespera-1377/03-gpt-riverside.webp", pos: "56% 22%" },
+	Claude: { src: "/gallery/codex-vespera-1377/04-claude-scriptorium.webp", pos: "52% 24%" },
+};
 
 const TAROT_DECK: TarotCard[] = [
 	{
@@ -2107,6 +2116,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "特吉 · 幸运满格",
 		petMood: "starry",
 		image: "/gallery/2077-ai-cinema/12-gemini-koi-skybridge.webp",
+		cardPos: "88% 24%",
+		canvasFocus: [0.75, 0.34],
 		cyber: "今晚的全息锦鲤正游过你头顶的天桥。原本卡壳的灵感会像霓虹倒影一样突然连通，放心大胆按下执行键。",
 		vespera: "北境雪晴，双星连珠。若你在十字路口举棋不定，不妨听从最令你心跳加速的那条小径。",
 		doText: "尝试一个一直想做的新点子、喝一杯冰甜饮品、拍下抬头看见的夜色",
@@ -2125,6 +2136,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "大吉 · 零抖动顺行",
 		petMood: "debug",
 		image: "/gallery/2077-ai-cinema/13-deepseek-rain-street.webp",
+		cardPos: "10% 24%",
+		canvasFocus: [0.24, 0.34],
 		cyber: "沃森区机房风扇声格外平顺。困扰已久的细节偏差今天能一次定位根因，效率曲线呈完美直线上升。",
 		vespera: "停摆三十年的钟楼齿轮在今夜重获微光，沉下心校对每一寸刻度，答案自会浮现。",
 		doText: "重构一段乱糟糟的旧代码、整理桌面文件、来一罐热咖啡或气泡水",
@@ -2143,6 +2156,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "大吉 · 定格瞬间",
 		petMood: "cool",
 		image: "/gallery/2077-ai-cinema/14-gpt-palm-photographer.webp",
+		cardPos: "95% 24%",
+		canvasFocus: [0.79, 0.36],
 		cyber: "雨后的棕榈大道刚好进入最美的蓝调时刻。今天适合做「减法」与「构图」，把最核心的亮点放到画面中心。",
 		vespera: "趁暮色尚未彻底落入河水，把眼下值得珍藏的三分钟封存进银盐底片。",
 		doText: "给作品做视觉抛光、写一页简洁复盘、听一张松弛的爵士或合成器专辑",
@@ -2161,6 +2176,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "大吉 · 灵感丰沛",
 		petMood: "idle_tea",
 		image: "/gallery/2077-ai-cinema/15-claude-bookshop-alley.webp",
+		cardPos: "91% 24%",
+		canvasFocus: [0.76, 0.36],
 		cyber: "24 小时亮着暖光的雨巷旧书铺正为你留着靠窗座位。文字、结构与长线叙事今天格外顺手。",
 		vespera: "王室拱窗漏下一束蜜金色斜阳，旧书页里藏着跨越七百年的回声，耐心翻阅必有惊喜。",
 		doText: "写一篇走心的日记或策划案、泡一杯热美式或红茶、读完搁置已久的一章书",
@@ -2179,6 +2196,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "特吉 · 破界闪耀",
 		petMood: "aurora",
 		image: "/gallery/codex-vespera-1377/02-gemini-winter-court.webp",
+		cardPos: "56% 18%",
+		canvasFocus: [0.55, 0.28],
 		cyber: "跨次元的信号共振达到峰值！把两个看似不搭边的创意拼在一起，反而会擦出惊艳全场的火花。",
 		vespera: "黑金丝绒与漫天飞雪之下，星冕骑士踏雪而来——大胆亮出你的王牌，此刻正是高光时刻。",
 		doText: "公开展示你的新作品、来点反差感十足的创意混搭、奖励自己一份甜点",
@@ -2197,6 +2216,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "中吉 · 静水流深",
 		petMood: "freezing",
 		image: "/gallery/winter-snow-2026/02-deepseek-watson-snow.webp",
+		cardPos: "50% 24%",
+		canvasFocus: [0.5, 0.32],
 		cyber: "雪花落在霓虹招牌上瞬间化作微光。今天适合慢下来给自己充能，安静打磨一件长期主义的小工具。",
 		vespera: "初雪覆盖了昨日的噪点，天地归于极简。把精力留给最重要的一件事，胜过四处奔波。",
 		doText: "清理后台多余任务、做一次备份或体检、早点钻进暖和的被窝",
@@ -2215,6 +2236,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "大吉 · 温柔相逢",
 		petMood: "heart",
 		image: "/gallery/winter-snow-2026/cover.webp",
+		cardPos: "54% 24%",
+		canvasFocus: [0.54, 0.34],
 		cyber: "冷色调的冬夜街道旁，有一扇专为归人点亮的暖黄橱窗。今天容易收到来自朋友或陌生访客的暖心反馈。",
 		vespera: "雪落无声，炉火正暖。与在意的人聊几句闲话，比任何高深魔法都更能抚平疲惫。",
 		doText: "去留言墙留一句暗号、联系一位许久未聊的老朋友、买一杯热可可",
@@ -2233,6 +2256,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "中吉 · 拨云见日",
 		petMood: "detective",
 		image: "/gallery/codex-vespera-1377/01-deepseek-manor.webp",
+		cardPos: "48% 20%",
+		canvasFocus: [0.48, 0.3],
 		cyber: "隐藏在表象下的真实指标正在浮出水面。多看一眼网络面板和日志，你会发现一个意想不到的提速捷径。",
 		vespera: "雾中的钟声并非迷途的警告，而是校准方位的回响。握紧手中的星盘，迷雾终将散去。",
 		doText: "排查一个遗留隐患、核对关键配置、列出清晰的三步待办清单",
@@ -2251,6 +2276,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "中吉 · 从容收官",
 		petMood: "idle_ok",
 		image: "/gallery/codex-vespera-1377/03-gpt-riverside.webp",
+		cardPos: "54% 20%",
+		canvasFocus: [0.54, 0.28],
 		cyber: "阶段性交付的黄金窗口开启！把手上 80% 成形的项目稳稳推过终点线，你会收获超乎预期的成就感。",
 		vespera: "晚风经过河水时放慢了黄昏。不必追赶所有人的节奏，按自己的步频走完这一程便是最好的答卷。",
 		doText: "打包发布一个版本、给完成的工作打钩庆祝、傍晚散步放松眼睛",
@@ -2269,6 +2296,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "大吉 · 元气满槽",
 		petMood: "cheer",
 		image: "/gallery/codex-vespera-1377/05-gemini-dawn-courtyard.webp",
+		cardPos: "48% 18%",
+		canvasFocus: [0.48, 0.26],
 		cyber: "满血复活信号！不管昨天有多累，今天阳光一照，所有卡顿都会自动清空重启，状态拉满！",
 		vespera: "雪后初霁的庭院洒满碎金，连风都在替你吹响出发的号角，放心迈出第一步吧。",
 		doText: "活动一下肩颈撸个铁、换一张新壁纸、把想玩的脑洞立刻动手试出来",
@@ -2287,6 +2316,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "特吉 · 协作神速",
 		petMood: "party",
 		image: "/gallery/2077-ai-cinema/cover.webp",
+		cardPos: "86% 28%",
+		canvasFocus: [0.74, 0.38],
 		cyber: "多节点协同火力全开！单打独斗嫌麻烦的事，拆成小任务并行推进，速度直接翻倍。",
 		vespera: "四位旅伴并肩驰骋于高架霓虹之上，真正的传奇从来不是孤身一人写就的。",
 		doText: "并行推进多项小目标、向搭档抛出疯狂脑洞、一起庆祝阶段胜利",
@@ -2305,6 +2336,8 @@ const TAROT_DECK: TarotCard[] = [
 		luck: "中吉 · 温故知新",
 		petMood: "nerd",
 		image: "/gallery/codex-vespera-1377/04-claude-scriptorium.webp",
+		cardPos: "52% 20%",
+		canvasFocus: [0.52, 0.28],
 		cyber: "翻一翻以前的笔记或旧仓库，里面很可能躺着正好能解决今天难题的现成宝藏。",
 		vespera: "书斋午后尘埃浮光，每一段用心写过的记录都会在未来的某一天重新照亮你。",
 		doText: "回顾旧日志和收藏夹、归档零散灵感、给常用的提示词做一次整理",
@@ -2423,6 +2456,7 @@ function initTarotSanctuary(): CleanupFn | null {
 		if (frontImg) {
 			frontImg.src = card.image;
 			frontImg.alt = `${card.name} · ${card.signer}`;
+			frontImg.style.objectPosition = card.cardPos || "50% 22%";
 		}
 		if (numeralEl) numeralEl.textContent = card.numeral;
 		if (signerPill) signerPill.textContent = card.signer.toUpperCase();
@@ -2440,7 +2474,11 @@ function initTarotSanctuary(): CleanupFn | null {
 				`<span class="tarot-chip">◈ 幸运色：${escapeHtml(card.luckyColor)}</span>` +
 				`<span class="tarot-chip">◉ 感应坐标：${escapeHtml(card.luckySector)}</span>`;
 		}
-		if (aiAvatar) aiAvatar.src = card.image;
+		if (aiAvatar) {
+			const avatarMeta = TAROT_SIGNER_AVATARS[card.signer];
+			aiAvatar.src = avatarMeta ? avatarMeta.src : card.image;
+			aiAvatar.style.objectPosition = avatarMeta ? avatarMeta.pos : card.cardPos || "50% 22%";
+		}
 		if (aiSignoff) aiSignoff.textContent = `${card.signer} · 双世界亲签寄语`;
 		if (aiQuote) aiQuote.textContent = `「${card.quote}」`;
 
@@ -2527,8 +2565,9 @@ function initTarotSanctuary(): CleanupFn | null {
 			const scale = Math.max(pw / img.width, ph / img.height);
 			const dw = img.width * scale;
 			const dh = img.height * scale;
-			const dx = px + (pw - dw) / 2;
-			const dy = py + (ph - dh) * 0.22;
+			const [fx, fy] = card.canvasFocus || [0.5, 0.3];
+			const dx = Math.min(px, Math.max(px + pw - dw, px + pw / 2 - dw * fx));
+			const dy = Math.min(py, Math.max(py + ph - dh, py + ph / 2 - dh * fy));
 			ctx.drawImage(img, dx, dy, dw, dh);
 			const scrim = ctx.createLinearGradient(0, py + ph - 220, 0, py + ph);
 			scrim.addColorStop(0, "rgba(6,11,24,0)");
