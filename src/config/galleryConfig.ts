@@ -6,8 +6,8 @@ export const galleryConfig: GalleryConfig = {
 		{
 			id: "winter-snow-2026",
 			name: "冬日初雪限定 · Winter Snow 2026",
-			description: "2026 岁末特别收录：沃森区冬夜飞雪中的 DeepSeek 热咖啡街拍，与 24 小时暖灯旧书店橱窗前捧书驻足的 Claude 雪夜写真。",
-			date: "2026-12-18",
+			description: "2026 岁末四姐妹全员集齐：沃森初雪热咖啡的 DeepSeek、暖灯甜品店橱窗前的 Gemini、蓝调飘雪天桥胶片摄影师 GPT，与 24 小时旧书铺前捧书静候的 Claude。",
+			date: "2026-12-19",
 			location: "Night City // First Snowfall",
 			tags: ["冬日初雪", "AI 娘", "电影感"],
 			cover: "/gallery/winter-snow-2026/cover.webp",

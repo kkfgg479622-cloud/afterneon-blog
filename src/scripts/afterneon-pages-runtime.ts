@@ -2693,6 +2693,853 @@ function initTarotSanctuary(): CleanupFn | null {
 }
 
 // ============================================================================
+// 7. MIDNIGHT NEON ARCADE (/arcade/) — Neko Star Catch + 2077 Breach Protocol
+// ============================================================================
+function initNeonArcade(): CleanupFn | null {
+	const root = document.getElementById("arcade-root");
+	if (!root || root.dataset.arcadeInit === "1") return null;
+	root.dataset.arcadeInit = "1";
+
+	const cleanups: CleanupFn[] = [
+		() => {
+			delete root.dataset.arcadeInit;
+		},
+	];
+
+	const BEST_KEY = "afterneon_arcade_neko_best_v1";
+	const WINS_KEY = "afterneon_arcade_breach_wins_v1";
+
+	let sfxOn = true;
+	let audioCtx: AudioContext | null = null;
+	function playTone(
+		freq: number,
+		dur: number,
+		type: OscillatorType = "triangle",
+		gainPeak = 0.08,
+		endFreq?: number,
+	) {
+		if (!sfxOn) return;
+		try {
+			const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+			if (!Ctx) return;
+			if (!audioCtx) audioCtx = new Ctx();
+			if (audioCtx.state === "suspended") void audioCtx.resume();
+			const t0 = audioCtx.currentTime;
+			const osc = audioCtx.createOscillator();
+			const gain = audioCtx.createGain();
+			osc.type = type;
+			osc.frequency.setValueAtTime(freq, t0);
+			if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+			gain.gain.setValueAtTime(0.0001, t0);
+			gain.gain.linearRampToValueAtTime(gainPeak, t0 + 0.015);
+			gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+			osc.connect(gain);
+			gain.connect(audioCtx.destination);
+			osc.start(t0);
+			osc.stop(t0 + dur + 0.02);
+		} catch {}
+	}
+	cleanups.push(() => {
+		if (audioCtx) {
+			audioCtx.close().catch(() => {});
+			audioCtx = null;
+		}
+	});
+
+	const sfxBtn = document.getElementById("arcade-sfx-toggle");
+	const bestEl = document.getElementById("arcade-neko-best");
+	const winsEl = document.getElementById("arcade-breach-wins");
+	const paneNeko = document.getElementById("arcade-pane-neko");
+	const paneBreach = document.getElementById("arcade-pane-breach");
+	const tabBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-arcade-tab]"));
+
+	let nekoBest = Number.parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0;
+	let breachWins = Number.parseInt(localStorage.getItem(WINS_KEY) || "0", 10) || 0;
+	if (bestEl) bestEl.textContent = String(nekoBest);
+	if (winsEl) winsEl.textContent = String(breachWins);
+
+	const onSfxClick = () => {
+		sfxOn = !sfxOn;
+		if (sfxBtn) {
+			sfxBtn.textContent = sfxOn ? "🔊 合成器音效：开" : "🔇 合成器音效：关";
+			sfxBtn.setAttribute("aria-pressed", String(sfxOn));
+		}
+		if (sfxOn) playTone(660, 0.12, "sine", 0.06, 880);
+	};
+	if (sfxBtn) {
+		sfxBtn.addEventListener("click", onSfxClick);
+		cleanups.push(() => sfxBtn.removeEventListener("click", onSfxClick));
+	}
+
+	// ==================== GAME 1: NEKO STAR CATCH ====================
+	const canvas = document.getElementById("neko-canvas") as HTMLCanvasElement | null;
+	const canvasWrap = document.getElementById("neko-canvas-wrap");
+	const overlay = document.getElementById("neko-overlay");
+	const ovTitle = document.getElementById("neko-ov-title");
+	const ovDesc = document.getElementById("neko-ov-desc");
+	const startBtn = document.getElementById("neko-start-btn");
+	const restartBtn = document.getElementById("neko-restart-btn");
+	const scoreEl = document.getElementById("neko-score");
+	const comboEl = document.getElementById("neko-combo");
+	const hpEl = document.getElementById("neko-hp");
+	const liveNote = document.getElementById("neko-live-note");
+
+	const W = 880;
+	const H = 480;
+	let nekoRunning = false;
+	let nekoRaf = 0;
+	let lastTs = 0;
+	let score = 0;
+	let combo = 0;
+	let hp = 3;
+	let shakeMs = 0;
+	let hurtTimer = 0;
+	let happyTimer = 0;
+	let spawnAccum = 0;
+	let elapsedSec = 0;
+	let playerX = W / 2;
+	let targetX: number | null = null;
+	const keys = { left: false, right: false };
+
+	interface DropItem {
+		x: number;
+		y: number;
+		vy: number;
+		r: number;
+		rot: number;
+		vrot: number;
+		kind: "star" | "taiyaki" | "gold" | "err429";
+	}
+	interface Particle {
+		x: number;
+		y: number;
+		vx: number;
+		vy: number;
+		life: number;
+		maxLife: number;
+		color: string;
+		text?: string;
+	}
+
+	let drops: DropItem[] = [];
+	let particles: Particle[] = [];
+	const bgStars = Array.from({ length: 48 }, (_, i) => ({
+		x: ((i * 197) % W),
+		y: ((i * 113) % (H - 120)),
+		r: (i % 3) * 0.7 + 0.8,
+		phase: i * 0.7,
+	}));
+
+	const imgIdle = new Image();
+	imgIdle.src = "/assets/gemini-pet/starry.webp";
+	const imgHappy = new Image();
+	imgHappy.src = "/assets/gemini-pet/party.webp";
+	const imgHurt = new Image();
+	imgHurt.src = "/assets/gemini-pet/err429.webp";
+
+	function syncNekoHud() {
+		const mult = Math.min(4, 1 + Math.floor(combo / 5));
+		if (scoreEl) scoreEl.textContent = String(score);
+		if (comboEl) comboEl.textContent = `×${mult}${combo >= 3 ? ` (${combo}连)` : ""}`;
+		if (hpEl) hpEl.textContent = "♥".repeat(Math.max(0, hp)) + "♡".repeat(Math.max(0, 3 - hp));
+	}
+
+	function burst(x: number, y: number, color: string, count: number, label?: string) {
+		for (let i = 0; i < count; i++) {
+			const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+			const spd = 70 + Math.random() * 140;
+			particles.push({
+				x,
+				y,
+				vx: Math.cos(ang) * spd,
+				vy: Math.sin(ang) * spd - 40,
+				life: 0.55,
+				maxLife: 0.55,
+				color,
+			});
+		}
+		if (label) {
+			particles.push({
+				x,
+				y: y - 16,
+				vx: 0,
+				vy: -55,
+				life: 0.85,
+				maxLife: 0.85,
+				color,
+				text: label,
+			});
+		}
+	}
+
+	function drawNekoFrame(ctx: CanvasRenderingContext2D, nowSec: number) {
+		ctx.save();
+		if (shakeMs > 0) {
+			const mag = (shakeMs / 240) * 8;
+			ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+		}
+
+		// Night City gradient sky
+		const sky = ctx.createLinearGradient(0, 0, 0, H);
+		sky.addColorStop(0, "#050918");
+		sky.addColorStop(0.65, "#0c1230");
+		sky.addColorStop(1, "#160e2c");
+		ctx.fillStyle = sky;
+		ctx.fillRect(0, 0, W, H);
+
+		// Twinkling stars
+		for (const s of bgStars) {
+			const a = 0.35 + 0.55 * Math.sin(nowSec * 2.2 + s.phase);
+			ctx.fillStyle = `rgba(180, 236, 255, ${a.toFixed(2)})`;
+			ctx.beginPath();
+			ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+			ctx.fill();
+		}
+
+		// Distant cyberpunk skyline silhouette
+		ctx.fillStyle = "rgba(8, 15, 34, 0.86)";
+		const towers = [
+			[20, 120, 62], [95, 165, 50], [160, 90, 74], [260, 145, 55],
+			[340, 185, 68], [440, 115, 80], [545, 160, 60], [630, 195, 72],
+			[725, 130, 65], [805, 155, 64],
+		];
+		for (const [tx, th, tw] of towers) {
+			ctx.fillRect(tx, H - 56 - th, tw, th + 56);
+		}
+
+		// Glowing synthwave horizon deck
+		ctx.fillStyle = "rgba(56, 242, 255, 0.08)";
+		ctx.fillRect(0, H - 56, W, 56);
+		ctx.strokeStyle = "rgba(56, 242, 255, 0.45)";
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		ctx.moveTo(0, H - 56);
+		ctx.lineTo(W, H - 56);
+		ctx.stroke();
+
+		// Falling items
+		for (const d of drops) {
+			ctx.save();
+			ctx.translate(d.x, d.y);
+			ctx.rotate(d.rot);
+			if (d.kind === "star") {
+				ctx.fillStyle = "#5ef5ff";
+				ctx.shadowColor = "#38f2ff";
+				ctx.shadowBlur = 14;
+				ctx.beginPath();
+				for (let i = 0; i < 8; i++) {
+					const rad = i % 2 === 0 ? d.r : d.r * 0.36;
+					const a = (i * Math.PI) / 4;
+					if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+					else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+				}
+				ctx.closePath();
+				ctx.fill();
+			} else if (d.kind === "taiyaki") {
+				ctx.font = "28px 'Segoe UI Emoji', 'Microsoft YaHei', sans-serif";
+				ctx.textAlign = "center";
+				ctx.textBaseline = "middle";
+				ctx.fillText("🐟", 0, 0);
+			} else if (d.kind === "gold") {
+				ctx.fillStyle = "#fde68a";
+				ctx.shadowColor = "#fbbf24";
+				ctx.shadowBlur = 18;
+				ctx.beginPath();
+				ctx.moveTo(0, -d.r);
+				ctx.lineTo(d.r * 0.72, 0);
+				ctx.lineTo(0, d.r);
+				ctx.lineTo(-d.r * 0.72, 0);
+				ctx.closePath();
+				ctx.fill();
+			} else {
+				ctx.fillStyle = "#fb7185";
+				ctx.shadowColor = "#f43f5e";
+				ctx.shadowBlur = 16;
+				ctx.beginPath();
+				ctx.roundRect(-24, -14, 48, 28, 8);
+				ctx.fill();
+				ctx.shadowBlur = 0;
+				ctx.fillStyle = "#ffffff";
+				ctx.font = "bold 13px Consolas, monospace";
+				ctx.textAlign = "center";
+				ctx.textBaseline = "middle";
+				ctx.fillText("429⚡", 0, 1);
+			}
+			ctx.restore();
+		}
+
+		// Player sprite (GeminiPet)
+		const pY = H - 64;
+		const aura = ctx.createRadialGradient(playerX, pY, 8, playerX, pY, 54);
+		aura.addColorStop(0, hurtTimer > 0 ? "rgba(251,113,133,0.45)" : "rgba(192,132,252,0.38)");
+		aura.addColorStop(1, "rgba(56,242,255,0)");
+		ctx.fillStyle = aura;
+		ctx.beginPath();
+		ctx.arc(playerX, pY, 54, 0, Math.PI * 2);
+		ctx.fill();
+
+		const activeSprite = hurtTimer > 0 ? imgHurt : happyTimer > 0 ? imgHappy : imgIdle;
+		if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+			ctx.drawImage(activeSprite, playerX - 44, pY - 46, 88, 88);
+		} else {
+			ctx.fillStyle = "#c084fc";
+			ctx.beginPath();
+			ctx.arc(playerX, pY, 32, 0, Math.PI * 2);
+			ctx.fill();
+		}
+
+		// Particles & floating score labels
+		for (const p of particles) {
+			const alpha = Math.max(0, p.life / p.maxLife);
+			ctx.save();
+			ctx.globalAlpha = alpha;
+			if (p.text) {
+				ctx.fillStyle = p.color;
+				ctx.font = "800 18px Consolas, 'Microsoft YaHei', sans-serif";
+				ctx.textAlign = "center";
+				ctx.fillText(p.text, p.x, p.y);
+			} else {
+				ctx.fillStyle = p.color;
+				ctx.beginPath();
+				ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+				ctx.fill();
+			}
+			ctx.restore();
+		}
+
+		ctx.restore();
+	}
+
+	function endNekoGame() {
+		nekoRunning = false;
+		if (nekoRaf) {
+			cancelAnimationFrame(nekoRaf);
+			nekoRaf = 0;
+		}
+		const isNewBest = score > nekoBest;
+		if (isNewBest) {
+			nekoBest = score;
+			try { localStorage.setItem(BEST_KEY, String(nekoBest)); } catch {}
+			if (bestEl) bestEl.textContent = String(nekoBest);
+			nudgePet("party", `哇啊啊！！接星星刷新最高分 ${score} 分啦！！老板手速封神 ✨`);
+		}
+		if (ovTitle) ovTitle.textContent = isNewBest ? `★ 新纪录诞生：${score} 分！` : `本局得分：${score} 分`;
+		if (ovDesc) {
+			ovDesc.textContent = isNewBest
+				? "太厉害啦！吉米奈已经在右下角替你疯狂撒花打 call 了，要不要再来一局冲更高分？"
+				: `当前最高纪录 ${nekoBest} 分。躲开红色 429 限流闪电、连击接星倍率最高可达 ×4 哦！`;
+		}
+		if (startBtn) startBtn.textContent = "↻ 再来一局";
+		if (overlay) overlay.hidden = false;
+		if (liveNote) liveNote.textContent = `本局结束 · 得分 ${score} · 历史最高 ${nekoBest}`;
+	}
+
+	function startNekoGame() {
+		if (!canvas) return;
+		score = 0;
+		combo = 0;
+		hp = 3;
+		shakeMs = 0;
+		hurtTimer = 0;
+		happyTimer = 0;
+		spawnAccum = 0;
+		elapsedSec = 0;
+		drops = [];
+		particles = [];
+		playerX = W / 2;
+		targetX = null;
+		nekoRunning = true;
+		lastTs = performance.now();
+		if (overlay) overlay.hidden = true;
+		if (liveNote) liveNote.textContent = "游戏进行中！躲开红色 429 闪电，接住星光与鲷鱼烧~";
+		syncNekoHud();
+		playTone(523, 0.12, "triangle", 0.07, 784);
+
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
+
+		const tick = (ts: number) => {
+			if (!nekoRunning) return;
+			const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+			lastTs = ts;
+			elapsedSec += dt;
+			if (shakeMs > 0) shakeMs = Math.max(0, shakeMs - dt * 1000);
+			if (hurtTimer > 0) hurtTimer = Math.max(0, hurtTimer - dt);
+			if (happyTimer > 0) happyTimer = Math.max(0, happyTimer - dt);
+
+			// Move player
+			const moveSpd = 540;
+			if (keys.left) {
+				playerX -= moveSpd * dt;
+				targetX = null;
+			}
+			if (keys.right) {
+				playerX += moveSpd * dt;
+				targetX = null;
+			}
+			if (targetX !== null) {
+				playerX += (targetX - playerX) * Math.min(1, dt * 18);
+			}
+			playerX = Math.max(46, Math.min(W - 46, playerX));
+
+			// Spawn items (gently ramps up speed with elapsed time)
+			const spawnInterval = Math.max(0.28, 0.68 - elapsedSec * 0.006);
+			spawnAccum += dt;
+			while (spawnAccum >= spawnInterval) {
+				spawnAccum -= spawnInterval;
+				const roll = Math.random();
+				const hazardRate = Math.min(0.36, 0.2 + elapsedSec * 0.0025);
+				let kind: DropItem["kind"] = "star";
+				if (roll < hazardRate) kind = "err429";
+				else if (roll > 0.92) kind = "gold";
+				else if (roll > 0.82) kind = "taiyaki";
+				drops.push({
+					x: 42 + Math.random() * (W - 84),
+					y: -26,
+					vy: (170 + Math.random() * 115 + elapsedSec * 2.2) * (kind === "gold" ? 1.2 : 1),
+					r: kind === "gold" ? 18 : 16,
+					rot: Math.random() * Math.PI,
+					vrot: (Math.random() - 0.5) * 3,
+					kind,
+				});
+			}
+
+			// Update drops & collisions
+			const pY = H - 64;
+			for (let i = drops.length - 1; i >= 0; i--) {
+				const d = drops[i];
+				d.y += d.vy * dt;
+				d.rot += d.vrot * dt;
+				const dist = Math.hypot(d.x - playerX, d.y - pY);
+				if (dist < 48) {
+					drops.splice(i, 1);
+					if (d.kind === "err429") {
+						hp -= 1;
+						combo = 0;
+						shakeMs = 240;
+						hurtTimer = 0.7;
+						burst(d.x, d.y, "#fb7185", 12, "429 -1♥");
+						playTone(190, 0.22, "sawtooth", 0.07, 95);
+						syncNekoHud();
+						if (hp <= 0) {
+							drawNekoFrame(ctx, ts / 1000);
+							endNekoGame();
+							return;
+						}
+					} else {
+						combo += 1;
+						const mult = Math.min(4, 1 + Math.floor(combo / 5));
+						const base = d.kind === "gold" ? 60 : d.kind === "taiyaki" ? 30 : 10;
+						const pts = base * mult;
+						score += pts;
+						happyTimer = 0.45;
+						if (d.kind === "taiyaki" && hp < 3) hp += 1;
+						burst(
+							d.x,
+							d.y,
+							d.kind === "gold" ? "#fde68a" : d.kind === "taiyaki" ? "#f472b6" : "#5ef5ff",
+							d.kind === "gold" ? 14 : 8,
+							`+${pts}`,
+						);
+						playTone(d.kind === "gold" ? 880 : d.kind === "taiyaki" ? 740 : 620, 0.14, "sine", 0.06, 1120);
+						syncNekoHud();
+					}
+					continue;
+				}
+				if (d.y > H + 36) {
+					if (d.kind === "star" || d.kind === "gold") combo = 0;
+					drops.splice(i, 1);
+					syncNekoHud();
+				}
+			}
+
+			// Update particles
+			for (let i = particles.length - 1; i >= 0; i--) {
+				const p = particles[i];
+				p.x += p.vx * dt;
+				p.y += p.vy * dt;
+				p.life -= dt;
+				if (p.life <= 0) particles.splice(i, 1);
+			}
+
+			drawNekoFrame(ctx, ts / 1000);
+			nekoRaf = requestAnimationFrame(tick);
+		};
+		nekoRaf = requestAnimationFrame(tick);
+	}
+
+	if (canvas) {
+		const initCtx = canvas.getContext("2d");
+		if (initCtx) drawNekoFrame(initCtx, 0);
+	}
+
+	const onPointerMove = (ev: PointerEvent) => {
+		if (!nekoRunning || !canvasWrap) return;
+		const rect = canvasWrap.getBoundingClientRect();
+		if (rect.width <= 0) return;
+		targetX = ((ev.clientX - rect.left) / rect.width) * W;
+	};
+	const onKeyDown = (ev: KeyboardEvent) => {
+		if (ev.key === "ArrowLeft" || ev.key.toLowerCase() === "a") keys.left = true;
+		if (ev.key === "ArrowRight" || ev.key.toLowerCase() === "d") keys.right = true;
+	};
+	const onKeyUp = (ev: KeyboardEvent) => {
+		if (ev.key === "ArrowLeft" || ev.key.toLowerCase() === "a") keys.left = false;
+		if (ev.key === "ArrowRight" || ev.key.toLowerCase() === "d") keys.right = false;
+	};
+
+	if (canvasWrap) {
+		canvasWrap.addEventListener("pointermove", onPointerMove);
+		canvasWrap.addEventListener("pointerdown", onPointerMove);
+		cleanups.push(() => {
+			canvasWrap.removeEventListener("pointermove", onPointerMove);
+			canvasWrap.removeEventListener("pointerdown", onPointerMove);
+		});
+	}
+	window.addEventListener("keydown", onKeyDown);
+	window.addEventListener("keyup", onKeyUp);
+	cleanups.push(() => {
+		window.removeEventListener("keydown", onKeyDown);
+		window.removeEventListener("keyup", onKeyUp);
+		nekoRunning = false;
+		if (nekoRaf) cancelAnimationFrame(nekoRaf);
+	});
+	if (startBtn) {
+		startBtn.addEventListener("click", startNekoGame);
+		cleanups.push(() => startBtn.removeEventListener("click", startNekoGame));
+	}
+	if (restartBtn) {
+		restartBtn.addEventListener("click", startNekoGame);
+		cleanups.push(() => restartBtn.removeEventListener("click", startNekoGame));
+	}
+
+	// ==================== GAME 2: 2077 BREACH PROTOCOL ====================
+	const HEX_POOL = ["1C", "55", "BD", "E9", "7A", "FF"];
+	const DIFF_CFG = {
+		easy: { targetLen: 3, bufferLen: 5, timeSec: 45, label: "沃森街机节点" },
+		mid: { targetLen: 4, bufferLen: 6, timeSec: 40, label: "康陶内网节点" },
+		hard: { targetLen: 5, bufferLen: 6, timeSec: 35, label: "荒坂塔主节点" },
+	} as const;
+	type DiffKey = keyof typeof DIFF_CFG;
+
+	const AI_VICTORY_LINES = [
+		"DeepSeek // 防火墙绕过完毕，零告警日志。干净利落。",
+		"Gemini (氦基米) // 哇——神级手速！！荒坂节点已经被老板拿捏啦 ✨",
+		"GPT // 路径选择非常优雅，刚好卡在最优缓冲区步数里。",
+		"Claude // 终端绿灯亮起的那一刻，连夜之城的雨声都轻快了些。",
+	];
+
+	const breachGridEl = document.getElementById("breach-grid");
+	const breachTargetEl = document.getElementById("breach-target-seq");
+	const breachBufferEl = document.getElementById("breach-buffer-seq");
+	const breachAxisEl = document.getElementById("breach-axis-label");
+	const breachTimerEl = document.getElementById("breach-timer");
+	const breachStatusEl = document.getElementById("breach-status");
+	const breachHintBtn = document.getElementById("breach-hint-btn");
+	const breachResetBtn = document.getElementById("breach-reset-btn");
+	const diffBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-breach-diff]"));
+
+	let diffKey: DiffKey = "easy";
+	let matrix: string[][] = [];
+	let targetSeq: string[] = [];
+	let solutionPath: Array<[number, number]> = [];
+	let usedSet = new Set<string>();
+	let buffer: string[] = [];
+	let axis: "row" | "col" = "row";
+	let activeIdx = 0;
+	let hintCoord = "";
+	let breachState: "ready" | "playing" | "win" | "fail" = "ready";
+	let breachLeftMs = 45000;
+	let breachTimerId = 0;
+
+	function stopBreachTimer() {
+		if (breachTimerId) {
+			window.clearInterval(breachTimerId);
+			breachTimerId = 0;
+		}
+	}
+
+	function checkSequenceMatch(): number {
+		// Returns length of best prefix matched inside buffer, or targetSeq.length if full contiguous match found
+		for (let start = 0; start <= buffer.length - targetSeq.length; start++) {
+			let ok = true;
+			for (let k = 0; k < targetSeq.length; k++) {
+				if (buffer[start + k] !== targetSeq[k]) {
+					ok = false;
+					break;
+				}
+			}
+			if (ok) return targetSeq.length;
+		}
+		// Partial suffix match at end of buffer for live feedback
+		for (let len = Math.min(buffer.length, targetSeq.length - 1); len >= 1; len--) {
+			let ok = true;
+			for (let k = 0; k < len; k++) {
+				if (buffer[buffer.length - len + k] !== targetSeq[k]) {
+					ok = false;
+					break;
+				}
+			}
+			if (ok) return len;
+		}
+		return 0;
+	}
+
+	function renderBreach() {
+		const cfg = DIFF_CFG[diffKey];
+		if (breachTimerEl) breachTimerEl.textContent = `${(breachLeftMs / 1000).toFixed(1)}s`;
+		if (breachAxisEl) {
+			breachAxisEl.textContent =
+				breachState === "win"
+					? "★ 协议已攻破 (BREACHED)"
+					: breachState === "fail"
+						? "✕ 链路中断 (ABORTED)"
+						: axis === "row"
+							? `当前可选：第 ${activeIdx + 1} 行 (ROW)`
+							: `当前可选：第 ${activeIdx + 1} 列 (COL)`;
+		}
+
+		const matched = checkSequenceMatch();
+		if (breachTargetEl) {
+			breachTargetEl.innerHTML = targetSeq
+				.map((tok, i) => `<span class="breach-token${i < matched ? " is-matched" : ""}">${tok}</span>`)
+				.join("");
+		}
+		if (breachBufferEl) {
+			breachBufferEl.innerHTML = Array.from({ length: cfg.bufferLen }, (_, i) => {
+				const val = buffer[i];
+				return val
+					? `<span class="breach-token">${val}</span>`
+					: `<span class="breach-token is-empty">--</span>`;
+			}).join("");
+		}
+
+		if (breachGridEl) {
+			const cells: string[] = [];
+			for (let r = 0; r < 5; r++) {
+				for (let c = 0; c < 5; c++) {
+					const key = `${r},${c}`;
+					const used = usedSet.has(key);
+					const canPick =
+						!used &&
+						(breachState === "ready" || breachState === "playing") &&
+						((axis === "row" && r === activeIdx) || (axis === "col" && c === activeIdx));
+					const isHint = canPick && hintCoord === key;
+					const cls = `breach-cell${used ? " is-used" : canPick ? " is-active-line" : ""}${isHint ? " is-hint" : ""}`;
+					cells.push(
+						`<button type="button" class="${cls}" data-br="${r}" data-bc="${c}" ${canPick ? "" : "disabled"}>${matrix[r][c]}</button>`,
+					);
+				}
+			}
+			breachGridEl.innerHTML = cells.join("");
+		}
+	}
+
+	function setupBreachPuzzle(newDiff?: DiffKey) {
+		if (newDiff) diffKey = newDiff;
+		stopBreachTimer();
+		const cfg = DIFF_CFG[diffKey];
+
+		// Fill 5x5 matrix randomly first
+		matrix = Array.from({ length: 5 }, () =>
+			Array.from({ length: 5 }, () => HEX_POOL[Math.floor(Math.random() * HEX_POOL.length)]),
+		);
+
+		// Carve a guaranteed-solvable alternating row/col path starting from row 0
+		const path: Array<[number, number]> = [];
+		const visited = new Set<string>();
+		let curAxis: "row" | "col" = "row";
+		let curIdx = 0;
+		for (let step = 0; step < cfg.targetLen; step++) {
+			const candidates: Array<[number, number]> = [];
+			for (let k = 0; k < 5; k++) {
+				const r = curAxis === "row" ? curIdx : k;
+				const c = curAxis === "row" ? k : curIdx;
+				if (!visited.has(`${r},${c}`)) candidates.push([r, c]);
+			}
+			const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+			path.push(chosen);
+			visited.add(`${chosen[0]},${chosen[1]}`);
+			if (curAxis === "row") {
+				curAxis = "col";
+				curIdx = chosen[1];
+			} else {
+				curAxis = "row";
+				curIdx = chosen[0];
+			}
+		}
+
+		solutionPath = path;
+		targetSeq = path.map(([r, c]) => matrix[r][c]);
+		usedSet = new Set();
+		buffer = [];
+		axis = "row";
+		activeIdx = 0;
+		hintCoord = "";
+		breachState = "ready";
+		breachLeftMs = cfg.timeSec * 1000;
+
+		diffBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.breachDiff === diffKey));
+		if (breachStatusEl) {
+			breachStatusEl.className = "breach-status";
+			breachStatusEl.textContent = `目标节点「${cfg.label}」已就绪：请先从第 1 行点选代码，随后在列与行之间交替推进凑出目标序列！`;
+		}
+		renderBreach();
+	}
+
+	function handleBreachCell(r: number, c: number) {
+		if (breachState !== "ready" && breachState !== "playing") return;
+		const key = `${r},${c}`;
+		if (usedSet.has(key)) return;
+		if (axis === "row" && r !== activeIdx) return;
+		if (axis === "col" && c !== activeIdx) return;
+
+		if (breachState === "ready") {
+			breachState = "playing";
+			breachTimerId = window.setInterval(() => {
+				breachLeftMs = Math.max(0, breachLeftMs - 100);
+				if (breachTimerEl) breachTimerEl.textContent = `${(breachLeftMs / 1000).toFixed(1)}s`;
+				if (breachLeftMs <= 0) {
+					stopBreachTimer();
+					breachState = "fail";
+					playTone(160, 0.25, "sawtooth", 0.06, 85);
+					if (breachStatusEl) {
+						breachStatusEl.className = "breach-status is-fail";
+						breachStatusEl.textContent = "✕ 倒计时归零，防火墙已重置链路。点「刷新矩阵」再战一局！";
+					}
+					renderBreach();
+				}
+			}, 100);
+		}
+
+		usedSet.add(key);
+		buffer.push(matrix[r][c]);
+		hintCoord = "";
+		playTone(540 + buffer.length * 60, 0.08, "triangle", 0.05);
+
+		if (axis === "row") {
+			axis = "col";
+			activeIdx = c;
+		} else {
+			axis = "row";
+			activeIdx = r;
+		}
+
+		const matched = checkSequenceMatch();
+		const cfg = DIFF_CFG[diffKey];
+		if (matched >= targetSeq.length) {
+			stopBreachTimer();
+			breachState = "win";
+			breachWins += 1;
+			try { localStorage.setItem(WINS_KEY, String(breachWins)); } catch {}
+			if (winsEl) winsEl.textContent = String(breachWins);
+			const praise = AI_VICTORY_LINES[Math.floor(Math.random() * AI_VICTORY_LINES.length)];
+			if (breachStatusEl) {
+				breachStatusEl.className = "breach-status is-win";
+				breachStatusEl.textContent = `★ 骇入成功（用时 ${(cfg.timeSec - breachLeftMs / 1000).toFixed(1)}s）！ ${praise}`;
+			}
+			playTone(660, 0.14, "sine", 0.07, 1046);
+			nudgePet("cool", `漂亮！！攻破 ${cfg.label} 啦，累计已破解 ${breachWins} 个节点 😎`);
+		} else if (buffer.length >= cfg.bufferLen) {
+			stopBreachTimer();
+			breachState = "fail";
+			playTone(180, 0.22, "sawtooth", 0.06, 95);
+			if (breachStatusEl) {
+				breachStatusEl.className = "breach-status is-fail";
+				breachStatusEl.textContent = "✕ 缓冲区已满且未命中守护序列。点「刷新矩阵」重新规划路径吧！";
+			}
+		}
+		renderBreach();
+	}
+
+	const onBreachClick = (ev: MouseEvent) => {
+		const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-br]");
+		if (!btn || btn.disabled) return;
+		handleBreachCell(Number(btn.dataset.br), Number(btn.dataset.bc));
+	};
+	if (breachGridEl) {
+		breachGridEl.addEventListener("click", onBreachClick);
+		cleanups.push(() => breachGridEl.removeEventListener("click", onBreachClick));
+	}
+
+	const onHintClick = () => {
+		if (breachState !== "ready" && breachState !== "playing") return;
+		const nextStep = solutionPath[buffer.length];
+		if (nextStep) {
+			const [nr, nc] = nextStep;
+			const valid = !usedSet.has(`${nr},${nc}`) && ((axis === "row" && nr === activeIdx) || (axis === "col" && nc === activeIdx));
+			if (valid) {
+				hintCoord = `${nr},${nc}`;
+				renderBreach();
+				playTone(780, 0.09, "sine", 0.05);
+				return;
+			}
+		}
+		// Fallback: highlight any cell matching next needed token on current active line
+		const need = targetSeq[checkSequenceMatch()] || targetSeq[0];
+		for (let k = 0; k < 5; k++) {
+			const r = axis === "row" ? activeIdx : k;
+			const c = axis === "row" ? k : activeIdx;
+			if (!usedSet.has(`${r},${c}`) && matrix[r][c] === need) {
+				hintCoord = `${r},${c}`;
+				renderBreach();
+				playTone(780, 0.09, "sine", 0.05);
+				return;
+			}
+		}
+	};
+	const onResetClick = () => setupBreachPuzzle();
+
+	if (breachHintBtn) {
+		breachHintBtn.addEventListener("click", onHintClick);
+		cleanups.push(() => breachHintBtn.removeEventListener("click", onHintClick));
+	}
+	if (breachResetBtn) {
+		breachResetBtn.addEventListener("click", onResetClick);
+		cleanups.push(() => breachResetBtn.removeEventListener("click", onResetClick));
+	}
+	diffBtns.forEach((btn) => {
+		const h = () => {
+			const k = btn.dataset.breachDiff as DiffKey | undefined;
+			if (k && DIFF_CFG[k]) setupBreachPuzzle(k);
+		};
+		btn.addEventListener("click", h);
+		cleanups.push(() => btn.removeEventListener("click", h));
+	});
+
+	// Tab Switching
+	tabBtns.forEach((btn) => {
+		const h = () => {
+			const t = btn.dataset.arcadeTab;
+			tabBtns.forEach((b) => {
+				const active = b === btn;
+				b.classList.toggle("is-active", active);
+				b.setAttribute("aria-selected", String(active));
+			});
+			if (paneNeko) paneNeko.hidden = t !== "neko";
+			if (paneBreach) paneBreach.hidden = t !== "breach";
+			if (t !== "neko" && nekoRunning) {
+				nekoRunning = false;
+				if (nekoRaf) {
+					cancelAnimationFrame(nekoRaf);
+					nekoRaf = 0;
+				}
+				if (overlay) overlay.hidden = false;
+			}
+		};
+		btn.addEventListener("click", h);
+		cleanups.push(() => btn.removeEventListener("click", h));
+	});
+
+	cleanups.push(stopBreachTimer);
+	setupBreachPuzzle("easy");
+
+	return () => {
+		for (const fn of cleanups.splice(0)) fn();
+	};
+}
+
+// ============================================================================
 // GLOBAL LIFECYCLE MOUNT (Initial Load + Swup SPA Transitions)
 // ============================================================================
 const runtime: RuntimeState = window.__afterneonPagesRuntime || {
@@ -2723,6 +3570,8 @@ function mountActivePages() {
 	if (c5) runtime.cleanups.push(c5);
 	const c6 = initTarotSanctuary();
 	if (c6) runtime.cleanups.push(c6);
+	const c7 = initNeonArcade();
+	if (c7) runtime.cleanups.push(c7);
 	if (window.location.pathname.indexOf("/aether") === 0) {
 		unlockPassportStamp("gallery-lightbox");
 	}

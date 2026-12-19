@@ -1,0 +1,121 @@
+---
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+
+const title = "午夜霓虹游乐厅 · NEON ARCADE";
+const description =
+	"在 AFTER // NEON 摸鱼解压：操控吉米奈接住夜之城星尘与鲷鱼烧，或者挑战《赛博朋克 2077》经典黑客协议矩阵破解！";
+---
+
+<MainGridLayout title={title} description={description}>
+	<section id="arcade-root" class="arcade-shell onload-animation">
+		<header class="arcade-hero">
+			<div class="arcade-hero-top">
+				<div>
+					<div class="arcade-kicker">
+						<span class="arcade-dot" aria-hidden="true"></span>
+						<span>AFTER // NEON · MIDNIGHT ARCADE v2.3</span>
+					</div>
+					<h1 class="arcade-title">午夜霓虹游乐厅 // NEON ARCADE</h1>
+					<p class="arcade-sub">
+						逛累了文章和相册？来打两局纯前端赛博小游戏解压吧！支持桌面键鼠与手机触屏，破纪录还能触发吉米奈亲自撒花庆祝~
+					</p>
+				</div>
+				<button type="button" id="arcade-sfx-toggle" class="arcade-sfx-btn" aria-pressed="true">
+					🔊 合成器音效：开
+				</button>
+			</div>
+
+			<div class="arcade-controls-bar">
+				<div class="arcade-tabs" role="tablist" aria-label="游戏切换">
+					<button type="button" class="arcade-tab is-active" data-arcade-tab="neko" role="tab" aria-selected="true">
+						🐱 氦基米接星星
+					</button>
+					<button type="button" class="arcade-tab" data-arcade-tab="breach" role="tab" aria-selected="false">
+						⚡ 2077 黑客协议破解
+					</button>
+				</div>
+				<div class="neko-stats">
+					<span class="neko-pill is-gold">接星最高分 <strong id="arcade-neko-best">0</strong></span>
+					<span class="neko-pill">已攻破节点 <strong id="arcade-breach-wins">0</strong></span>
+				</div>
+			</div>
+		</header>
+
+		<!-- GAME 1: NEKO STAR CATCH -->
+		<div id="arcade-pane-neko" class="arcade-panel">
+			<div class="neko-hud">
+				<div class="neko-stats">
+					<span class="neko-pill">当前得分 <strong id="neko-score">0</strong></span>
+					<span class="neko-pill is-gold">连击倍率 <strong id="neko-combo">×1</strong></span>
+					<span class="neko-pill is-hp">护盾 <strong id="neko-hp">♥♥♥</strong></span>
+				</div>
+				<button type="button" id="neko-restart-btn" class="arcade-btn is-ghost">↻ 重新开局</button>
+			</div>
+
+			<div id="neko-canvas-wrap" class="neko-canvas-wrap">
+				<canvas id="neko-canvas" class="neko-canvas" width="880" height="480"></canvas>
+
+				<div id="neko-overlay" class="neko-overlay">
+					<h3 id="neko-ov-title">✦ 帮氦基米接住夜之城的星尘吧！</h3>
+					<p id="neko-ov-desc">
+						左右移动操控吉米奈接住掉落的星光与热乎鲷鱼烧，小心躲开红色 429 限流闪电！连击越高分数翻倍越快。
+					</p>
+					<div class="neko-legend">
+						<span>✦ 极光星 +10</span>
+						<span>🐟 鲷鱼烧 +30 &amp; 回盾</span>
+						<span>🎴 星缄金签 +60</span>
+						<span>⚡ 429 闪电 -1 护盾</span>
+					</div>
+					<button type="button" id="neko-start-btn" class="arcade-btn">▶ 开始接星星</button>
+				</div>
+			</div>
+
+			<div class="neko-footer-tip">
+				<span>操控：鼠标在画布内左右滑动 / 键盘 ← → 或 A D / 手机直接手指拖动</span>
+				<span id="neko-live-note">待机中 · 点击开始挑战夜之城高分榜</span>
+			</div>
+		</div>
+
+		<!-- GAME 2: 2077 BREACH PROTOCOL -->
+		<div id="arcade-pane-breach" class="arcade-panel" hidden>
+			<div class="breach-top">
+				<div class="breach-diffs" role="group" aria-label="骇入难度">
+					<button type="button" class="breach-diff-btn is-active" data-breach-diff="easy">初级 · 沃森街机 (3码)</button>
+					<button type="button" class="breach-diff-btn" data-breach-diff="mid">资深 · 康陶内网 (4码)</button>
+					<button type="button" class="breach-diff-btn" data-breach-diff="hard">核心 · 荒坂主节点 (5码)</button>
+				</div>
+				<div class="neko-stats">
+					<span class="neko-pill is-gold">剩余时间 <strong id="breach-timer">45.0s</strong></span>
+					<button type="button" id="breach-hint-btn" class="arcade-btn is-ghost">💡 提示下一步</button>
+					<button type="button" id="breach-reset-btn" class="arcade-btn is-ghost">↻ 刷新矩阵</button>
+				</div>
+			</div>
+
+			<div class="breach-layout">
+				<div class="breach-matrix-card">
+					<div class="breach-matrix-head">
+						<span>CODE MATRIX // 5×5</span>
+						<span id="breach-axis-label">当前可选：第 1 行 (ROW)</span>
+					</div>
+					<div id="breach-grid" class="breach-grid"></div>
+				</div>
+
+				<div class="breach-side">
+					<div class="breach-box">
+						<div class="breach-box-label">DAEMON TARGET // 需要按顺序凑出的守护进程序列</div>
+						<div id="breach-target-seq" class="breach-seq-row"></div>
+					</div>
+
+					<div class="breach-box">
+						<div class="breach-box-label">BUFFER // 你的骇入缓冲区（每轮在行与列之间交替点选）</div>
+						<div id="breach-buffer-seq" class="breach-seq-row"></div>
+					</div>
+
+					<div id="breach-status" class="breach-status">
+						协议待命：请先从顶部高亮的第 1 行中任选一个代码开始骇入（点击首个代码后才开始倒计时）。
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</MainGridLayout>

@@ -49,6 +49,7 @@
 			<button type="button" data-cmd="ping gpt">ping gpt</button>
 			<button type="button" data-cmd="ping claude">ping claude</button>
 			<button type="button" data-cmd="tarot">tarot</button>
+			<button type="button" data-cmd="arcade">arcade</button>
 			<button type="button" data-cmd="passport">passport</button>
 			<button type="button" data-cmd="vespera">vespera</button>
 			<button type="button" data-cmd="matrix">matrix</button>
@@ -214,6 +215,7 @@
 				appendLine('  <b>squad / ls</b>         查看四位 AI 娘与全站板块导航');
 				appendLine('  <b>ping &lt;name&gt;</b>        呼叫 deepseek / gemini / gpt / claude 对暗号');
 				appendLine('  <b>tarot</b>              立即抽取一条终端微签，或前往 /tarot/ 完整抽签页');
+				appendLine('  <b>arcade / game</b>      进入午夜霓虹游乐厅（氦基米接星星 &amp; 2077 骇入）');
 				appendLine('  <b>passport</b>           查看双世界探索护照进度并打开面板');
 				appendLine('  <b>vespera / 1377</b>     触发哥特花窗光门穿越至《CODEX VESPERA》');
 				appendLine('  <b>2077 / map</b>         跃迁至夜之城 2077 战术地图');
@@ -244,6 +246,7 @@
 					'<a href="/night-city/" data-term-nav>夜之城地图</a> · ' +
 					'<a href="/ai-badges/" data-term-nav>AI娘工牌室</a> · ' +
 					'<a href="/tarot/" data-term-nav>每日一签</a> · ' +
+					'<a href="/arcade/" data-term-nav>霓虹游乐厅</a> · ' +
 					'<a href="/before-neon/" data-term-nav data-term-portal>星缄古卷(1377)</a> · ' +
 					'<a href="/gallery/" data-term-nav>光影相册</a> · ' +
 					'<a href="/guestbook/" data-term-nav>午夜留言墙</a>'
@@ -275,6 +278,12 @@
 				var pick = MINI_FORTUNES[Math.floor(Math.random() * MINI_FORTUNES.length)];
 				appendLine('<span class="t-gold">' + esc(pick) + '</span>');
 				appendLine('→ <a href="/tarot/" data-term-nav>点击进入 /tarot/ 翻开完整 3D 星缄塔罗并导出 PNG 签卡</a>');
+				return;
+			}
+
+			if (cmd === "arcade" || cmd === "game" || cmd === "play") {
+				appendLine('<span class="t-cyan">🎮 正在启动午夜霓虹游乐厅（氦基米接星星 + 2077 黑客协议）…</span>');
+				setTimeout(function () { navigateTo("/arcade/", false); }, 320);
 				return;
 			}
 

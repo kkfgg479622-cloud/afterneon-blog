@@ -13,6 +13,7 @@
 		<button id="gp-dock-pat" type="button" class="gp-dock-btn" title="摸摸头">♥</button>
 		<button id="gp-dock-mood" type="button" class="gp-dock-btn" title="换一个表情">✦</button>
 		<button id="gp-dock-tarot" type="button" class="gp-dock-btn" title="AI 娘每日一签">🔮</button>
+		<button id="gp-dock-arcade" type="button" class="gp-dock-btn" title="午夜霓虹游乐厅">🎮</button>
 		<button id="gp-dock-term" type="button" class="gp-dock-btn" title="打开赛博终端 (Ctrl+K)">&gt;_</button>
 		<button id="gp-dock-persona" type="button" class="gp-dock-btn" title="切换呆萌/文艺人设">文</button>
 		<button id="gp-dock-peek" type="button" class="gp-dock-btn" title="暗中观察收起">—</button>
@@ -561,6 +562,7 @@
 	var btnPat = document.getElementById("gp-dock-pat");
 	var btnMood = document.getElementById("gp-dock-mood");
 	var btnTarot = document.getElementById("gp-dock-tarot");
+	var btnArcade = document.getElementById("gp-dock-arcade");
 	var btnTerm = document.getElementById("gp-dock-term");
 	var btnPeek = document.getElementById("gp-dock-peek");
 	var btnHide = document.getElementById("gp-dock-hide");
@@ -572,6 +574,14 @@
 			window.swup.navigate("/tarot/");
 		} else {
 			window.location.href = "/tarot/";
+		}
+	});
+	if (btnArcade) btnArcade.addEventListener("click", function (e) {
+		e.stopPropagation();
+		if (window.swup && typeof window.swup.navigate === "function") {
+			window.swup.navigate("/arcade/");
+		} else {
+			window.location.href = "/arcade/";
 		}
 	});
 	if (btnTerm) btnTerm.addEventListener("click", function (e) {
@@ -644,6 +654,11 @@
 			mood: "idea",
 			cute: "午夜星缄塔罗开业啦！快翻开今天的命定签，看看是谁给你亲签的 🔮",
 			poetic: "牌背星盘已开始缓慢旋转，愿今天的启示温柔照亮你的前路。"
+		},
+		"/arcade": {
+			mood: "party",
+			cute: "哇——午夜霓虹游乐厅开张啦！快来帮我接星星或者破荒坂防火墙呀 🎮✨",
+			poetic: "霓虹街机屏幕亮起，在深夜里来一局轻松的星尘捕手与协议破解吧。"
 		},
 		"/gallery": {
 			mood: "detective",

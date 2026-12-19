@@ -24,6 +24,23 @@ export type BlogChangelogEntry = {
  */
 export const blogChangelogEntries: BlogChangelogEntry[] = [
 	{
+		date: "2026-12-19",
+		version: "v2.3.0",
+		displayDate: "2026.12.19",
+		kind: "彩蛋与画集",
+		title: "午夜霓虹游乐厅 (/arcade/) 开张与《冬日初雪限定》四姐妹全员集齐",
+		summary:
+			"上线独立双游戏解压板块 /arcade/（《氦基米接星星》+《2077 黑客协议破解》），补全 DeepSeek / Gemini / GPT / Claude 四位 AI 娘冬日初雪限定专辑，并发布冬夜随笔与塔罗人脸精准居中修复。",
+		details: [
+			"新增独立板块 /arcade/ 午夜霓虹游乐厅：纯前端 Canvas 60fps 街机《氦基米接星星》（含 Web Audio 合成器音效、连击倍率与本地最高分）及三档难度《2077 黑客协议破解》矩阵小游戏，完整接入 Swup 持久运行时与清理机制。",
+			"相册馆《冬日初雪限定 · Winter Snow 2026》补齐 Gemini 甜品店橱窗与 GPT 飘雪天桥写真，正式达成四姐妹统一胶片风格全员合集。",
+			"修复 /tarot/ 在 Swup 无刷新切页下的挂载问题，并为全部 12 张塔罗签面与亲签圆形头像校准人脸中心坐标。",
+			"在导航「随笔」菜单、Ctrl+K 隐藏赛博终端（arcade 指令）与吉米奈桌宠悬浮栏新增游乐厅快捷入口，并发布随笔《冬夜手记》。",
+		],
+		tags: ["霓虹游乐厅", "冬日初雪", "AI 娘", "吉米奈", "小站日志"],
+		tone: "feature",
+	},
+	{
 		date: "2026-12-18",
 		version: "v2.2.0",
 		displayDate: "2026.12.18",
