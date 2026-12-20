@@ -580,18 +580,18 @@
 
 .synth-row {
 	display: grid;
-	grid-template-columns: 112px repeat(16, minmax(26px, 1fr));
-	gap: 0.3rem;
+	grid-template-columns: 94px repeat(16, minmax(0, 1fr));
+	gap: 0.24rem;
 	align-items: center;
-	min-width: 610px;
+	min-width: 520px;
 }
 
 .synth-track-label {
 	font-family: ui-monospace, Consolas, monospace;
-	font-size: 0.74rem;
+	font-size: 0.7rem;
 	font-weight: 700;
 	color: #d0e8f8;
-	padding-right: 0.35rem;
+	padding-right: 0.25rem;
 	white-space: nowrap;
 }
 
