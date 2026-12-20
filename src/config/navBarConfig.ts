@@ -38,6 +38,9 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			// 午夜霓虹游乐厅
 			LinkPresets.Arcade,
 
+			// 深海演化生态缸
+			LinkPresets.Abyssal,
+
 			// 站点演进日志
 			LinkPresets.BlogChangelog,
 		],
@@ -197,6 +200,12 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		name: "霓虹游乐厅",
 		url: "/arcade/",
 		icon: "material-symbols:sports-esports-rounded",
+	},
+	Abyssal: {
+		name: "深海生态缸",
+		url: "/abyssal/",
+		external: true,
+		icon: "material-symbols:water-drop-rounded",
 	},
 	Bills: {
 		name: "账单",

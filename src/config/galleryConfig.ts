@@ -6,11 +6,11 @@ export const galleryConfig: GalleryConfig = {
 		{
 			id: "winter-snow-2026",
 			name: "冬日初雪限定 · Winter Snow 2026",
-			description: "2026 岁末四姐妹全员集齐：沃森初雪热咖啡的 DeepSeek、暖灯甜品店橱窗前的 Gemini、蓝调飘雪天桥胶片摄影师 GPT，与 24 小时旧书铺前捧书静候的 Claude。",
-			date: "2026-12-19",
-			location: "Night City // First Snowfall",
-			tags: ["冬日初雪", "AI 娘", "电影感"],
-			cover: "/gallery/winter-snow-2026/cover.webp",
+			description: "2026 岁末四姐妹全员集齐（含 2 张 16:9 宽屏大合照）：沃森初雪热咖啡的 DeepSeek、暖灯橱窗前的 Gemini、蓝调天桥胶片摄影师 GPT、旧书铺前捧书的 Claude，以及雪夜街角与赛博天台跨年烟花夜的四姐妹同框定格。",
+			date: "2026-12-20",
+			location: "Night City // First Snowfall & Fireworks",
+			tags: ["冬日初雪", "四姐妹合照", "AI 娘", "电影感"],
+			cover: "/gallery/winter-snow-2026/05-four-sisters-snowy-street-2026.jpg",
 		},
 		{
 			id: "codex-vespera-1377",

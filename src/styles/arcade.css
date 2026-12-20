@@ -472,6 +472,214 @@
 	color: #ffe4e6;
 }
 
+/* ==================== GAME 3: MIDNIGHT BEAT DECK ==================== */
+.synth-top {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.synth-presets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+}
+
+.synth-preset-btn {
+	padding: 0.4rem 0.8rem;
+	border-radius: 999px;
+	border: 1px solid rgba(148, 163, 184, 0.28);
+	background: rgba(15, 23, 42, 0.72);
+	color: #c2d8ee;
+	font-size: 0.78rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all 0.16s ease;
+}
+
+.synth-preset-btn:hover {
+	border-color: rgba(56, 242, 255, 0.55);
+	color: #ffffff;
+}
+
+.synth-preset-btn.is-active {
+	border-color: #38f2ff;
+	background: rgba(56, 242, 255, 0.18);
+	color: #e6fcff;
+	box-shadow: 0 0 14px rgba(56, 242, 255, 0.25);
+}
+
+.synth-transport {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.synth-bpm-box {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.38rem 0.75rem;
+	border-radius: 0.6rem;
+	border: 1px solid rgba(56, 242, 255, 0.28);
+	background: rgba(8, 16, 30, 0.82);
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 0.76rem;
+	color: #a5d8ee;
+}
+
+.synth-bpm-box input[type="range"] {
+	width: 82px;
+	accent-color: #38f2ff;
+	cursor: pointer;
+}
+
+.synth-bpm-box strong {
+	min-width: 2.1rem;
+	text-align: right;
+	color: #67f3ff;
+}
+
+.synth-viz-wrap {
+	position: relative;
+	border-radius: 0.85rem;
+	overflow: hidden;
+	border: 1px solid rgba(56, 242, 255, 0.26);
+	background: linear-gradient(180deg, rgba(4, 11, 24, 0.96), rgba(9, 18, 36, 0.92));
+	margin-bottom: 0.95rem;
+}
+
+.synth-viz-canvas {
+	display: block;
+	width: 100%;
+	height: 88px;
+}
+
+.synth-now-label {
+	position: absolute;
+	top: 8px;
+	left: 12px;
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 0.7rem;
+	letter-spacing: 0.1em;
+	color: rgba(154, 232, 252, 0.78);
+	pointer-events: none;
+}
+
+.synth-grid {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	overflow-x: auto;
+	padding-bottom: 0.25rem;
+}
+
+.synth-row {
+	display: grid;
+	grid-template-columns: 112px repeat(16, minmax(26px, 1fr));
+	gap: 0.3rem;
+	align-items: center;
+	min-width: 610px;
+}
+
+.synth-track-label {
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 0.74rem;
+	font-weight: 700;
+	color: #d0e8f8;
+	padding-right: 0.35rem;
+	white-space: nowrap;
+}
+
+.synth-pad {
+	height: 32px;
+	border-radius: 0.42rem;
+	border: 1px solid rgba(148, 163, 184, 0.2);
+	background: rgba(12, 22, 40, 0.74);
+	cursor: pointer;
+	transition: transform 0.1s ease, background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.synth-pad.is-beat-mark {
+	background: rgba(24, 38, 66, 0.82);
+}
+
+.synth-pad:hover {
+	border-color: rgba(148, 228, 255, 0.55);
+	transform: translateY(-1px);
+}
+
+.synth-pad.is-on {
+	background: var(--pad-color, #38f2ff);
+	border-color: rgba(255, 255, 255, 0.65);
+	box-shadow: 0 0 12px var(--pad-glow, rgba(56, 242, 255, 0.45));
+}
+
+.synth-pad.is-playing {
+	outline: 2px solid #ffffff;
+	outline-offset: -1px;
+	transform: scale(1.06);
+}
+
+/* ==================== ABYSSAL DISH LAB PROMO ==================== */
+.abyssal-promo {
+	margin-top: 1.25rem;
+	padding: 1.2rem 1.35rem;
+	border-radius: 1.05rem;
+	border: 1px solid rgba(56, 242, 255, 0.32);
+	background:
+		radial-gradient(circle at 12% 20%, rgba(56, 242, 255, 0.14), transparent 46%),
+		radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.14), transparent 48%),
+		rgba(5, 14, 28, 0.88);
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 1rem;
+}
+
+.abyssal-promo-copy {
+	max-width: 640px;
+}
+
+.abyssal-promo-tag {
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 0.72rem;
+	letter-spacing: 0.14em;
+	color: #5ef2d6;
+	margin-bottom: 0.3rem;
+}
+
+.abyssal-promo-copy h2 {
+	font-size: 1.15rem;
+	font-weight: 800;
+	color: #eef9ff;
+	margin-bottom: 0.35rem;
+}
+
+.abyssal-promo-copy p {
+	font-size: 0.86rem;
+	line-height: 1.65;
+	color: #b4d4ea;
+}
+
+.abyssal-promo-copy code {
+	padding: 0.08rem 0.36rem;
+	border-radius: 0.35rem;
+	background: rgba(56, 242, 255, 0.12);
+	color: #84f4ff;
+	font-size: 0.82rem;
+}
+
+.abyssal-launch-btn {
+	text-decoration: none;
+	white-space: nowrap;
+}
+
 @media (max-width: 860px) {
 	.breach-layout {
 		grid-template-columns: 1fr;

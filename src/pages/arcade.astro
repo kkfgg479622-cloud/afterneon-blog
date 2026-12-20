@@ -13,11 +13,11 @@ const description =
 				<div>
 					<div class="arcade-kicker">
 						<span class="arcade-dot" aria-hidden="true"></span>
-						<span>AFTER // NEON · MIDNIGHT ARCADE v2.3</span>
+						<span>AFTER // NEON · MIDNIGHT ARCADE v2.4</span>
 					</div>
 					<h1 class="arcade-title">午夜霓虹游乐厅 // NEON ARCADE</h1>
 					<p class="arcade-sub">
-						逛累了文章和相册？来打两局纯前端赛博小游戏解压吧！支持桌面键鼠与手机触屏，破纪录还能触发吉米奈亲自撒花庆祝~
+						逛累了文章和相册？来玩三台纯前端赛博机台解压吧：接住夜之城星尘、骇入 2077 协议矩阵，或用四位 AI 娘预设编一段午夜 Synthwave 电波节奏~
 					</p>
 				</div>
 				<button type="button" id="arcade-sfx-toggle" class="arcade-sfx-btn" aria-pressed="true">
@@ -32,6 +32,9 @@ const description =
 					</button>
 					<button type="button" class="arcade-tab" data-arcade-tab="breach" role="tab" aria-selected="false">
 						⚡ 2077 黑客协议破解
+					</button>
+					<button type="button" class="arcade-tab" data-arcade-tab="synth" role="tab" aria-selected="false">
+						🎹 午夜电波合成器
 					</button>
 				</div>
 				<div class="neko-stats">
@@ -117,5 +120,53 @@ const description =
 				</div>
 			</div>
 		</div>
+
+		<!-- GAME 3: MIDNIGHT BEAT DECK (16-STEP WEB AUDIO SYNTHWAVE SEQUENCER) -->
+		<div id="arcade-pane-synth" class="arcade-panel" hidden>
+			<div class="synth-top">
+				<div class="synth-presets" role="group" aria-label="AI 娘风格预设">
+					<button type="button" class="synth-preset-btn is-active" data-synth-preset="gemini">✦ Gemini · 星空电波</button>
+					<button type="button" class="synth-preset-btn" data-synth-preset="deepseek">◈ DeepSeek · 蓝调脉冲</button>
+					<button type="button" class="synth-preset-btn" data-synth-preset="gpt">◉ GPT · 银月胶片</button>
+					<button type="button" class="synth-preset-btn" data-synth-preset="claude">❋ Claude · 旧书店 Lo-Fi</button>
+				</div>
+				<div class="synth-transport">
+					<button type="button" id="synth-play-btn" class="arcade-btn">▶ 播放电波</button>
+					<label class="synth-bpm-box">
+						<span>BPM</span>
+						<input type="range" id="synth-bpm" min="72" max="148" value="122" />
+						<strong id="synth-bpm-val">122</strong>
+					</label>
+					<button type="button" id="synth-rand-btn" class="arcade-btn is-ghost">🎲 灵感随机</button>
+					<button type="button" id="synth-clear-btn" class="arcade-btn is-ghost">🧹 清空</button>
+				</div>
+			</div>
+
+			<div class="synth-viz-wrap">
+				<canvas id="synth-viz-canvas" class="synth-viz-canvas" width="880" height="96"></canvas>
+				<span id="synth-now-label" class="synth-now-label">PRESET // GEMINI STARLIGHT WAVE · 122 BPM</span>
+			</div>
+
+			<div id="synth-grid" class="synth-grid" aria-label="16 步霓虹鼓机与合成器矩阵"></div>
+
+			<div class="neko-footer-tip">
+				<span>玩法：点击格子自由点亮/熄灭音符，或一键切换四位 AI 娘专属编曲预设（纯原生 Web Audio 实时合成，零外部音频文件）</span>
+				<span id="synth-step-readout">STEP 01 / 16</span>
+			</div>
+		</div>
+
+		<!-- FEATURED LAB PORTAL: ABYSSAL DISH v2.0 -->
+		<aside class="abyssal-promo">
+			<div class="abyssal-promo-copy">
+				<div class="abyssal-promo-tag">NEURAL AQUARIUM // 独立深海实验室</div>
+				<h2>🌊 Abyssal Dish v2.0 · 深海微型演化电子鱼缸</h2>
+				<p>
+					原生 HTML5 Canvas 2D + 纯 TypeScript 驱动的微型演化缸：每只发光脊椎生物自带 130 参数 <code>10→6→4</code> Elman 回环大脑，支持点击跟拍活体显微镜、同族血脉全缸高亮、<code>Shift+点击</code> 投藻刺激与深海水下声景。
+				</p>
+			</div>
+			<a href="/abyssal/" data-no-swup target="_blank" rel="noopener" class="arcade-btn abyssal-launch-btn">
+				潜入深海生态缸 ↗
+			</a>
+		</aside>
 	</section>
 </MainGridLayout>

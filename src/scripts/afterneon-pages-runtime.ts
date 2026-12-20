@@ -2751,6 +2751,7 @@ function initNeonArcade(): CleanupFn | null {
 	const winsEl = document.getElementById("arcade-breach-wins");
 	const paneNeko = document.getElementById("arcade-pane-neko");
 	const paneBreach = document.getElementById("arcade-pane-breach");
+	const paneSynth = document.getElementById("arcade-pane-synth");
 	const tabBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-arcade-tab]"));
 
 	let nekoBest = Number.parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0;
@@ -3507,6 +3508,368 @@ function initNeonArcade(): CleanupFn | null {
 		cleanups.push(() => btn.removeEventListener("click", h));
 	});
 
+	// ==================== GAME 3: MIDNIGHT BEAT DECK (16-STEP SYNTH) ====================
+	const synthGridEl = document.getElementById("synth-grid");
+	const synthVizCanvas = document.getElementById("synth-viz-canvas") as HTMLCanvasElement | null;
+	const synthPlayBtn = document.getElementById("synth-play-btn");
+	const synthBpmInput = document.getElementById("synth-bpm") as HTMLInputElement | null;
+	const synthBpmVal = document.getElementById("synth-bpm-val");
+	const synthRandBtn = document.getElementById("synth-rand-btn");
+	const synthClearBtn = document.getElementById("synth-clear-btn");
+	const synthNowLabel = document.getElementById("synth-now-label");
+	const synthStepReadout = document.getElementById("synth-step-readout");
+	const synthPresetBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-synth-preset]"));
+
+	const SYNTH_TRACKS = [
+		{ id: "lead", label: "LEAD · 星轨", color: "#38f2ff", glow: "rgba(56,242,255,0.55)", notes: [523.25, 587.33, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33] },
+		{ id: "arp", label: "ARP  · 霓虹", color: "#c084fc", glow: "rgba(192,132,252,0.55)", notes: [329.63, 392.0, 493.88, 523.25, 392.0, 493.88, 587.33, 493.88] },
+		{ id: "bass", label: "BASS · 深海", color: "#fbbf24", glow: "rgba(251,191,36,0.5)", notes: [110.0, 110.0, 130.81, 130.81, 98.0, 98.0, 146.83, 130.81] },
+		{ id: "snare", label: "SNARE· 胶片", color: "#fb7185", glow: "rgba(251,113,133,0.5)", notes: [220] },
+		{ id: "kick", label: "KICK · 底鼓", color: "#4ade80", glow: "rgba(74,222,128,0.5)", notes: [140] },
+	] as const;
+
+	const SYNTH_PRESETS: Record<string, { name: string; bpm: number; pattern: number[][] }> = {
+		gemini: {
+			name: "GEMINI STARLIGHT WAVE",
+			bpm: 122,
+			pattern: [
+				[1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0],
+				[0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0],
+				[1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1],
+				[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+				[1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0],
+			],
+		},
+		deepseek: {
+			name: "DEEPSEEK CYAN PULSE",
+			bpm: 112,
+			pattern: [
+				[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+				[1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+				[1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+				[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+				[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+			],
+		},
+		gpt: {
+			name: "GPT SILVER FILM",
+			bpm: 96,
+			pattern: [
+				[0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0],
+				[1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+				[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+				[0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0],
+				[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0],
+			],
+		},
+		claude: {
+			name: "CLAUDE AMBER LO-FI",
+			bpm: 84,
+			pattern: [
+				[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+				[0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+				[1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0],
+				[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+				[1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0],
+			],
+		},
+	};
+
+	const synthGridState: boolean[][] = SYNTH_TRACKS.map(() => Array.from({ length: 16 }, () => false));
+	const synthPadEls: HTMLButtonElement[][] = [];
+	const vizBars = new Float32Array(32);
+	let synthBpm = 122;
+	let synthPresetName = SYNTH_PRESETS.gemini.name;
+	let synthPlaying = false;
+	let synthStep = 0;
+	let synthTimer: number | null = null;
+	let synthVizRaf = 0;
+
+	function ensureSynthAudio(): AudioContext | null {
+		try {
+			const Ctx =
+				window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+			if (!Ctx) return null;
+			if (!audioCtx) audioCtx = new Ctx();
+			if (audioCtx.state === "suspended") void audioCtx.resume();
+			return audioCtx;
+		} catch {
+			return null;
+		}
+	}
+
+	function triggerSynthTrack(trackIdx: number, stepIdx: number) {
+		const ctx = ensureSynthAudio();
+		if (!ctx) return;
+		const t0 = ctx.currentTime;
+		const track = SYNTH_TRACKS[trackIdx];
+
+		if (track.id === "kick") {
+			const osc = ctx.createOscillator();
+			const gain = ctx.createGain();
+			osc.type = "sine";
+			osc.frequency.setValueAtTime(148, t0);
+			osc.frequency.exponentialRampToValueAtTime(42, t0 + 0.14);
+			gain.gain.setValueAtTime(0.28, t0);
+			gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+			osc.connect(gain);
+			gain.connect(ctx.destination);
+			osc.start(t0);
+			osc.stop(t0 + 0.24);
+		} else if (track.id === "snare") {
+			const len = Math.floor(ctx.sampleRate * 0.14);
+			const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+			const data = buf.getChannelData(0);
+			for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+			const src = ctx.createBufferSource();
+			src.buffer = buf;
+			const filt = ctx.createBiquadFilter();
+			filt.type = "highpass";
+			filt.frequency.setValueAtTime(1100, t0);
+			const gain = ctx.createGain();
+			gain.gain.setValueAtTime(0.14, t0);
+			gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+			src.connect(filt);
+			filt.connect(gain);
+			gain.connect(ctx.destination);
+			src.start(t0);
+		} else if (track.id === "bass") {
+			const freq = track.notes[Math.floor(stepIdx / 2) % track.notes.length];
+			const osc = ctx.createOscillator();
+			const filt = ctx.createBiquadFilter();
+			const gain = ctx.createGain();
+			osc.type = "sawtooth";
+			osc.frequency.setValueAtTime(freq, t0);
+			filt.type = "lowpass";
+			filt.frequency.setValueAtTime(460, t0);
+			filt.frequency.exponentialRampToValueAtTime(180, t0 + 0.22);
+			gain.gain.setValueAtTime(0.0001, t0);
+			gain.gain.linearRampToValueAtTime(0.11, t0 + 0.012);
+			gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.25);
+			osc.connect(filt);
+			filt.connect(gain);
+			gain.connect(ctx.destination);
+			osc.start(t0);
+			osc.stop(t0 + 0.27);
+		} else {
+			const freq = track.notes[stepIdx % track.notes.length];
+			const osc = ctx.createOscillator();
+			const gain = ctx.createGain();
+			osc.type = track.id === "lead" ? "triangle" : "sine";
+			osc.frequency.setValueAtTime(freq, t0);
+			gain.gain.setValueAtTime(0.0001, t0);
+			gain.gain.linearRampToValueAtTime(track.id === "lead" ? 0.085 : 0.065, t0 + 0.015);
+			gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+			osc.connect(gain);
+			gain.connect(ctx.destination);
+			osc.start(t0);
+			osc.stop(t0 + 0.3);
+		}
+
+		// Excite matching bars on the live neon visualizer
+		const baseBar = trackIdx * 6;
+		for (let b = 0; b < 6; b++) {
+			const idx = (baseBar + b) % vizBars.length;
+			vizBars[idx] = Math.min(1, vizBars[idx] + 0.55 + Math.random() * 0.45);
+		}
+	}
+
+	function renderSynthViz() {
+		if (!synthVizCanvas) return;
+		const vctx = synthVizCanvas.getContext("2d");
+		if (!vctx) return;
+		const vw = synthVizCanvas.width;
+		const vh = synthVizCanvas.height;
+		vctx.clearRect(0, 0, vw, vh);
+
+		const barW = vw / vizBars.length;
+		for (let i = 0; i < vizBars.length; i++) {
+			vizBars[i] *= 0.89;
+			const idleWave = synthPlaying ? 0.08 + 0.05 * Math.sin(performance.now() * 0.005 + i * 0.45) : 0.04;
+			const mag = Math.max(idleWave, vizBars[i]);
+			const barH = mag * (vh - 18);
+			const hue = 185 + (i / vizBars.length) * 145;
+			vctx.fillStyle = `hsla(${hue}, 92%, 64%, ${0.42 + mag * 0.55})`;
+			vctx.fillRect(i * barW + 3, vh - barH - 4, Math.max(4, barW - 6), barH);
+		}
+
+		if (synthPlaying) {
+			synthVizRaf = requestAnimationFrame(renderSynthViz);
+		} else {
+			synthVizRaf = 0;
+		}
+	}
+
+	function updateSynthNowLabel() {
+		if (synthNowLabel) {
+			synthNowLabel.textContent = `PRESET // ${synthPresetName} · ${synthBpm} BPM`;
+		}
+		if (synthBpmVal) synthBpmVal.textContent = String(synthBpm);
+		if (synthBpmInput) synthBpmInput.value = String(synthBpm);
+	}
+
+	function refreshSynthPads() {
+		for (let r = 0; r < SYNTH_TRACKS.length; r++) {
+			for (let c = 0; c < 16; c++) {
+				const pad = synthPadEls[r]?.[c];
+				if (!pad) continue;
+				pad.classList.toggle("is-on", synthGridState[r][c]);
+				pad.classList.toggle("is-playing", synthPlaying && c === synthStep);
+			}
+		}
+	}
+
+	function stepSynth() {
+		const cur = synthStep;
+		if (synthStepReadout) {
+			synthStepReadout.textContent = `STEP ${String(cur + 1).padStart(2, "0")} / 16`;
+		}
+		for (let r = 0; r < SYNTH_TRACKS.length; r++) {
+			if (synthGridState[r][cur]) {
+				triggerSynthTrack(r, cur);
+			}
+		}
+		refreshSynthPads();
+		synthStep = (cur + 1) % 16;
+	}
+
+	function stopSynth() {
+		synthPlaying = false;
+		if (synthTimer !== null) {
+			window.clearInterval(synthTimer);
+			synthTimer = null;
+		}
+		if (synthVizRaf) {
+			cancelAnimationFrame(synthVizRaf);
+			synthVizRaf = 0;
+		}
+		if (synthPlayBtn) synthPlayBtn.textContent = "▶ 播放电波";
+		refreshSynthPads();
+	}
+
+	function startSynth() {
+		stopSynth();
+		synthPlaying = true;
+		synthStep = 0;
+		if (synthPlayBtn) synthPlayBtn.textContent = "⏹ 停止电波";
+		const intervalMs = Math.max(60, Math.round((60000 / synthBpm) / 4));
+		stepSynth();
+		synthTimer = window.setInterval(stepSynth, intervalMs);
+		synthVizRaf = requestAnimationFrame(renderSynthViz);
+	}
+
+	function loadSynthPreset(key: string) {
+		const preset = SYNTH_PRESETS[key] || SYNTH_PRESETS.gemini;
+		synthPresetName = preset.name;
+		synthBpm = preset.bpm;
+		for (let r = 0; r < SYNTH_TRACKS.length; r++) {
+			for (let c = 0; c < 16; c++) {
+				synthGridState[r][c] = Boolean(preset.pattern[r]?.[c]);
+			}
+		}
+		synthPresetBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.synthPreset === key));
+		updateSynthNowLabel();
+		refreshSynthPads();
+		if (synthPlaying) startSynth();
+	}
+
+	if (synthGridEl) {
+		synthGridEl.innerHTML = "";
+		SYNTH_TRACKS.forEach((track, r) => {
+			const row = document.createElement("div");
+			row.className = "synth-row";
+			const label = document.createElement("div");
+			label.className = "synth-track-label";
+			label.textContent = track.label;
+			row.appendChild(label);
+
+			const rowPads: HTMLButtonElement[] = [];
+			for (let c = 0; c < 16; c++) {
+				const pad = document.createElement("button");
+				pad.type = "button";
+				pad.className = c % 4 === 0 ? "synth-pad is-beat-mark" : "synth-pad";
+				pad.style.setProperty("--pad-color", track.color);
+				pad.style.setProperty("--pad-glow", track.glow);
+				pad.setAttribute("aria-label", `${track.label} 第 ${c + 1} 拍`);
+				const onPadClick = () => {
+					synthGridState[r][c] = !synthGridState[r][c];
+					pad.classList.toggle("is-on", synthGridState[r][c]);
+					if (synthGridState[r][c]) {
+						triggerSynthTrack(r, c);
+						if (!synthVizRaf) renderSynthViz();
+					}
+				};
+				pad.addEventListener("click", onPadClick);
+				cleanups.push(() => pad.removeEventListener("click", onPadClick));
+				row.appendChild(pad);
+				rowPads.push(pad);
+			}
+			synthPadEls.push(rowPads);
+			synthGridEl.appendChild(row);
+		});
+		loadSynthPreset("gemini");
+		renderSynthViz();
+	}
+
+	if (synthPlayBtn) {
+		const onSynthPlay = () => {
+			if (synthPlaying) stopSynth();
+			else startSynth();
+		};
+		synthPlayBtn.addEventListener("click", onSynthPlay);
+		cleanups.push(() => synthPlayBtn.removeEventListener("click", onSynthPlay));
+	}
+
+	if (synthBpmInput) {
+		const onBpmInput = () => {
+			synthBpm = Number.parseInt(synthBpmInput.value, 10) || 122;
+			updateSynthNowLabel();
+			if (synthPlaying) startSynth();
+		};
+		synthBpmInput.addEventListener("input", onBpmInput);
+		cleanups.push(() => synthBpmInput.removeEventListener("input", onBpmInput));
+	}
+
+	if (synthRandBtn) {
+		const onSynthRand = () => {
+			synthPresetName = "CUSTOM RANDOM SIGNAL";
+			for (let r = 0; r < SYNTH_TRACKS.length; r++) {
+				const prob = r === 4 ? 0.34 : r === 3 ? 0.22 : 0.32;
+				for (let c = 0; c < 16; c++) {
+					synthGridState[r][c] = Math.random() < prob;
+				}
+			}
+			synthGridState[4][0] = true;
+			synthGridState[3][4] = true;
+			synthGridState[3][12] = true;
+			synthPresetBtns.forEach((b) => b.classList.remove("is-active"));
+			updateSynthNowLabel();
+			refreshSynthPads();
+		};
+		synthRandBtn.addEventListener("click", onSynthRand);
+		cleanups.push(() => synthRandBtn.removeEventListener("click", onSynthRand));
+	}
+
+	if (synthClearBtn) {
+		const onSynthClear = () => {
+			synthPresetName = "EMPTY CANVAS";
+			for (let r = 0; r < SYNTH_TRACKS.length; r++) {
+				for (let c = 0; c < 16; c++) synthGridState[r][c] = false;
+			}
+			synthPresetBtns.forEach((b) => b.classList.remove("is-active"));
+			updateSynthNowLabel();
+			refreshSynthPads();
+		};
+		synthClearBtn.addEventListener("click", onSynthClear);
+		cleanups.push(() => synthClearBtn.removeEventListener("click", onSynthClear));
+	}
+
+	synthPresetBtns.forEach((btn) => {
+		const h = () => loadSynthPreset(btn.dataset.synthPreset || "gemini");
+		btn.addEventListener("click", h);
+		cleanups.push(() => btn.removeEventListener("click", h));
+	});
+
 	// Tab Switching
 	tabBtns.forEach((btn) => {
 		const h = () => {
@@ -3518,6 +3881,7 @@ function initNeonArcade(): CleanupFn | null {
 			});
 			if (paneNeko) paneNeko.hidden = t !== "neko";
 			if (paneBreach) paneBreach.hidden = t !== "breach";
+			if (paneSynth) paneSynth.hidden = t !== "synth";
 			if (t !== "neko" && nekoRunning) {
 				nekoRunning = false;
 				if (nekoRaf) {
@@ -3526,12 +3890,16 @@ function initNeonArcade(): CleanupFn | null {
 				}
 				if (overlay) overlay.hidden = false;
 			}
+			if (t !== "synth" && synthPlaying) {
+				stopSynth();
+			}
 		};
 		btn.addEventListener("click", h);
 		cleanups.push(() => btn.removeEventListener("click", h));
 	});
 
 	cleanups.push(stopBreachTimer);
+	cleanups.push(stopSynth);
 	setupBreachPuzzle("easy");
 
 	return () => {
