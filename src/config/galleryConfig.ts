@@ -4,6 +4,24 @@ export const galleryConfig: GalleryConfig = {
 	columnWidth: 280,
 	albums: [
 		{
+			id: "gemini-starlight-cinema-2027",
+			name: "氦基米 · 2027 星海电影剧场",
+			description: "20 帧 16:9 2K 宽屏剧场版精修原画（Krea2 构图 + Flow Banana 3 精修异瞳）：百叶窗暖光、哥特教堂光柱、雷暴夜行列车、海崖篝火、金色钟楼、夏祭灯廊、初雪站台、月下钢琴、悬崖灯塔、萤火竹桥、星空热气球与星穹天文台。",
+			date: "2027-01-01",
+			location: "Starlight Cinema // 2027 New Year",
+			tags: ["氦基米", "2027新年", "电影感", "2K横屏"],
+			cover: "/gallery/gemini-starlight-cinema-2027/02-cathedral-sun-shafts.webp",
+		},
+		{
+			id: "gemini-dark-editorial-2027",
+			name: "暗黑星穹 · Dark Editorial 高定画展",
+			description: "12 幅竖版暗黑高定与空间构图突破特辑：收录 6 幅暗黑星穹礼服海报（含前 3 幅 2K 精修版）、4 幅极简暗黑空间构图实验（镜海巨构、俯拍暗莲、极速下坠、星渊裂隙），以及 2 幅 2K 电影质感竖版特辑。",
+			date: "2027-01-01",
+			location: "Dark Editorial // Celestial Vault",
+			tags: ["暗黑高定", "氦基米", "空间构图", "2027新年"],
+			cover: "/gallery/gemini-dark-editorial-2027/09-spatial-diagonal-fall.webp",
+		},
+		{
 			id: "winter-snow-2026",
 			name: "冬日初雪限定 · Winter Snow 2026",
 			description: "2026 岁末四姐妹全员集齐（含 2 张 16:9 宽屏大合照）：沃森初雪热咖啡的 DeepSeek、暖灯橱窗前的 Gemini、蓝调天桥胶片摄影师 GPT、旧书铺前捧书的 Claude，以及雪夜街角与赛博天台跨年烟花夜的四姐妹同框定格。",

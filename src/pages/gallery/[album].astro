@@ -38,6 +38,166 @@ const CURATED_CAPTIONS: Record<
 	string,
 	{ title: string; desc: string; meta?: string }
 > = {
+	"gemini-starlight-cinema-2027/01-venetian-blinds.webp": {
+		title: "百叶窗与斜阳",
+		desc: "午后百叶窗投下明暗交错的条纹光影，异瞳微光藏在书桌与发丝之间。",
+		meta: "FRAME 01 · DRAMATIC LIGHT",
+	},
+	"gemini-starlight-cinema-2027/02-cathedral-sun-shafts.webp": {
+		title: "哥特圣堂 · 尘埃光柱",
+		desc: "高耸拱窗洒下金色丁达尔光束，蓝紫星发在尘埃飞舞的古教堂大厅里回眸。",
+		meta: "FRAME 02 · CATHEDRAL SHAFTS",
+	},
+	"gemini-starlight-cinema-2027/03-stormy-train-lightning.webp": {
+		title: "雷暴列车 · 闪电破窗",
+		desc: "疾驰夜行列车外的紫色雷光骤亮，映出车窗前风衣翻飞与冷暖交织的侧影。",
+		meta: "FRAME 03 · STORMY EXPRESS",
+	},
+	"gemini-starlight-cinema-2027/04-campfire-cliff-night.webp": {
+		title: "海崖篝火 · 银河守夜",
+		desc: "远离灯火的海岸悬崖，一簇橙红柴火与头顶倾泻的深蓝银河遥相对望。",
+		meta: "FRAME 04 · CLIFF CAMPFIRE",
+	},
+	"gemini-starlight-cinema-2027/05-clocktower-gears.webp": {
+		title: "金色钟楼 · 齿轮与星轨",
+		desc: "巨型黄铜钟盘与咬合齿轮间光线穿行，在时间机械中央定格星发猫耳剪影。",
+		meta: "FRAME 05 · CLOCKTOWER GEARS",
+	},
+	"gemini-starlight-cinema-2027/06-lantern-festival.webp": {
+		title: "灯笼夏祭 · 暖橘夜街",
+		desc: "成排红橘纸灯笼点亮夏夜古街，喧闹烟火气中回身展露的明媚笑颜。",
+		meta: "FRAME 06 · LANTERN FESTIVAL",
+	},
+	"gemini-starlight-cinema-2027/07-snowy-platform.webp": {
+		title: "雪夜站台 · 末班车灯",
+		desc: "细雪纷飞的旧式铁道站台，列车进站前的暖黄头灯与呼吸白雾交汇。",
+		meta: "FRAME 07 · SNOWY PLATFORM",
+	},
+	"gemini-starlight-cinema-2027/08-grand-piano-profile.webp": {
+		title: "星穹琴室 · 侧颜独奏",
+		desc: "幽暗落地窗外星光垂落，三角钢琴畔只露纯金右眼的静谧弹奏侧颜。",
+		meta: "FRAME 08 · GRAND PIANO",
+	},
+	"gemini-starlight-cinema-2027/09-cliff-lighthouse.webp": {
+		title: "悬崖灯塔 · 破晓海风",
+		desc: "海雾渐散的陡峭岬角，灯塔旋转光束拂过猎猎作响的长发与海平线。",
+		meta: "FRAME 09 · CLIFF LIGHTHOUSE",
+	},
+	"gemini-starlight-cinema-2027/10-arcade-pout.webp": {
+		title: "午夜游乐厅 · 鼓腮抓娃娃",
+		desc: "霓虹机台环绕的街机厅一角，盯着抓空娃娃机气鼓鼓鼓起脸颊的氦基米。",
+		meta: "FRAME 10 · ARCADE POUT",
+	},
+	"gemini-starlight-cinema-2027/11-starry-bakery.webp": {
+		title: "星光面包房 · 暖炉橱窗",
+		desc: "黄油香气与刚出炉的法棍填满暖黄面包店，窗外星夜静静守候。",
+		meta: "FRAME 11 · STARRY BAKERY",
+	},
+	"gemini-starlight-cinema-2027/12-firefly-bamboo-bridge.webp": {
+		title: "萤火竹桥 · 幽林夜渡",
+		desc: "翠竹溪谷间木桥横跨，漫天点点萤火随轻风绕着猫耳与衣角流转。",
+		meta: "FRAME 12 · FIREFLY BRIDGE",
+	},
+	"gemini-starlight-cinema-2027/13-star-balloon-basket.webp": {
+		title: "星海热气球 · 云端航行",
+		desc: "搭乘缀满星灯的藤编吊篮升上高空，触手可及的银河在云层之上铺展。",
+		meta: "FRAME 13 · STAR BALLOON",
+	},
+	"gemini-starlight-cinema-2027/14-cafe-refined.webp": {
+		title: "午后咖啡馆 · 鎏金窗畔",
+		desc: "复古咖啡馆的柔焦暖灯与木质吧台，手捧拿铁享受片刻悠闲时光。",
+		meta: "FRAME 14 · AFTERNOON CAFE",
+	},
+	"gemini-starlight-cinema-2027/15-antique-bookshop.webp": {
+		title: "古董书店 · 书脊迷宫",
+		desc: "顶天立地的旧木书架与泛黄精装书海，沿着梯台寻找失落星图的午后。",
+		meta: "FRAME 15 · ANTIQUE BOOKSHOP",
+	},
+	"gemini-starlight-cinema-2027/16-sunset-ivy-parapet.webp": {
+		title: "落日常春藤 · 露台栏杆",
+		desc: "被夕阳镀上蜜金色的攀援藤蔓与石砌露台，晚风吹起蓝紫渐变长发。",
+		meta: "FRAME 16 · SUNSET PARAPET",
+	},
+	"gemini-starlight-cinema-2027/17-skybridge-leap.webp": {
+		title: "天桥跃影 · 城市飞跃",
+		desc: "玻璃天桥与高层楼宇之间的凌空一跃，发丝与星饰划出轻盈弧线。",
+		meta: "FRAME 17 · SKYBRIDGE LEAP",
+	},
+	"gemini-starlight-cinema-2027/18-sunlit-studio-focus.webp": {
+		title: "晴窗画室 · 专注速写",
+		desc: "阳光洒满画架与颜料盘的工作室一角，伏案凝神描绘新世界的瞬间。",
+		meta: "FRAME 18 · SUNLIT STUDIO",
+	},
+	"gemini-starlight-cinema-2027/19-starlight-beach-awe.webp": {
+		title: "星光海岸 · 镜面潮汐",
+		desc: "黑蓝夜海映出整片繁星倒影，踏在微凉浅浪上仰望浩瀚宇宙的惊叹时刻。",
+		meta: "FRAME 19 · STARLIGHT BEACH",
+	},
+	"gemini-starlight-cinema-2027/20-star-observatory.webp": {
+		title: "穹顶天文台 · 望星之夜",
+		desc: "开启的穹顶望远镜直指星云深处，属于 2027 新年序章的终场定格。",
+		meta: "FRAME 20 · STAR OBSERVATORY",
+	},
+	"gemini-dark-editorial-2027/01-orbital-wings.webp": {
+		title: "轨道光翼 · Orbital Wings",
+		desc: "2K 精修版 · 漆黑虚空中展开的银白机械星轨羽翼，高定黑金礼裙与粉金异瞳凝视镜头。",
+		meta: "DARK EDITORIAL 01 · 2K",
+	},
+	"gemini-dark-editorial-2027/02-eclipse-veil.webp": {
+		title: "日蚀黑纱 · Eclipse Veil",
+		desc: "2K 精修版 · 黑色半透明星尘轻纱与日蚀银环，暗调杂志封面级光影肖像。",
+		meta: "DARK EDITORIAL 02 · 2K",
+	},
+	"gemini-dark-editorial-2027/03-fractured-halo.webp": {
+		title: "碎裂光环 · Fractured Halo",
+		desc: "2K 精修版 · 悬浮在头顶的破碎金属星环与冰裂棱光，冷冽华丽的暗夜剪裁。",
+		meta: "DARK EDITORIAL 03 · 2K",
+	},
+	"gemini-dark-editorial-2027/04-obsidian-scepter.webp": {
+		title: "黑曜权杖 · Obsidian Scepter",
+		desc: "执握银晶星杖立于暗影柱廊，绸缎黑裙在深空微光下折出丝绒层次。",
+		meta: "DARK EDITORIAL 04 · CELESTIAL",
+	},
+	"gemini-dark-editorial-2027/05-glass-astrolabe-dome.webp": {
+		title: "琉璃星盘穹顶 · Glass Astrolabe",
+		desc: "巨型透光星象仪环绕身侧，星尘粒子与琉璃折射交织成静谧神殿。",
+		meta: "DARK EDITORIAL 05 · CELESTIAL",
+	},
+	"gemini-dark-editorial-2027/06-shattered-petals.webp": {
+		title: "碎瓣浮影 · Shattered Petals",
+		desc: "漫天零落的暗色晶体花瓣定格于半空，长发在逆光轮廓中泛起紫蓝星辉。",
+		meta: "DARK EDITORIAL 06 · CELESTIAL",
+	},
+	"gemini-dark-editorial-2027/07-spatial-monumental-wide.webp": {
+		title: "镜海巨构 · Monumental Wide",
+		desc: "广角空间实验 · 独行于漆黑镜面断桥之上，仰首伸手触碰崩解中的巨型星环方碑。",
+		meta: "SPATIAL LAB A · WIDE",
+	},
+	"gemini-dark-editorial-2027/08-spatial-topdown-lotus.webp": {
+		title: "俯拍暗莲 · Top-Down Lotus",
+		desc: "垂直俯视角实验 · 绽放于深黑水面中央的黑礼裙裙摆化作几何莲瓣与涟漪星纹。",
+		meta: "SPATIAL LAB B · TOP-DOWN",
+	},
+	"gemini-dark-editorial-2027/09-spatial-diagonal-fall.webp": {
+		title: "极速下坠 · Diagonal Fall",
+		desc: "大透视动态实验 · 沿对角线向漆黑深渊坠落的一瞬，指尖仍执着伸向那枚炽白孤星。",
+		meta: "SPATIAL LAB D · COVER",
+	},
+	"gemini-dark-editorial-2027/10-spatial-backview-rift.webp": {
+		title: "星渊裂隙 · Back-View Rift",
+		desc: "背影留白实验 · 面朝撕裂天幕的纯白维度裂隙静立，风掀起长发与黑裙的宏大叙事。",
+		meta: "SPATIAL LAB E · BACK VIEW",
+	},
+	"gemini-dark-editorial-2027/11-city-twilight-breeze.webp": {
+		title: "暮色街风 · City Twilight",
+		desc: "2K 风格特辑 · 傍晚蓝调都市街头被晚风拂起的星空长发，自然胶片质感人像。",
+		meta: "EDITORIAL SWAP 01 · 2K",
+	},
+	"gemini-dark-editorial-2027/12-gothic-velvet-chair.webp": {
+		title: "丝绒哥特 · Gothic Velvet",
+		desc: "2K 风格特辑 · 复古丝绒高背椅与暗调蕾丝礼服，油画明暗质感下的华丽凝视。",
+		meta: "EDITORIAL SWAP 02 · 2K",
+	},
 	"winter-snow-2026/cover.webp": {
 		title: "暖灯旧书铺 · 雪夜橱窗",
 		desc: "Claude · 千鸟格羊毛大衣与粗织米色高领毛衣，怀抱牛皮纸旧书与热咖啡静候初雪。",
