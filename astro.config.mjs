@@ -134,7 +134,11 @@ export default defineConfig({
 				const currentPath = window.location.pathname;
 				return targetPath === "/portfolio/" || currentPath === "/portfolio/";
 			},
-			updateHead: true,
+			updateHead: {
+				awaitAssets: true,
+				persistAssets: true,
+			},
+			reloadScripts: false,
 			updateBodyClass: false,
 			globalInstance: true,
 			// 滚动相关配置优化

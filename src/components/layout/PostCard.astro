@@ -230,12 +230,16 @@ const minutes = remarkPluginFrontmatter.minutes;
     pinned ? "pinned" : "",
     isNewSystemPost ? "has-new-system-badge" : "",
     isMonthlyPost ? "has-monthly-badge" : "",
-    "card-base flex flex-col-reverse w-full rounded-(--radius-large) overflow-hidden relative",
+    "card-base v25-post-glow flex flex-col-reverse w-full rounded-(--radius-large) overflow-clip relative",
     className,
   ]}
+  data-v25-glow
   data-card-decor={cardDecor}
   style={style}
 >
+  <div class="v25-post-border-glow" aria-hidden="true">
+    <div class="v25-glow-sprite"></div>
+  </div>
   {
     isMonthlyPost && (
       <span class="post-card-system-badge post-card-monthly-badge" role="note">

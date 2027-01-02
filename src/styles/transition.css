@@ -45,14 +45,26 @@ html.is-animating.is-leaving .transition-leaving {
     opacity: 0;
 }
 
-/* Swup Fade Fallback */
+/* Swup Main & Fade Compositor-Only Transitions (Zero transition: all!) */
+html.is-changing .transition-swup-main,
 html.is-changing .transition-swup-fade {
-    transition: all 120ms ease-out;
+    transition:
+        opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
 }
 
+html.is-animating .transition-swup-main,
 html.is-animating .transition-swup-fade {
     opacity: 0;
-    transform: translateY(1rem);
+    transform: translate3d(0, 14px, 0);
+}
+
+/* Global Transition Silence Bus: pause ambient CSS animations during transitions */
+html.is-transition-busy .living-bg-breath,
+html.is-transition-busy .nc-ticker-inner,
+html.is-transition-busy .gp-aura {
+    animation-play-state: paused !important;
 }
 
 /* --------------------------------------------------------------------------

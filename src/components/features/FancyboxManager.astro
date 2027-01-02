@@ -6,7 +6,7 @@ import "@/styles/fancybox-custom.css";
 
 <script>
   let Fancybox: any;
-  const IMG_SELECTOR = ".custom-md img, #post-cover img, .moment-images img";
+  const IMG_SELECTOR = ".custom-md img:not(.v25-compare-img), #post-cover img, .moment-images img";
   const FRIEND_REVIEW_IMG_SELECTOR = "#waline .waline-friend-review img";
   const LINK_SELECTOR = ".moment-images a[data-fancybox], [data-fancybox]:not(.moment-images a)";
   const svgBlobUrlCache = new Map<string, string>();
@@ -212,9 +212,23 @@ import "@/styles/fancybox-custom.css";
   // 初始化
   setup();
 
-  // Swup 生命周期整合
-  document.addEventListener("swup:content:replace", setup);
-  document.addEventListener("swup:visit:start", cleanupFancybox);
+  // Swup / Astro 生命周期整合（@swup/astro 派发 astro:before-swap / astro:after-swap）
+  const bindSwupFancybox = () => {
+    const swup = (window as any).swup;
+    if (swup?.hooks && !(window as any).__anFancyboxSwupBound) {
+      (window as any).__anFancyboxSwupBound = true;
+      swup.hooks.on("visit:start", cleanupFancybox);
+      swup.hooks.on("page:view", () => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setup()));
+      });
+    }
+  };
+  bindSwupFancybox();
+  document.addEventListener("swup:enable", bindSwupFancybox);
+  document.addEventListener("astro:before-swap", cleanupFancybox);
+  document.addEventListener("astro:after-swap", () => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setup()));
+  });
 
   // 加密文章解密后重新绑定灯箱
   document.addEventListener("password:decrypted", () => {

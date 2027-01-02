@@ -438,103 +438,130 @@ function setCompactNavbarExpanded(
 	}
 }
 
-function updateNavbarMenuSizing() {
+let cachedNavbarMetrics: {
+	viewportWidth: number;
+	expandedWidth: number;
+	itemOffsets: number[];
+	linkWidths: number[];
+	rootFontSize: number;
+} | null = null;
+
+function updateNavbarMenuSizing(forceMeasure = false) {
 	const navbar = document.getElementById("navbar");
 	const navLinks = navbar?.querySelector<HTMLElement>(".nav-links");
 	if (!navbar || !navLinks) return;
 
 	cancelCompactNavbarModuleMotion();
 
-	const wasScrolled = navbar.classList.contains("scrolled");
-	const hadStickyShadow = navbar.classList.contains("navbar-sticky-shadow");
-	const previousStyle = navLinks.getAttribute("style");
 	const navItems = Array.from(
 		navLinks.querySelectorAll<HTMLElement>(".dropdown-container"),
 	);
-	const previousItemStyles = navItems.map((item) => item.getAttribute("style"));
+	const currentViewport = window.innerWidth;
+	const needsMeasure =
+		forceMeasure ||
+		!cachedNavbarMetrics ||
+		cachedNavbarMetrics.viewportWidth !== currentViewport ||
+		cachedNavbarMetrics.itemOffsets.length !== navItems.length;
 
-	// Measure the complete menu offscreen so it also works at breakpoints where
-	// the full desktop menu is hidden in favor of the existing mobile drawer.
-	navbar.classList.remove("scrolled", "navbar-sticky-shadow");
-	navLinks.style.setProperty("position", "fixed", "important");
-	navLinks.style.setProperty("top", "0", "important");
-	navLinks.style.setProperty("left", "-10000px", "important");
-	navLinks.style.setProperty("display", "flex", "important");
-	navLinks.style.setProperty("width", "max-content", "important");
-	navLinks.style.setProperty("max-width", "none", "important");
-	navLinks.style.setProperty("transform", "none", "important");
-	navLinks.style.setProperty("visibility", "hidden", "important");
-	navLinks.style.setProperty("pointer-events", "none", "important");
-	navLinks.style.setProperty("transition", "none", "important");
+	if (needsMeasure) {
+		const wasScrolled = navbar.classList.contains("scrolled");
+		const hadStickyShadow = navbar.classList.contains("navbar-sticky-shadow");
+		const previousStyle = navLinks.getAttribute("style");
+		const previousItemStyles = navItems.map((item) => item.getAttribute("style"));
 
-	navItems.forEach((item) => {
-		item.style.setProperty("position", "relative", "important");
-		item.style.setProperty("top", "auto", "important");
-		item.style.setProperty("left", "auto", "important");
-		item.style.setProperty("display", "flex", "important");
-		item.style.setProperty("opacity", "1", "important");
-		item.style.setProperty("visibility", "visible", "important");
-		item.style.setProperty("pointer-events", "auto", "important");
-		item.style.setProperty("transform", "none", "important");
-		item.style.setProperty("transition", "none", "important");
-	});
+		// Measure the complete menu offscreen only when viewport/fonts change.
+		navbar.classList.remove("scrolled", "navbar-sticky-shadow");
+		navLinks.style.setProperty("position", "fixed", "important");
+		navLinks.style.setProperty("top", "0", "important");
+		navLinks.style.setProperty("left", "-10000px", "important");
+		navLinks.style.setProperty("display", "flex", "important");
+		navLinks.style.setProperty("width", "max-content", "important");
+		navLinks.style.setProperty("max-width", "none", "important");
+		navLinks.style.setProperty("transform", "none", "important");
+		navLinks.style.setProperty("visibility", "hidden", "important");
+		navLinks.style.setProperty("pointer-events", "none", "important");
+		navLinks.style.setProperty("transition", "none", "important");
 
-	const expandedRect = navLinks.getBoundingClientRect();
-	const expandedWidth = Math.ceil(expandedRect.width);
-	const itemOffsets = navItems.map((item) => {
-		const itemRect = item.getBoundingClientRect();
-		return (
-			itemRect.left +
-			itemRect.width / 2 -
-			(expandedRect.left + expandedRect.width / 2)
-		);
-	});
-	const activeLink =
-		navLinks.querySelector<HTMLElement>(".nav-link-active, .active") ||
-		navLinks.querySelector<HTMLElement>(".nav-link");
-	const rootFontSize =
-		Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
-		16;
-	const compactWidth = Math.ceil(
-		(activeLink?.getBoundingClientRect().width || rootFontSize * 4) +
-			rootFontSize * 0.48 +
-			2,
-	);
+		navItems.forEach((item) => {
+			item.style.setProperty("position", "relative", "important");
+			item.style.setProperty("top", "auto", "important");
+			item.style.setProperty("left", "auto", "important");
+			item.style.setProperty("display", "flex", "important");
+			item.style.setProperty("opacity", "1", "important");
+			item.style.setProperty("visibility", "visible", "important");
+			item.style.setProperty("pointer-events", "auto", "important");
+			item.style.setProperty("transform", "none", "important");
+			item.style.setProperty("transition", "none", "important");
+		});
 
-	if (previousStyle === null) navLinks.removeAttribute("style");
-	else navLinks.setAttribute("style", previousStyle);
-	navItems.forEach((item, index) => {
-		const previousItemStyle = previousItemStyles[index];
-		if (previousItemStyle === null) item.removeAttribute("style");
-		else if (previousItemStyle !== undefined)
-			item.setAttribute("style", previousItemStyle);
-	});
-	if (wasScrolled) navbar.classList.add("scrolled");
-	if (hadStickyShadow) navbar.classList.add("navbar-sticky-shadow");
+		const expandedRect = navLinks.getBoundingClientRect();
+		const expandedWidth = Math.ceil(expandedRect.width);
+		const itemOffsets = navItems.map((item) => {
+			const itemRect = item.getBoundingClientRect();
+			return (
+				itemRect.left +
+				itemRect.width / 2 -
+				(expandedRect.left + expandedRect.width / 2)
+			);
+		});
+		const linkWidths = navItems.map((item) => {
+			const link = item.querySelector<HTMLElement>(".nav-link");
+			return link?.getBoundingClientRect().width || 0;
+		});
+		const rootFontSize =
+			Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
+			16;
 
-	navLinks.style.setProperty(
-		"--nav-links-expanded-width",
-		`${expandedWidth}px`,
-	);
-	navLinks.style.setProperty("--nav-links-compact-width", `${compactWidth}px`);
+		if (previousStyle === null) navLinks.removeAttribute("style");
+		else navLinks.setAttribute("style", previousStyle);
+		navItems.forEach((item, index) => {
+			const previousItemStyle = previousItemStyles[index];
+			if (previousItemStyle === null) item.removeAttribute("style");
+			else if (previousItemStyle !== undefined)
+				item.setAttribute("style", previousItemStyle);
+		});
+		if (wasScrolled) navbar.classList.add("scrolled");
+		if (hadStickyShadow) navbar.classList.add("navbar-sticky-shadow");
 
+		cachedNavbarMetrics = {
+			viewportWidth: currentViewport,
+			expandedWidth,
+			itemOffsets,
+			linkWidths,
+			rootFontSize,
+		};
+	}
+
+	const metrics = cachedNavbarMetrics!;
 	navLinks
 		.querySelectorAll(".nav-compact-active")
 		.forEach((item) => item.classList.remove("nav-compact-active"));
 	const compactLink =
 		navLinks.querySelector<HTMLElement>(".nav-link-active, .active") ||
 		navLinks.querySelector<HTMLElement>(".nav-link");
-	compactLink
-		?.closest(".dropdown-container")
-		?.classList.add("nav-compact-active");
-	navLinks
-		.querySelectorAll<HTMLElement>(".dropdown-container")
-		.forEach((item, index) => {
-			item.style.setProperty(
-				"--nav-item-expanded-offset",
-				`${itemOffsets[index] || 0}px`,
-			);
-		});
+	const compactContainer = compactLink?.closest<HTMLElement>(".dropdown-container");
+	compactContainer?.classList.add("nav-compact-active");
+
+	const activeIdx = compactContainer ? navItems.indexOf(compactContainer) : 0;
+	const activeLinkWidth =
+		(activeIdx >= 0 ? metrics.linkWidths[activeIdx] : metrics.linkWidths[0]) ||
+		metrics.rootFontSize * 4;
+	const compactWidth = Math.ceil(
+		activeLinkWidth + metrics.rootFontSize * 0.48 + 2,
+	);
+
+	navLinks.style.setProperty(
+		"--nav-links-expanded-width",
+		`${metrics.expandedWidth}px`,
+	);
+	navLinks.style.setProperty("--nav-links-compact-width", `${compactWidth}px`);
+
+	navItems.forEach((item, index) => {
+		item.style.setProperty(
+			"--nav-item-expanded-offset",
+			`${metrics.itemOffsets[index] || 0}px`,
+		);
+	});
 	navLinks.classList.add("is-layout-ready");
 }
 
@@ -749,18 +776,11 @@ if (navbarForHover && navLinksForHover) {
 	});
 }
 
-document.addEventListener("click", (event) => {
-	var target = event.target;
-	if (!(target instanceof Element)) return;
-	var link = target.closest("a[href]");
-	if (!link) return;
-	var href = link.getAttribute("href") || "";
-	if (!href || href.startsWith("#") || /^https?:\/\//.test(href)) return;
-	window.setTimeout(syncNavbarActiveState, 80);
-	window.setTimeout(syncNavbarActiveState, 240);
-});
 window.addEventListener("popstate", syncNavbarActiveStateFromLocation);
 window.addEventListener("hashchange", syncNavbarActiveStateFromLocation);
+document.fonts?.ready?.then(() => {
+	updateNavbarMenuSizing(true);
+});
 
 let navbarMenuResizeFrame = 0;
 window.addEventListener(
@@ -769,7 +789,7 @@ window.addEventListener(
 		if (navbarMenuResizeFrame) cancelAnimationFrame(navbarMenuResizeFrame);
 		navbarMenuResizeFrame = requestAnimationFrame(() => {
 			navbarMenuResizeFrame = 0;
-			updateNavbarMenuSizing();
+			updateNavbarMenuSizing(true);
 		});
 	},
 	{ passive: true },

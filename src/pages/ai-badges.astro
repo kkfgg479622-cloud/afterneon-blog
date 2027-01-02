@@ -24,7 +24,7 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 					<span class="nc-clock" id="ab-live-clock">--:--:--</span>
 				</div>
 				<h1 class="nc-title">
-					<span class="nc-title-accent">AI BADGES</span>
+					<span class="nc-title-accent" data-v25-encrypt="AI BADGES">AI BADGES</span>
 					<span class="nc-title-sep">/</span>
 					<span>AI 娘 3D 赛博工牌陈列室</span>
 				</h1>
@@ -65,7 +65,9 @@ const membersJson = JSON.stringify(AI_BADGE_MEMBERS);
 								src={m.portrait}
 								alt={`${m.name} 工牌肖像`}
 								class="nc-id-portrait"
-								loading="lazy"
+								loading="eager"
+								decoding="async"
+								fetchpriority="high"
 							/>
 							<span class="nc-id-corner nc-id-corner--tl" aria-hidden="true"></span>
 							<span class="nc-id-corner nc-id-corner--br" aria-hidden="true"></span>

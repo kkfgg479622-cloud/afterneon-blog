@@ -53,29 +53,29 @@ class NeonRaindrop {
 		const { r, g, b } = this.color;
 		const tailX = this.x - this.vx * (this.length / Math.max(this.vy, 1));
 		const tailY = this.y - this.length;
+		const midX = (tailX + this.x) * 0.5;
+		const midY = (tailY + this.y) * 0.5;
 
-		const grad = ctx.createLinearGradient(tailX, tailY, this.x, this.y);
-		grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
-		grad.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, ${this.alpha * 0.55})`);
-		grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${Math.min(1, this.alpha + 0.2)})`);
-
-		ctx.save();
+		// Fast dual-pass neon glow without expensive per-drop shadowBlur or gradient allocations
 		ctx.beginPath();
-		ctx.strokeStyle = grad;
+		ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(this.alpha * 0.24).toFixed(3)})`;
+		ctx.lineWidth = this.width * 2.8;
+		ctx.moveTo(midX, midY);
+		ctx.lineTo(this.x, this.y);
+		ctx.stroke();
+
+		ctx.beginPath();
+		ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(1, this.alpha + 0.14).toFixed(3)})`;
 		ctx.lineWidth = this.width;
-		ctx.lineCap = "round";
-		ctx.shadowColor = `rgba(${r}, ${g}, ${b}, ${this.alpha * 0.85})`;
-		ctx.shadowBlur = 8;
 		ctx.moveTo(tailX, tailY);
 		ctx.lineTo(this.x, this.y);
 		ctx.stroke();
 
 		// Glowing droplet tip
 		ctx.beginPath();
-		ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, this.alpha + 0.15)})`;
-		ctx.arc(this.x, this.y, this.width * 0.65, 0, Math.PI * 2);
+		ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, this.alpha + 0.15).toFixed(3)})`;
+		ctx.arc(this.x, this.y, this.width * 0.62, 0, Math.PI * 2);
 		ctx.fill();
-		ctx.restore();
 	}
 }
 
@@ -172,8 +172,13 @@ class SakuraManager {
 
 		const animate = () => {
 			if (!this.ctx || !this.canvas) return;
+			if (document.documentElement.classList.contains("projecting")) {
+				this.pause();
+				return;
+			}
 
 			this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+			this.ctx.lineCap = "round";
 
 			for (let i = 0; i < this.drops.length; i++) {
 				this.drops[i].update(this.ripples);
@@ -301,7 +306,11 @@ function isSakuraHomePage() {
 }
 
 function syncSakuraForCurrentPage() {
+	const isProjecting =
+		document.documentElement.classList.contains("projecting") ||
+		Boolean(window.__anBootPending);
 	const shouldEnable =
+		!isProjecting &&
 		isSakuraPreferenceEnabled() &&
 		isSakuraHomePage() &&
 		document.visibilityState === "visible";
@@ -320,6 +329,8 @@ function syncSakuraForCurrentPage() {
 		} else if (!window.__friendsPortalActive) {
 			manager.resume?.();
 		}
+	} else if (isProjecting) {
+		manager.pause?.();
 	} else {
 		manager.stop();
 	}
@@ -355,10 +366,17 @@ function queueSakuraSync() {
 		if (window.sakuraInitialized) return;
 		queueSakuraSync();
 	};
+	const bootSakura = () => {
+		if (typeof window.delayNeon === "function") {
+			window.delayNeon(setupSakura);
+		} else {
+			setupSakura();
+		}
+	};
 	if (document.readyState === "loading") {
-		document.addEventListener("DOMContentLoaded", setupSakura);
+		document.addEventListener("DOMContentLoaded", bootSakura, { once: true });
 	} else {
-		setupSakura();
+		bootSakura();
 	}
 })();
 
@@ -378,28 +396,32 @@ if (!window.sakuraRouteSyncBound) {
 	const bindSakuraSwupHooks = () => {
 		if (!window.swup?.hooks || window.sakuraSwupHooksBound) return;
 		window.sakuraSwupHooksBound = true;
+		window.swup.hooks.on("visit:start", () => {
+			window.sakuraManager?.pause?.();
+		});
 		window.swup.hooks.on("content:replace", queueSakuraSync);
 		window.swup.hooks.on("page:view", queueSakuraSync);
+		window.swup.hooks.on("visit:end", () => {
+			requestAnimationFrame(() => requestAnimationFrame(() => window.sakuraManager?.resume?.()));
+		});
+		window.swup.hooks.on("visit:abort", () => {
+			window.sakuraManager?.resume?.();
+		});
 	};
 	document.addEventListener("swup:enable", bindSakuraSwupHooks);
 	bindSakuraSwupHooks();
+
+	window.addEventListener("afterneon:transition-start", () => {
+		window.sakuraManager?.pause?.();
+	});
+	window.addEventListener("afterneon:transition-end", () => {
+		requestAnimationFrame(() => requestAnimationFrame(() => window.sakuraManager?.resume?.()));
+	});
 }
 
 window.addEventListener("sakuraToggle", () => {
 	queueSakuraSync();
 });
-
-window.addEventListener(
-	"scroll",
-	() => {
-		document.documentElement.classList.add("is-aemeath-scrolling");
-		window.clearTimeout(scrollResumeTimer);
-		scrollResumeTimer = window.setTimeout(() => {
-			document.documentElement.classList.remove("is-aemeath-scrolling");
-		}, 180);
-	},
-	{ passive: true },
-);
 
 document.addEventListener("visibilitychange", () => {
 	if (document.visibilityState === "hidden") {
@@ -419,8 +441,24 @@ window.addEventListener("friends-portal-close", () => {
 	window.__friendsPortalActive = false;
 	if (
 		document.visibilityState === "visible" &&
-		isSakuraPreferenceEnabled()
+		isSakuraPreferenceEnabled() &&
+		!document.documentElement.classList.contains("projecting")
 	) {
 		window.sakuraManager?.resume?.();
+	}
+});
+
+window.addEventListener("afterneon:cinema-start", () => {
+	window.sakuraManager?.pause?.();
+});
+
+window.addEventListener("afterneon:cinema-end", () => {
+	if (
+		document.visibilityState === "visible" &&
+		isSakuraPreferenceEnabled() &&
+		isSakuraHomePage() &&
+		!window.__friendsPortalActive
+	) {
+		queueSakuraSync();
 	}
 });

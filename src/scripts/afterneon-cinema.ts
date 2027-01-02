@@ -1,8 +1,9 @@
 /* ==========================================================================
-   AFTER // NEON · GSAP Cinema Engine
-   - Night City 5.45s Cyber Boot Intro (once per session on /, replayable)
-   - CODEX VESPERA 5.0s Gothic Lancet Portal Transition (into /before-neon/)
-   - 1.35s Star-Curtain Return Transition (back to /night-city/ or /)
+   AFTER // NEON · Dual-Engine Cinema System
+   - Night City 5.45s Cyber Boot Intro (GSAP — original artistry preserved)
+   - CODEX VESPERA 5.0s Gothic Lancet Portal (GSAP — original artistry preserved)
+   - 1.35s Star-Curtain Return Transition (GSAP — swap-behind-curtain optimized)
+   - STARLIGHT REEL 5.2s / 2.4s 35mm Gallery Cinema (100% GPU WAAPI)
    ========================================================================== */
 
 import { VESPERA_BACKDROPS, VESPERA_ROLES } from "@/data/vesperaData";
@@ -12,10 +13,22 @@ const BOOT_SESSION_KEY = "afterneon_boot_seen_v1";
 const EXTRA_HOLD = 0.45;
 const afterCast = (seconds: number) => seconds + EXTRA_HOLD;
 
+const STARLIGHT_ASSETS = {
+	observatory: "/gallery/gemini-starlight-cinema-2027/20-star-observatory.webp",
+	cathedral: "/gallery/gemini-starlight-cinema-2027/02-cathedral-sun-shafts.webp",
+	clocktower: "/gallery/gemini-starlight-cinema-2027/05-clocktower-gears.webp",
+	blackLace: "/gallery/gemini-dark-editorial-2027/09-black-lace-golden-eye.webp",
+	waterfallGown: "/gallery/gemini-dark-editorial-2027/12-gothic-arch-waterfall-gown.webp",
+};
+
 interface CinemaAPI {
 	playBoot: (opts?: { force?: boolean }) => Promise<void>;
 	playPortal: (targetUrl?: string) => Promise<void>;
 	playReturn: (targetUrl?: string) => Promise<void>;
+	playStarlightReel: (
+		targetUrl?: string,
+		opts?: { compact?: boolean; destLabel?: string },
+	) => Promise<void>;
 	skip: () => void;
 	isPlaying: () => boolean;
 	isSoundEnabled: () => boolean;
@@ -37,6 +50,7 @@ declare global {
 		__afterneonCinema?: CinemaAPI;
 		__afterneonCinemaInit?: boolean;
 		__afterneonLivingBg?: { setPaused?: (paused: boolean) => void };
+		sakuraManager?: { pause?: () => void; resume?: () => void };
 		__anBootPending?: boolean;
 		__anBootSkipped?: boolean;
 		__anBootPreload?: EarlyBootPreload;
@@ -45,8 +59,10 @@ declare global {
 		releaseNeon?: () => void;
 		swup?: {
 			navigate?: (url: string) => void;
+			preload?: (url: string) => Promise<unknown>;
 			hooks?: {
 				on: (event: string, cb: () => void) => void;
+				once?: (event: string, cb: () => void) => void;
 			};
 		};
 	}
@@ -71,8 +87,12 @@ const list = (n: number, fn: (i: number) => string) =>
 
 let busy = false;
 let sequenceId = 0;
-let currentMode: "boot" | "portal" | "back" = "boot";
+let currentMode: "boot" | "portal" | "back" | "starlight" = "boot";
 let timeline: any = null;
+let starlightAnims: Animation[] = [];
+let starlightTimers: number[] = [];
+let starlightScale = 1;
+let starlightStartMs = 0;
 let prevOverflow = "";
 let soundEnabled = false;
 let audioCtx: AudioContext | null = null;
@@ -197,6 +217,65 @@ function playScore(isGold: boolean, offsetSec = 0) {
 	}
 }
 
+function playStarlightScore(scale = 1, offsetSec = 0) {
+	silence();
+	if (!soundEnabled || !audioCtx) return;
+	masterGain = audioCtx.createGain();
+	masterGain.gain.value = 0.17;
+	masterGain.connect(audioCtx.destination);
+
+	const note = (
+		at: number,
+		dur: number,
+		f1: number,
+		f2: number,
+		vol: number,
+		type: OscillatorType = "sine",
+		rise = 0.035,
+	) => {
+		const scaledAt = at * scale;
+		if (!audioCtx || !masterGain || scaledAt < offsetSec - 0.06) return;
+		const s = audioCtx.currentTime + Math.max(0, scaledAt - offsetSec);
+		const d = Math.max(0.05, dur * scale);
+		const osc = audioCtx.createOscillator();
+		const g = audioCtx.createGain();
+		osc.type = type;
+		osc.frequency.setValueAtTime(f1, s);
+		osc.frequency.exponentialRampToValueAtTime(Math.max(24, f2), s + d);
+		g.gain.setValueAtTime(0.0001, s);
+		g.gain.linearRampToValueAtTime(vol, s + Math.min(rise, d * 0.4));
+		g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+		osc.connect(g);
+		g.connect(masterGain);
+		osc.start(s);
+		osc.stop(s + d + 0.02);
+	};
+
+	// Beat 1 (0.00-0.62s): Sub-bass lens focus ignition + horizontal flare shimmer
+	note(0.04, 0.58, 92, 52, 0.42, "triangle", 0.03);
+	note(0.1, 0.48, 440, 880, 0.13, "sine", 0.03);
+
+	// Beat 2 (0.54-1.56s): Prism wave sweep + 35mm projector sprocket clicks
+	note(0.56, 0.85, 174, 349, 0.18, "sawtooth", 0.06);
+	[1.36, 1.48, 1.6, 1.72].forEach((at) => {
+		note(at, 0.055, 1220, 400, 0.14, "square", 0.005);
+	});
+
+	// Beat 3 (1.38-3.30s): Starlight Observatory poly-chord (D4 - A4 - E5 - F#5)
+	[293.66, 440.0, 659.25, 739.99].forEach((freq, i) => {
+		note(1.42 + i * 0.13, 1.95, freq, freq * 1.004, 0.11, "triangle", 0.16);
+	});
+
+	// Beat 4 (3.14-4.68s): Quartet burst + Starlight Aperture climax arpeggio
+	note(3.08, 0.52, 220, 587.33, 0.22, "sine", 0.04);
+	[587.33, 739.99, 880.0, 1174.66].forEach((freq, i) => {
+		note(3.24 + i * 0.11, 1.25, freq, freq, 0.14, "sine", 0.03);
+	});
+
+	// Beat 5 (4.54-5.20s): Twin-shutter release breath
+	note(4.52, 0.65, 587.33, 293.66, 0.16, "sine", 0.04);
+}
+
 function toggleSoundInternal(): boolean {
 	if (!audioCtx && typeof AudioContext !== "undefined") {
 		audioCtx = new AudioContext();
@@ -210,6 +289,11 @@ function toggleSoundInternal(): boolean {
 	}
 	if (!soundEnabled) {
 		silence();
+	} else if (busy && currentMode === "starlight" && starlightStartMs > 0) {
+		playStarlightScore(
+			starlightScale,
+			Math.max(0, (performance.now() - starlightStartMs) / 1000),
+		);
 	} else if (busy && currentMode !== "back" && timeline) {
 		playScore(currentMode === "portal", timeline.time());
 	}
@@ -320,36 +404,60 @@ function endGate() {
 		window.setTimeout(() => earlyGate.remove(), 240);
 	}
 	reveal();
-	document.documentElement.classList.remove("projecting", "starting");
+	document.documentElement.classList.remove(
+		"projecting",
+		"starting",
+		"cinema-active",
+		"cinema-revealing",
+	);
 	window.releaseNeon?.();
+	requestAnimationFrame(() => {
+		requestAnimationFrame(() => {
+			if (busy) return;
+			document.documentElement.classList.remove("is-transition-busy");
+			try {
+				window.sakuraManager?.resume?.();
+			} catch {}
+			try {
+				window.dispatchEvent(new Event("afterneon:cinema-end"));
+				window.dispatchEvent(new Event("afterneon:transition-end"));
+			} catch {}
+		});
+	});
 	warm();
 }
 
-function instrument(gold: boolean): string {
+function instrument(variant: "cyber" | "gold" | "starlight"): string {
 	const repeat = (n: number, fn: (i: number) => string) =>
 		Array.from({ length: n }, (_, i) => fn(i)).join("");
 	const ring = (r: number, style = "") => `<circle r="${r}" ${style}/>`;
 	const star =
 		'<path fill="currentColor" d="M0 -50 Q3 -5 33 0 Q3 5 0 50 Q-3 5 -33 0 Q-3 -5 0 -50"/>';
-	const art = gold
-		? `<g class="orbit">${ring(137)}${ring(132)}${repeat(12, (i) => `<ellipse rx="32" ry="63" cy="-55" transform="rotate(${i * 30})"/>`)}</g>` +
-			`<g class="turn">${ring(102)}${ring(96, 'stroke-dasharray="1 4"')}${repeat(8, (i) => `<path transform="rotate(${45 * i})" d="M0 -145 L5 -124 L0 -114 L-5 -124Z" fill="currentColor"/>`)}</g>` +
-			`<circle r="54" fill="#17110e"/>${ring(48)}${star}`
-		: `<g class="turn">${ring(134, 'stroke-dasharray="95 24 4 8" stroke-width="3"')}${ring(122, 'stroke-dasharray="1 5"')}</g>` +
-			`<g class="orbit">${ring(90, 'stroke-dasharray="88 54"')}<path d="M0 0L-89 -89A126 126 0 0 1 0 -126Z" fill="url(#an-gate-sweep)" stroke="none"/><path d="M0 0V-128"/><circle cy="-125" r="3" fill="white"/></g>` +
-			`<path d="M-155 0H-34M34 0H155M0 -155V-34M0 34V155" opacity=".56"/>${ring(27)}<path fill="currentColor" d="M-17 12L-4 -12H3L-10 12ZM-4 12L9 -12H16L3 12Z"/>`;
+	const art =
+		variant === "gold"
+			? `<g class="orbit">${ring(137)}${ring(132)}${repeat(12, (i) => `<ellipse rx="32" ry="63" cy="-55" transform="rotate(${i * 30})"/>`)}</g>` +
+				`<g class="turn">${ring(102)}${ring(96, 'stroke-dasharray="1 4"')}${repeat(8, (i) => `<path transform="rotate(${45 * i})" d="M0 -145 L5 -124 L0 -114 L-5 -124Z" fill="currentColor"/>`)}</g>` +
+				`<circle r="54" fill="#17110e"/>${ring(48)}${star}`
+			: variant === "starlight"
+				? `<g class="turn">${ring(136, 'stroke-dasharray="64 16 6 10" stroke-width="2"')}${repeat(24, (i) => `<line x1="0" y1="${i % 2 === 0 ? -144 : -138}" x2="0" y2="-126" transform="rotate(${i * 15})" stroke-width="${i % 6 === 0 ? 1.8 : 0.7}"/>`)}</g>` +
+					`<g class="orbit">${ring(98, 'stroke-dasharray="12 8"')}${repeat(6, (i) => `<path d="M-24 -94 L56 -56" transform="rotate(${i * 60})" opacity=".8"/>`)}</g>` +
+					`<circle r="44" fill="#070b1a"/>${ring(38)}${star}`
+				: `<g class="turn">${ring(134, 'stroke-dasharray="95 24 4 8" stroke-width="3"')}${ring(122, 'stroke-dasharray="1 5"')}</g>` +
+					`<g class="orbit">${ring(90, 'stroke-dasharray="88 54"')}<path d="M0 0L-89 -89A126 126 0 0 1 0 -126Z" fill="url(#an-gate-sweep)" stroke="none"/><path d="M0 0V-128"/><circle cy="-125" r="3" fill="white"/></g>` +
+					`<path d="M-155 0H-34M34 0H155M0 -155V-34M0 34V155" opacity=".56"/>${ring(27)}<path fill="currentColor" d="M-17 12L-4 -12H3L-10 12ZM-4 12L9 -12H16L3 12Z"/>`;
 	return `<svg viewBox="-160 -160 320 320" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true"><defs><linearGradient id="an-gate-sweep"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".5"/></linearGradient></defs>${ring(149, 'opacity=".3"')}${art}</svg>`;
 }
 
 async function prepare(
 	urls: string[],
-	mode: "boot" | "portal" | "back",
+	mode: "boot" | "portal" | "back" | "starlight",
 	id: number,
+	targetUrl?: string,
 ): Promise<any | null> {
-	document.documentElement.classList.add("projecting");
-	document.documentElement.style.overflow = "hidden";
-	const gold = mode !== "boot";
-	const total = urls.length + 1;
+	const needsGsap = mode !== "starlight";
+	const variant: "cyber" | "gold" | "starlight" =
+		mode === "starlight" ? "starlight" : mode === "boot" ? "cyber" : "gold";
+	const total = urls.length + (needsGsap ? 1 : 0);
 	const earlyPanel =
 		mode === "boot" ? document.getElementById("an-boot-gate") : null;
 	const earlyPreload =
@@ -357,8 +465,15 @@ async function prepare(
 			? window.__anBootPreload
 			: null;
 
+	// Only hide underlying page immediately if an opaque early boot gate is already mounted;
+	// otherwise wait until .signalGate mounts (or cinema mounts opaque) to eliminate 100-350ms blank flashes.
+	if (earlyPanel) {
+		document.documentElement.classList.add("projecting");
+	}
+	document.documentElement.style.overflow = "hidden";
+
 	let count = earlyPreload ? earlyPreload.count : 0;
-	let gsapDone = false;
+	let gsapDone = !needsGsap;
 	let stopped = false;
 	let timer: number | undefined;
 	let show: number | undefined;
@@ -374,9 +489,39 @@ async function prepare(
 		curtain = earlyPanel;
 	} else {
 		panel = document.createElement("section");
-		panel.className = `signalGate${gold ? " gilded" : ""}`;
+		const gateClass =
+			variant === "gold"
+				? " gilded"
+				: variant === "starlight"
+					? " starlight"
+					: "";
+		panel.className = `signalGate${gateClass}`;
 		panel.setAttribute("role", "status");
-		panel.innerHTML = `<header>${gold ? "M C C C L X X V I I　 /　 ARCHIVUM" : "NC — 2077　 /　 UPLINK  01"}</header><button type="button" aria-label="跳过加载">跳过 ›</button><article>${instrument(gold)}<h2>${gold ? "CODEX VESPERA" : "AFTER <i>//</i> NEON"}</h2><p>${gold ? "校准星轨 · 正在解封古卷" : "校准信号 · 正在接入夜之城"}</p><div><b></b></div><output aria-live="polite"></output></article><footer>${gold ? "✦　 STELLAE  ·  MEMORIA 　✦" : "LINK PROTOCOL　 //　 NIGHT CITY"}</footer>`;
+		const headTxt =
+			variant === "gold"
+				? "M C C C L X X V I I　 /　 ARCHIVUM"
+				: variant === "starlight"
+					? "STARLIGHT — 2027　 /　 35MM REEL"
+					: "NC — 2077　 /　 UPLINK  01";
+		const titleHtml =
+			variant === "gold"
+				? "CODEX VESPERA"
+				: variant === "starlight"
+					? "STARLIGHT <i>//</i> REEL"
+					: "AFTER <i>//</i> NEON";
+		const subTxt =
+			variant === "gold"
+				? "校准星轨 · 正在解封古卷"
+				: variant === "starlight"
+					? "校准焦距 · 预载并解码星海胶片"
+					: "校准信号 · 正在接入夜之城";
+		const footTxt =
+			variant === "gold"
+				? "✦　 STELLAE  ·  MEMORIA 　✦"
+				: variant === "starlight"
+					? "✦　 STARLIGHT CINEMA · 2027 　✦"
+					: "LINK PROTOCOL　 //　 NIGHT CITY";
+		panel.innerHTML = `<header>${headTxt}</header><button type="button" aria-label="跳过加载">跳过 ›</button><article>${instrument(variant)}<h2>${titleHtml}</h2><p>${subTxt}</p><div><b></b></div><output aria-live="polite"></output></article><footer>${footTxt}</footer>`;
 		panel.querySelector("button")?.addEventListener("click", () => {
 			if (id === sequenceId) finishCinema();
 		});
@@ -384,14 +529,20 @@ async function prepare(
 
 	const barEl = panel.querySelector<HTMLElement>("b");
 	const outEl = panel.querySelector<HTMLElement>("output");
+	const unitLabel =
+		variant === "gold"
+			? "　·　印记"
+			: variant === "starlight"
+				? "　·　胶片"
+				: "　·　同步";
 	const update = () => {
 		const doneCount = Math.min(
 			total,
-			(earlyPreload ? earlyPreload.count : count) + (gsapDone ? 1 : 0),
+			(earlyPreload ? earlyPreload.count : count) + (needsGsap && gsapDone ? 1 : 0),
 		);
-		if (barEl) barEl.style.transform = `scaleX(${doneCount / total})`;
+		if (barEl) barEl.style.transform = `scaleX(${total > 0 ? doneCount / total : 1})`;
 		if (outEl) {
-			outEl.textContent = `${String(doneCount).padStart(2, "0")}  /  ${String(total).padStart(2, "0")}${gold ? "　·　印记" : "　·　同步"}`;
+			outEl.textContent = `${String(doneCount).padStart(2, "0")}  /  ${String(total).padStart(2, "0")}${unitLabel}`;
 		}
 	};
 	update();
@@ -408,9 +559,17 @@ async function prepare(
 				if (stopped || !busy || id !== sequenceId) return;
 				curtain = panel;
 				document.body.append(panel);
+				document.documentElement.classList.add("projecting");
 			},
 			mode === "back" ? 350 : 100,
 		);
+	}
+
+	// Preload destination HTML via Swup concurrently while assets decode
+	if (targetUrl && typeof window.swup?.preload === "function") {
+		try {
+			void window.swup.preload(targetUrl).catch(() => {});
+		} catch {}
 	}
 
 	try {
@@ -439,13 +598,15 @@ async function prepare(
 			});
 		}
 
-		const engine = import("gsap").then((m) => {
-			if (!stopped && id === sequenceId) {
-				gsapDone = true;
-				update();
-			}
-			return m.gsap;
-		});
+		const engine = needsGsap
+			? import("gsap").then((m) => {
+					if (!stopped && id === sequenceId) {
+						gsapDone = true;
+						update();
+					}
+					return m.gsap;
+				})
+			: Promise.resolve(true);
 
 		const result = await Promise.race([stop, Promise.all([engine, ...loads])]);
 		if (!result || !busy || id !== sequenceId) return null;
@@ -648,9 +809,149 @@ function resumeLivingBg(nextTargetUrl?: string) {
 	}
 }
 
+function buildStarlightReelMarkup(destLabel: string): string {
+	const panels = [
+		{
+			code: "REEL 01 // 16:9",
+			title: "哥特圣堂 · 圣光",
+			sub: "STARLIGHT CINEMA",
+			img: STARLIGHT_ASSETS.cathedral,
+		},
+		{
+			code: "REEL 02 // 16:9",
+			title: "金色钟楼 · 星轨",
+			sub: "STARLIGHT CINEMA",
+			img: STARLIGHT_ASSETS.clocktower,
+		},
+		{
+			code: "REEL 03 // 2K",
+			title: "黑蕾丝 · 鎏金猫眼",
+			sub: "DARK EDITORIAL",
+			img: STARLIGHT_ASSETS.blackLace,
+		},
+		{
+			code: "REEL 04 // 2K",
+			title: "哥特拱窗 · 瀑布白裙",
+			sub: "DARK EDITORIAL",
+			img: STARLIGHT_ASSETS.waterfallGown,
+		},
+	];
+
+	const streaks = list(18, (i) => {
+		const ang = (i / 18) * Math.PI * 2 + 0.14;
+		const col = ["#e0f2fe", "#a78bfa", "#67e8f9", "#fde68a"][i % 4];
+		const w = 110 + (i % 4) * 52;
+		return `<i class="sr-streak" data-ang="${ang.toFixed(3)}" style="width:${w}px;height:${1.2 + (i % 3) * 0.9}px;background:${col};opacity:0"></i>`;
+	});
+
+	const motes = list(14, (i) => {
+		const left = 7 + ((i * 17 + 9) % 86);
+		const top = 16 + ((i * 21 + 13) % 68);
+		const sz = 5 + (i % 4) * 2.5;
+		return `<i class="sr-mote" data-mote="${i}" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;opacity:0"></i>`;
+	});
+
+	const outerTicks = list(
+		24,
+		(i) =>
+			`<line x1="0" y1="${i % 2 === 0 ? -236 : -228}" x2="0" y2="-214" transform="rotate(${i * 15})" stroke="${i % 6 === 0 ? "#fde68a" : "#67e8f9"}" stroke-width="${i % 6 === 0 ? 1.8 : 0.8}"/>`,
+	);
+
+	const innerBlades = list(
+		6,
+		(i) =>
+			`<path d="M-40 -148 L96 -92" transform="rotate(${i * 60})" stroke="#c4b5fd" stroke-width="1" stroke-opacity="0.72"/>`,
+	);
+
+	return `<div class="sr-layer">
+		<div class="sr-backdrop" data-el="backdrop">
+			<img class="sr-obs-img" data-el="obsImg" src="${STARLIGHT_ASSETS.observatory}" alt="" />
+			<div class="sr-obs-veil" data-el="obsVeil"></div>
+		</div>
+		<div class="sr-flare-h" data-el="flareH" style="opacity:0"></div>
+		<div class="sr-flare-v" data-el="flareV" style="opacity:0"></div>
+		<div class="sr-leader-id" data-el="leaderId" style="opacity:0">STARLIGHT REEL // 35MM ANAMORPHIC · 2027</div>
+		<div class="sr-prism-wave" data-el="prismWave" style="opacity:0"></div>
+		<div class="sr-big-type sr-type-outline" data-el="typeOut" style="opacity:0">CINEMA</div>
+		<div class="sr-big-type sr-type-cut" data-el="typeCut" style="opacity:0;background-image:url('${STARLIGHT_ASSETS.cathedral}')">STARLIGHT</div>
+		<div class="sr-quartet-stage" data-el="quartet">
+			${panels
+				.map(
+					(p, i) => `<div class="sr-film-panel" data-panel="${i}" style="opacity:0">
+						<img data-pimg="${i}" src="${p.img}" alt="${p.title}" />
+						<div class="sr-film-meta" data-pmeta="${i}">
+							<small>${p.code}</small>
+							<strong>${p.title}</strong>
+							<em>${p.sub}</em>
+						</div>
+					</div>`,
+				)
+				.join("")}
+		</div>
+		<div class="sr-streaks">${streaks}</div>
+		<div class="sr-aperture-wrap" data-el="aperture" style="opacity:0">
+			<svg class="sr-aperture-svg" data-el="ringOut" viewBox="-260 -260 520 520" fill="none">
+				<circle r="222" stroke="#67e8f9" stroke-opacity="0.45" stroke-width="0.9"/>
+				<circle r="196" stroke="#a78bfa" stroke-opacity="0.55" stroke-width="0.8" stroke-dasharray="3 8"/>
+				${outerTicks}
+			</svg>
+			<svg class="sr-aperture-svg" data-el="ringIn" viewBox="-260 -260 520 520" fill="none">
+				<circle r="154" stroke="#fde68a" stroke-opacity="0.7" stroke-width="1"/>
+				<circle r="118" stroke="#67e8f9" stroke-opacity="0.38" stroke-width="0.8" stroke-dasharray="8 6"/>
+				${innerBlades}
+			</svg>
+		</div>
+		${motes}
+		<div class="sr-climax-brand" data-el="brand" style="opacity:0">
+			<div class="sr-wordmark">
+				<span data-el="wmL">STARLIGHT</span>
+				<em><i data-el="wmSlash1"></i><i data-el="wmSlash2"></i></em>
+				<span data-el="wmR">REEL</span>
+			</div>
+			<div class="sr-climax-sub" data-el="wmSub">${destLabel}　·　星 海 胶 片 2027</div>
+		</div>
+		<div class="sr-rail sr-rail--top" data-el="railTop">
+			<span>STARLIGHT — 2027</span>
+			<i class="sr-sprockets"></i>
+			<span>35MM · 34 FRAMES</span>
+			<i class="sr-sprockets"></i>
+			<span>星 海 映 像</span>
+		</div>
+		<div class="sr-rail sr-rail--bot" data-el="railBot">
+			<span>AFTER // NEON</span>
+			<i class="sr-sprockets"></i>
+			<span>DECODED · 120FPS</span>
+			<i class="sr-sprockets"></i>
+			<span>REC ● 2K</span>
+		</div>
+		<div class="sr-hud-tl" data-el="hudTl" style="opacity:0">+ OBSERVATORY / REEL FEED</div>
+		<div class="sr-hud-br" data-el="hudBr" style="opacity:0">SCENE 2027 / 34 FRAMES ◢</div>
+		<div class="sr-shutter-top" data-el="shutTop" style="opacity:0"></div>
+		<div class="sr-shutter-bot" data-el="shutBot" style="opacity:0"></div>
+	</div>`;
+}
+
+function resolveGalleryDestLabel(targetUrl?: string): string {
+	const p = (targetUrl || window.location.pathname).replace(/\/+$/, "") || "/gallery";
+	if (p.includes("gemini-dark-editorial-2027")) return "DARK EDITORIAL VAULT // 14 FRAMES";
+	if (p.includes("gemini-starlight-cinema-2027")) return "STARLIGHT CINEMA // 20 FRAMES";
+	if (p.includes("winter-snow-2026")) return "WINTER SNOW 2026 // ARCHIVE";
+	if (p.includes("codex-vespera-1377")) return "CODEX VESPERA // 1377 PLATES";
+	return "STARLIGHT GALLERY // 2027";
+}
+
 function finishCinema() {
 	if (!busy) return;
 	busy = false;
+	starlightStartMs = 0;
+	for (const tid of starlightTimers.splice(0)) {
+		window.clearTimeout(tid);
+	}
+	for (const a of starlightAnims.splice(0)) {
+		try {
+			a.cancel();
+		} catch {}
+	}
 	endGate();
 	if (pendingNavTimer !== null) {
 		window.clearTimeout(pendingNavTimer);
@@ -669,7 +970,7 @@ function finishCinema() {
 	silence();
 	if (overlayRoot) {
 		overlayRoot.hidden = true;
-		overlayRoot.classList.remove("an-closing");
+		overlayRoot.classList.remove("an-closing", "is-starlight");
 		const fx = overlayRoot.querySelector(".an-fx");
 		if (fx) {
 			fx.innerHTML = "";
@@ -687,8 +988,9 @@ function finishCinema() {
 }
 
 async function runSequence(
-	mode: "boot" | "portal" | "back",
+	mode: "boot" | "portal" | "back" | "starlight",
 	targetUrl?: string,
+	starlightOpts?: { compact?: boolean; destLabel?: string },
 ) {
 	if (busy) {
 		if (currentMode === mode && pendingTargetUrl === targetUrl) return;
@@ -713,12 +1015,20 @@ async function runSequence(
 	pendingTargetUrl = targetUrl;
 	const currentOverflow = document.documentElement.style.overflow;
 	prevOverflow = currentOverflow === "hidden" ? "" : currentOverflow;
-	// 开屏/穿越动画期间暂停站点级动态背景的视频解码，避免和 GSAP 抢 GPU/主线程
+	// Pause site ambient loops (LivingBackground video, Sakura canvas, FooterOrbit, GeminiPet)
+	document.documentElement.classList.add("is-transition-busy");
 	window.__afterneonLivingBg?.setPaused?.(true);
+	window.sakuraManager?.pause?.();
+	try {
+		window.dispatchEvent(new Event("afterneon:cinema-start"));
+		window.dispatchEvent(new Event("afterneon:transition-start"));
+	} catch {}
 	pauseLivingVideos();
 
 	const isGold = mode === "portal" || mode === "back";
+	const isStarlight = mode === "starlight";
 	root.classList.toggle("is-gold", isGold);
+	root.classList.toggle("is-starlight", isStarlight);
 	root.classList.remove("an-closing");
 	if (soundBtn) {
 		soundBtn.hidden = mode === "back";
@@ -735,9 +1045,22 @@ async function runSequence(
 						VESPERA_BACKDROPS.sanctum,
 						...VESPERA_ROLES.map((r) => r.bookImg),
 					]
-				: [VESPERA_BACKDROPS.sanctum];
+				: mode === "starlight"
+					? [
+							STARLIGHT_ASSETS.observatory,
+							STARLIGHT_ASSETS.cathedral,
+							STARLIGHT_ASSETS.clocktower,
+							STARLIGHT_ASSETS.blackLace,
+							STARLIGHT_ASSETS.waterfallGown,
+						]
+					: [
+							VESPERA_BACKDROPS.sanctum,
+							...(targetUrl?.includes("night-city")
+								? ["/assets/images/cyberpunk/night-city-map-2077.webp"]
+								: []),
+						];
 
-	const gsap = await prepare(preloadUrls, mode, id);
+	const gsap = await prepare(preloadUrls, mode, id, targetUrl);
 	if (!gsap) {
 		if (busy && id === sequenceId) finishCinema();
 		return;
@@ -746,8 +1069,493 @@ async function runSequence(
 	if (!busy || id !== sequenceId) return;
 
 	document.documentElement.style.overflow = "hidden";
+	document.documentElement.classList.add("projecting", "cinema-active");
+	document.documentElement.classList.remove("cinema-revealing");
 	root.hidden = false;
 	fx.style.cssText = "";
+
+	// =========================================================================
+	// STARLIGHT REEL (100% GPU WAAPI · 5.20s Full / 2.40s Compact)
+	// =========================================================================
+	if (mode === "starlight") {
+		const destLabel =
+			starlightOpts?.destLabel || resolveGalleryDestLabel(targetUrl);
+		fx.innerHTML = buildStarlightReelMarkup(destLabel);
+		root.style.opacity = "1";
+		root.style.clipPath = "none";
+
+		await new Promise<void>((done) =>
+			requestAnimationFrame(() => requestAnimationFrame(() => done())),
+		);
+		if (!busy || id !== sequenceId) return;
+
+		const fullMs = 5200;
+		const totalMs = starlightOpts?.compact ? 2400 : fullMs;
+		const scale = totalMs / fullMs;
+		starlightScale = scale;
+		starlightStartMs = performance.now();
+		const ms = (v: number) => Math.round(v * scale);
+
+		const waapi = (
+			el: Element | null,
+			keyframes: Keyframe[],
+			opts: KeyframeAnimationOptions,
+		) => {
+			if (!el) return null;
+			const a = el.animate(keyframes, { fill: "both", ...opts });
+			starlightAnims.push(a);
+			return a;
+		};
+
+		const q = (name: string) => fx.querySelector(`[data-el="${name}"]`);
+
+		reveal();
+		playStarlightScore(scale, 0);
+
+		waapi(
+			prog,
+			[{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+			{ duration: totalMs, easing: "linear" },
+		);
+
+		// Beat 1 (0.00-0.62s): Observatory bloom + focal axes
+		waapi(
+			q("backdrop"),
+			[
+				{ opacity: 0 },
+				{ opacity: 1, offset: 0.07 },
+				{ opacity: 1, offset: 0.88 },
+				{ opacity: 0 },
+			],
+			{ duration: ms(4620) },
+		);
+		waapi(
+			q("obsImg"),
+			[
+				{ transform: "scale3d(1.01,1.01,1)", opacity: 0 },
+				{ transform: "scale3d(1.10,1.10,1)", opacity: 0.48, offset: 0.18 },
+				{ transform: "scale3d(1.24,1.24,1)", opacity: 0.32 },
+			],
+			{ duration: ms(4520), easing: "ease-out" },
+		);
+		waapi(
+			q("flareH"),
+			[
+				{ transform: "scaleX(0)", opacity: 0 },
+				{ transform: "scaleX(1)", opacity: 1, offset: 0.62 },
+				{ transform: "scaleX(1.04)", opacity: 0 },
+			],
+			{
+				duration: ms(580),
+				delay: ms(40),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("flareV"),
+			[
+				{ transform: "scaleY(0)", opacity: 0 },
+				{ transform: "scaleY(1)", opacity: 0.9, offset: 0.62 },
+				{ transform: "scaleY(1)", opacity: 0 },
+			],
+			{
+				duration: ms(540),
+				delay: ms(80),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("leaderId"),
+			[
+				{ opacity: 0, transform: "translate3d(0, 14px, 0)" },
+				{ opacity: 1, transform: "translate3d(0, 0, 0)", offset: 0.36 },
+				{ opacity: 1, transform: "translate3d(0, 0, 0)", offset: 0.72 },
+				{ opacity: 0, transform: "translate3d(0, -6px, 0)" },
+			],
+			{ duration: ms(600), delay: ms(80) },
+		);
+
+		// Beat 2 (0.54-1.56s): Indigo Prism Wave + Opposing Monumental Type
+		waapi(
+			q("prismWave"),
+			[
+				{ transform: "skewY(-7deg) translate3d(0, 115%, 0)", opacity: 0.96 },
+				{
+					transform: "skewY(-7deg) translate3d(0, 0%, 0)",
+					opacity: 0.9,
+					offset: 0.42,
+				},
+				{ transform: "skewY(-7deg) translate3d(0, -108%, 0)", opacity: 0 },
+			],
+			{
+				duration: ms(1060),
+				delay: ms(520),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("typeOut"),
+			[
+				{
+					opacity: 0,
+					transform: "translate3d(-115%, -38%, 0) skewX(-10deg)",
+				},
+				{
+					opacity: 0.85,
+					transform: "translate3d(-44%, -50%, 0) skewX(-10deg)",
+					offset: 0.68,
+				},
+				{
+					opacity: 0,
+					transform: "translate3d(-24%, -58%, 0) skewX(-10deg)",
+				},
+			],
+			{
+				duration: ms(980),
+				delay: ms(560),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("typeCut"),
+			[
+				{
+					opacity: 0,
+					transform:
+						"translate3d(38%, -50%, 0) skewX(-10deg) scale3d(0.84, 0.84, 1)",
+				},
+				{
+					opacity: 1,
+					transform:
+						"translate3d(-50%, -50%, 0) skewX(-10deg) scale3d(0.95, 0.95, 1)",
+					offset: 0.62,
+				},
+				{
+					opacity: 0,
+					transform:
+						"translate3d(-50%, -50%, 0) skewX(-10deg) scale3d(1.0, 1.0, 1)",
+				},
+			],
+			{
+				duration: ms(960),
+				delay: ms(590),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+
+		// 35mm Sprocket Rails + HUD
+		waapi(
+			q("railTop"),
+			[
+				{ transform: "translate3d(0, -100%, 0)" },
+				{ transform: "translate3d(0, 0, 0)", offset: 0.1 },
+				{ transform: "translate3d(0, 0, 0)", offset: 0.9 },
+				{ transform: "translate3d(0, -100%, 0)" },
+			],
+			{ duration: ms(4160), delay: ms(600) },
+		);
+		waapi(
+			q("railBot"),
+			[
+				{ transform: "translate3d(0, 100%, 0)" },
+				{ transform: "translate3d(0, 0, 0)", offset: 0.1 },
+				{ transform: "translate3d(0, 0, 0)", offset: 0.9 },
+				{ transform: "translate3d(0, 100%, 0)" },
+			],
+			{ duration: ms(4160), delay: ms(600) },
+		);
+		waapi(
+			q("hudTl"),
+			[
+				{ opacity: 0, transform: "translate3d(-24px,0,0)" },
+				{ opacity: 1, transform: "translate3d(0,0,0)", offset: 0.12 },
+				{ opacity: 1, offset: 0.85 },
+				{ opacity: 0 },
+			],
+			{ duration: ms(3400), delay: ms(760) },
+		);
+		waapi(
+			q("hudBr"),
+			[
+				{ opacity: 0, transform: "translate3d(24px,0,0)" },
+				{ opacity: 1, transform: "translate3d(0,0,0)", offset: 0.12 },
+				{ opacity: 1, offset: 0.85 },
+				{ opacity: 0 },
+			],
+			{ duration: ms(3400), delay: ms(820) },
+		);
+
+		// Beat 3 (1.34-3.50s): Single-timeline 4-panel symmetrical 3D filmstrip quartet
+		waapi(
+			q("quartet"),
+			[
+				{ transform: "scale3d(0.92, 0.92, 1)" },
+				{ transform: "scale3d(1.03, 1.03, 1)" },
+			],
+			{ duration: ms(1820), delay: ms(1380), easing: "ease-out" },
+		);
+		const rotIn = [-46, -20, 20, 46];
+		const rotOut = [40, 20, -20, -40];
+		const holdEndGlobal = ms(2920);
+		const exitEndGlobal = ms(3500);
+		fx.querySelectorAll("[data-panel]").forEach((panel, i) => {
+			const enterY = i % 2 === 0 ? 96 : -96;
+			const exitX = (i - 1.5) * 195;
+			const startAt = ms(1340 + i * 95);
+			const dur = Math.max(200, exitEndGlobal - startAt);
+			const inEndOff = Math.min(0.45, Math.max(0.15, ms(620) / dur));
+			const outStartOff = Math.min(
+				0.86,
+				Math.max(inEndOff + 0.12, (holdEndGlobal - startAt) / dur),
+			);
+			waapi(
+				panel,
+				[
+					{
+						opacity: 0,
+						transform: `translate3d(0, ${enterY}%, 0) rotateY(${rotIn[i]}deg)`,
+						easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+					},
+					{
+						opacity: 1,
+						transform: "translate3d(0, 0%, 0) rotateY(0deg)",
+						offset: inEndOff,
+						easing: "linear",
+					},
+					{
+						opacity: 1,
+						transform:
+							"translate3d(0, 0%, 0) scale3d(1, 1, 1) rotateY(0deg)",
+						offset: outStartOff,
+						easing: "cubic-bezier(0.55, 0.055, 0.675, 0.19)",
+					},
+					{
+						opacity: 0,
+						transform: `translate3d(${exitX}%, 0, 0) scale3d(1.26, 1.26, 1) rotateY(${rotOut[i]}deg)`,
+					},
+				],
+				{ duration: dur, delay: startAt },
+			);
+			const pImg = panel.querySelector(`[data-pimg="${i}"]`);
+			waapi(
+				pImg,
+				[
+					{ transform: "scale3d(1.18, 1.18, 1)" },
+					{ transform: "scale3d(1.0, 1.0, 1)" },
+				],
+				{ duration: ms(1650), delay: ms(1380 + i * 65), easing: "ease-out" },
+			);
+		});
+
+		// Beat 4 (3.12-4.68s): Streaks + Dual Counter-Rotating Starlight Aperture + Climax Wordmark
+		fx.querySelectorAll(".sr-streak").forEach((s, i) => {
+			const ang = Number(s.getAttribute("data-ang") || 0);
+			waapi(
+				s,
+				[
+					{
+						transform: `rotate(${ang}rad) translate3d(0,0,0) scaleX(0)`,
+						opacity: 0,
+					},
+					{
+						transform: `rotate(${ang}rad) translate3d(140px,0,0) scaleX(1)`,
+						opacity: 0.95,
+						offset: 0.26,
+					},
+					{
+						transform: `rotate(${ang}rad) translate3d(700px,0,0) scaleX(0.5)`,
+						opacity: 0,
+					},
+				],
+				{
+					duration: ms(820),
+					delay: ms(3080 + i * 24),
+					easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+				},
+			);
+		});
+		waapi(
+			q("aperture"),
+			[
+				{
+					opacity: 0,
+					transform: "translate3d(-50%, -50%, 0) scale3d(0.28, 0.28, 1)",
+				},
+				{
+					opacity: 0.92,
+					transform: "translate3d(-50%, -50%, 0) scale3d(1.0, 1.0, 1)",
+					offset: 0.34,
+				},
+				{
+					opacity: 0.52,
+					transform: "translate3d(-50%, -50%, 0) scale3d(1.06, 1.06, 1)",
+					offset: 0.78,
+				},
+				{
+					opacity: 0,
+					transform: "translate3d(-50%, -50%, 0) scale3d(1.24, 1.24, 1)",
+				},
+			],
+			{
+				duration: ms(1560),
+				delay: ms(3140),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("ringOut"),
+			[{ transform: "rotate(-92deg)" }, { transform: "rotate(12deg)" }],
+			{
+				duration: ms(1580),
+				delay: ms(3140),
+				easing: "cubic-bezier(0.2, 0.8, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("ringIn"),
+			[{ transform: "rotate(78deg)" }, { transform: "rotate(-28deg)" }],
+			{
+				duration: ms(1580),
+				delay: ms(3140),
+				easing: "cubic-bezier(0.2, 0.8, 0.3, 1)",
+			},
+		);
+		fx.querySelectorAll("[data-mote]").forEach((m, i) => {
+			waapi(
+				m,
+				[
+					{ opacity: 0, transform: "translate3d(0, 52px, 0)" },
+					{ opacity: 0.88, transform: "translate3d(0, -14px, 0)", offset: 0.48 },
+					{ opacity: 0, transform: "translate3d(0, -80px, 0)" },
+				],
+				{ duration: ms(1550), delay: ms(2980 + i * 48), easing: "ease-out" },
+			);
+		});
+		waapi(
+			q("brand"),
+			[
+				{ opacity: 0, transform: "scale3d(0.92, 0.92, 1)" },
+				{ opacity: 1, transform: "scale3d(1.0, 1.0, 1)", offset: 0.24 },
+				{ opacity: 1, transform: "scale3d(1.06, 1.06, 1)", offset: 0.76 },
+				{ opacity: 0, transform: "scale3d(1.26, 1.26, 1)" },
+			],
+			{
+				duration: ms(1460),
+				delay: ms(3220),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("wmL"),
+			[
+				{ transform: "translate3d(-125%, 0, 0)" },
+				{ transform: "translate3d(0%, 0, 0)" },
+			],
+			{
+				duration: ms(520),
+				delay: ms(3220),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("wmR"),
+			[
+				{ transform: "translate3d(125%, 0, 0)" },
+				{ transform: "translate3d(0%, 0, 0)" },
+			],
+			{
+				duration: ms(520),
+				delay: ms(3220),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("wmSlash1"),
+			[
+				{ transform: "skewX(-22deg) translate3d(0, -260%, 0)", opacity: 0 },
+				{ transform: "skewX(-22deg) translate3d(0, 0%, 0)", opacity: 1 },
+			],
+			{
+				duration: ms(380),
+				delay: ms(3320),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("wmSlash2"),
+			[
+				{ transform: "skewX(-22deg) translate3d(0, 260%, 0)", opacity: 0 },
+				{ transform: "skewX(-22deg) translate3d(0, 0%, 0)", opacity: 1 },
+			],
+			{
+				duration: ms(380),
+				delay: ms(3320),
+				easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+			},
+		);
+		waapi(
+			q("wmSub"),
+			[
+				{ opacity: 0, transform: "translate3d(0, 16px, 0)" },
+				{ opacity: 1, transform: "translate3d(0, 0, 0)" },
+			],
+			{ duration: ms(460), delay: ms(3480) },
+		);
+
+		// Beat 5 (4.54-5.20s): Twin Opaque Anamorphic Shutters Parting
+		waapi(
+			q("shutTop"),
+			[
+				{ opacity: 0, transform: "translate3d(0, 0%, 0)" },
+				{ opacity: 1, transform: "translate3d(0, 0%, 0)", offset: 0.05 },
+				{ opacity: 1, transform: "translate3d(0, -104%, 0)" },
+			],
+			{
+				duration: ms(660),
+				delay: ms(4540),
+				easing: "cubic-bezier(0.76, 0, 0.24, 1)",
+			},
+		);
+		waapi(
+			q("shutBot"),
+			[
+				{ opacity: 0, transform: "translate3d(0, 0%, 0)" },
+				{ opacity: 1, transform: "translate3d(0, 0%, 0)", offset: 0.05 },
+				{ opacity: 1, transform: "translate3d(0, 104%, 0)" },
+			],
+			{
+				duration: ms(660),
+				delay: ms(4540),
+				easing: "cubic-bezier(0.76, 0, 0.24, 1)",
+			},
+		);
+
+		// Atomic Swup swap behind the opaque backdrop at 1.80s
+		if (targetUrl) {
+			pendingNavTimer = window.setTimeout(() => {
+				if (!busy || id !== sequenceId) return;
+				const url = pendingTargetUrl;
+				pendingTargetUrl = undefined;
+				navigateBehindCurtain(url);
+			}, ms(1800));
+		}
+
+		// Reveal destination underneath right as opaque twin shutters seal & prepare to part
+		starlightTimers.push(
+			window.setTimeout(() => {
+				if (!busy || id !== sequenceId) return;
+				document.documentElement.classList.add("cinema-revealing");
+			}, ms(4460)),
+		);
+
+		starlightTimers.push(
+			window.setTimeout(() => {
+				if (!busy || id !== sequenceId) return;
+				finishCinema();
+			}, totalMs + 50),
+		);
+		return;
+	}
 
 	if (mode === "boot") {
 		fx.innerHTML = buildHighwayMarkup();
@@ -790,6 +1598,9 @@ async function runSequence(
 			.to("#an-cinema-root .an-brandShot", { scale: 1.08, duration: 0.89 }, afterCast(3.34))
 			.to("#an-cinema-root .an-brandShot", { scale: 3, opacity: 0, duration: 0.32, ease: "power3.in" }, afterCast(4.13))
 			.call(() => {
+				document.documentElement.classList.add("cinema-revealing");
+			}, [], afterCast(4.24))
+			.call(() => {
 				root.classList.add("an-closing");
 				root.style.clipPath = "inset(50% 0%)";
 			}, [], afterCast(4.29));
@@ -818,9 +1629,15 @@ async function runSequence(
 			.to("#an-cinema-root .an-orbits", { opacity: 0.29, duration: 0.45 }, 3.48)
 			.fromTo("#an-cinema-root .an-legend > *", { opacity: 0, y: 19 }, { opacity: 1, y: 0, stagger: 0.09, duration: 0.41, ease: "power3.out" }, 3.38)
 			.to("#an-cinema-root .an-celestial, #an-cinema-root .an-legend", { scale: 1.23, opacity: 0, duration: 0.43, ease: "power3.in" }, 4.27)
+			.call(() => {
+				document.documentElement.classList.add("cinema-revealing");
+			}, [], 4.35)
 			.to(root, { opacity: 0, duration: 0.57, ease: "sine.inOut" }, 4.43);
 	} else {
-		tl.to("#an-cinema-root .an-sky", { scale: 1.4, duration: 1.15 }, 0).to(
+		tl.call(() => {
+			document.documentElement.classList.add("cinema-revealing");
+		}, [], 0.1)
+			.to("#an-cinema-root .an-sky", { scale: 1.4, duration: 1.15 }, 0).to(
 			root,
 			{ clipPath: "inset(0% 50% 0% 50%)", duration: 0.86, ease: "power3.inOut" },
 			0.16,
@@ -836,16 +1653,39 @@ async function runSequence(
 	);
 	if (!busy || id !== sequenceId) return;
 
-	if (targetUrl && (mode === "portal" || mode === "back")) {
+	if (targetUrl && mode === "back") {
+		// Swap destination behind the opaque sanctum backdrop + wait 2 rAFs before parting the curtain
+		const navUrl = pendingTargetUrl;
+		pendingTargetUrl = undefined;
+		await new Promise<void>((resolve) => {
+			let done = false;
+			const finishWait = () => {
+				if (done) return;
+				done = true;
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+			};
+			const safety = window.setTimeout(finishWait, 420);
+			const onReplaced = () => {
+				window.clearTimeout(safety);
+				finishWait();
+			};
+			if (window.swup?.hooks?.once) {
+				window.swup.hooks.once("page:view", onReplaced);
+			} else {
+				document.addEventListener("swup:page:view", onReplaced, { once: true });
+			}
+			navigateBehindCurtain(navUrl);
+		});
+		if (!busy || id !== sequenceId) return;
+	} else if (targetUrl && mode === "portal") {
 		// Trigger Swup navigation at 3.65s (after the 4 heavy 3D gothic lancets exit at 3.51s)
 		// so page rendering never competes with the 3D stained-glass rotation window.
-		const navDelay = mode === "portal" ? 3650 : 260;
 		pendingNavTimer = window.setTimeout(() => {
 			if (!busy || id !== sequenceId) return;
 			const url = pendingTargetUrl;
 			pendingTargetUrl = undefined;
 			navigateBehindCurtain(url);
-		}, navDelay);
+		}, 3650);
 	}
 
 	reveal();
@@ -875,6 +1715,9 @@ const api: CinemaAPI = {
 	},
 	async playReturn(targetUrl) {
 		await runSequence("back", targetUrl);
+	},
+	async playStarlightReel(targetUrl, opts) {
+		await runSequence("starlight", targetUrl, opts);
 	},
 	skip: finishCinema,
 	isPlaying: () => busy,
@@ -939,8 +1782,18 @@ if (!window.__afterneonCinemaInit) {
 					const resolved = new URL(rawHref, window.location.origin);
 					if (resolved.origin !== window.location.origin) return;
 					const destPath = resolved.pathname.replace(/\/+$/, "") || "/";
-					if (destPath === "/before-neon" && getNormalizedPath() !== "/before-neon") {
+					const curPath = getNormalizedPath();
+					if (destPath === "/before-neon" && curPath !== "/before-neon") {
 						action = "portal";
+						href = resolved.pathname + resolved.search + resolved.hash;
+					} else if (
+						(destPath === "/gallery" || destPath.startsWith("/gallery/")) &&
+						destPath !== curPath
+					) {
+						action =
+							curPath === "/gallery" || curPath.startsWith("/gallery/")
+								? "starlight-reel-compact"
+								: "starlight-reel";
 						href = resolved.pathname + resolved.search + resolved.hash;
 					}
 				} catch {
@@ -971,6 +1824,13 @@ if (!window.__afterneonCinemaInit) {
 				ev.stopPropagation();
 				ev.stopImmediatePropagation();
 				void api.playReturn(href || "/night-city/");
+			} else if (action === "starlight-reel" || action === "starlight-reel-compact") {
+				ev.preventDefault();
+				ev.stopPropagation();
+				ev.stopImmediatePropagation();
+				void api.playStarlightReel(href || undefined, {
+					compact: action === "starlight-reel-compact",
+				});
 			}
 		},
 		true,

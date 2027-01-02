@@ -182,11 +182,12 @@ const widgetId =
 </div>
 </template>
 
-<script define:vars={{ viewConfigStr, widgetId }} is:inline>
+<script define:vars={{ viewConfigStr, widgetId }} is:inline data-swup-ignore-script>
 (function () {
     var cfg = JSON.parse(viewConfigStr);
     var widget = document.getElementById(widgetId);
-    if (!widget) return;
+    if (!widget || widget.dataset.musicPlayerBound === '1') return;
+    widget.dataset.musicPlayerBound = '1';
 
     var mgr = window.__fireflyMusic;
     if (!mgr) return;

@@ -1,0 +1,513 @@
+/* ==========================================================================
+   AFTER // NEON · v2.5 Zero-Paint 120FPS Visual Effects System
+   - Lamp Header (pure scale3d + opacity, 0 filter: blur())
+   - Glowing Effect Border (pre-rasterized 260x260 conic sprite + translate3d)
+   - Focus Cards (flat dark veil opacity + scale3d, 0 filter: blur())
+   - 3-Column Opposite Parallax (CSS view-timeline on overflow: clip + rAF fallback)
+   - Compare Slider (DPR-snapped outer/inner translate3d, 0 clip-path)
+   - Encrypted Text (zero-CLS cipher reveal)
+   ========================================================================== */
+
+/* ---------- 1. LAMP SECTION HEADER (Zero Blur, Pure scale3d) ---------- */
+.v25-lamp-wrap {
+	position: relative;
+	padding-top: 2.15rem;
+	margin-bottom: 1.15rem;
+	overflow: clip;
+	contain: layout paint;
+	isolation: isolate;
+}
+
+.v25-lamp-stage {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 112px;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+	pointer-events: none;
+	overflow: clip;
+	contain: layout paint;
+}
+
+.v25-lamp-beam,
+.v25-lamp-bloom,
+.v25-lamp-cone-l,
+.v25-lamp-cone-r {
+	position: absolute;
+	top: 0;
+	transform-origin: center top;
+	will-change: transform, opacity;
+	transition:
+		transform 780ms cubic-bezier(0.16, 1, 0.3, 1),
+		opacity 780ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.v25-lamp-beam {
+	width: 460px;
+	max-width: 82%;
+	height: 2px;
+	background: linear-gradient(90deg, transparent, #22d3ee, #ffffff, #a78bfa, transparent);
+	transform: scale3d(0.32, 1, 1);
+	opacity: 0.3;
+}
+
+.v25-lamp-bloom {
+	width: 620px;
+	max-width: 96%;
+	height: 110px;
+	background: radial-gradient(
+		ellipse 52% 68% at 50% 0%,
+		rgba(34, 211, 238, 0.32) 0%,
+		rgba(167, 139, 250, 0.14) 46%,
+		transparent 74%
+	);
+	transform: scale3d(0.38, 0.65, 1);
+	opacity: 0;
+}
+
+.v25-lamp-cone-l,
+.v25-lamp-cone-r {
+	width: 300px;
+	height: 105px;
+	opacity: 0.22;
+}
+
+.v25-lamp-cone-l {
+	right: 50%;
+	transform-origin: right top;
+	background: conic-gradient(from 72deg at 100% 0%, rgba(34, 211, 238, 0.28), transparent 58deg);
+	-webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+	mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+	transform: scale3d(0.4, 1, 1);
+}
+
+.v25-lamp-cone-r {
+	left: 50%;
+	transform-origin: left top;
+	background: conic-gradient(from 230deg at 0% 0%, transparent 0deg, rgba(167, 139, 250, 0.28) 58deg, transparent 59deg);
+	-webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+	mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+	transform: scale3d(0.4, 1, 1);
+}
+
+.v25-lamp-stage.is-lit .v25-lamp-beam,
+.v25-lamp-stage.is-lit .v25-lamp-bloom,
+.v25-lamp-stage.is-lit .v25-lamp-cone-l,
+.v25-lamp-stage.is-lit .v25-lamp-cone-r {
+	transform: scale3d(1, 1, 1);
+	opacity: 1;
+}
+
+/* Starlight Reel replay button in Gallery headers */
+.v25-reel-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.4rem 0.85rem;
+	border-radius: 999px;
+	border: 1px solid rgba(167, 139, 250, 0.48);
+	background: linear-gradient(125deg, rgba(124, 58, 237, 0.2), rgba(14, 24, 52, 0.78) 55%, rgba(34, 211, 238, 0.16));
+	color: #e0f2fe;
+	font-family: ui-monospace, Consolas, "Microsoft YaHei", monospace;
+	font-size: 0.74rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: transform 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.v25-reel-btn:hover {
+	transform: translate3d(0, -1px, 0);
+	border-color: #67e8f9;
+	color: #ffffff;
+}
+
+/* ---------- 2. GLOWING EFFECT BORDER (260x260 Pre-Rasterized Sprite) ---------- */
+.v25-glow-shell {
+	position: relative;
+	padding: 1.5px;
+	overflow: clip;
+	isolation: isolate;
+	contain: layout paint;
+	background: rgba(148, 163, 184, 0.2);
+}
+
+:root.dark .v25-glow-shell {
+	background: rgba(148, 163, 184, 0.16);
+}
+
+.v25-glow-sprite {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 260px;
+	height: 260px;
+	margin: -130px 0 0 -130px;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 200ms ease-out;
+	will-change: transform, opacity;
+	contain: strict;
+	background: conic-gradient(
+		from 0deg,
+		#22d3ee 0deg,
+		#fb7185 110deg,
+		#a78bfa 230deg,
+		#22d3ee 360deg
+	);
+	-webkit-mask-image: radial-gradient(circle, #000 0%, #000 30%, transparent 72%);
+	mask-image: radial-gradient(circle, #000 0%, #000 30%, transparent 72%);
+	z-index: 0;
+}
+
+.v25-glow-inner {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	width: 100%;
+	border-radius: calc(0.75rem - 1.5px);
+	overflow: clip;
+	background: var(--card-bg);
+}
+
+/* Subtle PostCard neon hover glow (static masked ring + GPU sprite) */
+.v25-post-glow {
+	position: relative;
+	contain: layout paint;
+	isolation: isolate;
+}
+
+.v25-post-border-glow {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	padding: 1.5px;
+	pointer-events: none;
+	overflow: clip;
+	z-index: 3;
+	-webkit-mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask-composite: exclude;
+}
+
+:root:not(.dark) .v25-post-border-glow {
+	display: none;
+}
+
+/* ---------- 3. FOCUS CARDS (Zero-Blur Flat Dark Veil + Micro Scale3d) ---------- */
+[data-v25-focus-grid] .v25-focus-card {
+	position: relative;
+	transform: scale3d(1, 1, 1);
+	transition:
+		transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 220ms ease;
+	contain: layout paint;
+}
+
+[data-v25-focus-grid].is-hot .v25-focus-card {
+	will-change: transform;
+}
+
+.v25-focus-veil {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	background: rgba(4, 7, 17, 0.62);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-v25-focus-grid].is-focusing .v25-focus-card:not(.is-focused) {
+	transform: scale3d(0.974, 0.974, 1);
+}
+
+[data-v25-focus-grid].is-focusing .v25-focus-card:not(.is-focused) .v25-focus-veil {
+	opacity: 1;
+}
+
+[data-v25-focus-grid].is-focusing .v25-focus-card.is-focused {
+	transform: scale3d(1.022, 1.022, 1);
+	border-color: rgba(56, 242, 255, 0.72);
+	z-index: 3;
+}
+
+/* Keep caption above focus veil */
+.gallery-photo-caption {
+	z-index: 4;
+}
+
+/* ---------- 4. 3-COLUMN OPPOSITE PARALLAX (CSS view-timeline + overflow: clip) ---------- */
+.v25-parallax-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1.15rem;
+	padding: 2.25rem 0 3.25rem;
+	overflow: clip; /* CRITICAL: never overflow: hidden with view-timeline */
+	contain: layout paint;
+}
+
+.v25-parallax-col {
+	display: flex;
+	flex-direction: column;
+	gap: 1.15rem;
+	will-change: transform;
+}
+
+.v25-parallax-col .gallery-photo-card {
+	margin-bottom: 0;
+}
+
+@supports (animation-timeline: view()) {
+	.v25-parallax-grid {
+		view-timeline-name: --v25-gallery-parallax;
+		view-timeline-axis: block;
+	}
+	.v25-parallax-col {
+		animation-timeline: --v25-gallery-parallax;
+		animation-range: cover 0% cover 100%;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+	}
+	.v25-parallax-col--1,
+	.v25-parallax-col--3 {
+		animation-name: v25-p-col-up;
+	}
+	.v25-parallax-col--2 {
+		animation-name: v25-p-col-down;
+	}
+	@keyframes v25-p-col-up {
+		from {
+			transform: translate3d(0, 48px, 0);
+		}
+		to {
+			transform: translate3d(0, -76px, 0);
+		}
+	}
+	@keyframes v25-p-col-down {
+		from {
+			transform: translate3d(0, -68px, 0);
+		}
+		to {
+			transform: translate3d(0, 58px, 0);
+		}
+	}
+}
+
+@media (max-width: 860px) {
+	.v25-parallax-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		padding: 0.75rem 0;
+	}
+	.v25-parallax-col {
+		animation: none !important;
+		transform: none !important;
+	}
+}
+
+@media (max-width: 540px) {
+	.v25-parallax-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* ---------- 5. COMPARE SLIDER (DPR-Snapped translate3d, Zero clip-path) ---------- */
+.v25-compare-block {
+	margin: 1.5rem 0 2rem;
+	padding: 1.15rem 1.25rem 1.35rem;
+	border-radius: 1.1rem;
+	border: 1px solid rgba(34, 211, 238, 0.28);
+	background: linear-gradient(160deg, rgba(6, 11, 24, 0.94), rgba(11, 14, 31, 0.96));
+	box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+	contain: layout paint;
+}
+
+.v25-compare-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.65rem;
+	margin-bottom: 0.95rem;
+}
+
+.v25-compare-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.v25-compare-btn {
+	border: 1px solid rgba(148, 163, 184, 0.26);
+	background: rgba(15, 23, 42, 0.85);
+	color: #cbd5e1;
+	font-family: ui-monospace, Consolas, "Microsoft YaHei", monospace;
+	font-size: 0.76rem;
+	font-weight: 600;
+	padding: 0.42rem 0.85rem;
+	border-radius: 0.6rem;
+	cursor: pointer;
+	transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+.v25-compare-btn:hover,
+.v25-compare-btn.is-active {
+	color: #ffffff;
+	border-color: rgba(34, 211, 238, 0.72);
+	background: rgba(34, 211, 238, 0.16);
+}
+
+.v25-compare-shell {
+	display: flex;
+	justify-content: center;
+}
+
+.v25-compare-stage {
+	position: relative;
+	width: 100%;
+	border-radius: 0.95rem;
+	overflow: clip;
+	border: 1px solid rgba(34, 211, 238, 0.34);
+	background: #060914;
+	contain: layout paint;
+	touch-action: pan-y;
+	user-select: none;
+	cursor: ew-resize;
+}
+
+.v25-compare-stage.is-landscape {
+	max-width: 100%;
+	aspect-ratio: 16 / 9;
+}
+
+.v25-compare-stage.is-portrait {
+	max-width: 480px;
+	aspect-ratio: 3 / 4;
+}
+
+.v25-compare-img {
+	display: block !important;
+	width: 100% !important;
+	height: 100% !important;
+	margin: 0 !important;
+	border-radius: 0 !important;
+	object-fit: cover !important;
+	pointer-events: none;
+}
+
+.v25-compare-clip {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	will-change: transform;
+	contain: paint;
+}
+
+.v25-compare-before {
+	will-change: transform;
+}
+
+.v25-compare-badge {
+	position: absolute;
+	top: 12px;
+	z-index: 4;
+	padding: 0.3rem 0.65rem;
+	border-radius: 0.45rem;
+	background: rgba(4, 7, 17, 0.86);
+	border: 1px solid rgba(148, 163, 184, 0.32);
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	pointer-events: none;
+}
+
+.v25-compare-badge--left {
+	left: 12px;
+	color: #c4b5fd;
+}
+
+.v25-compare-badge--right {
+	right: 12px;
+	color: #fde68a;
+	border-color: rgba(251, 191, 36, 0.48);
+}
+
+.v25-compare-handle {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 2px;
+	z-index: 5;
+	pointer-events: none;
+	will-change: transform;
+}
+
+.v25-compare-handle__line {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		180deg,
+		rgba(34, 211, 238, 0.2),
+		#22d3ee 30%,
+		#ffffff 50%,
+		#a78bfa 70%,
+		rgba(167, 139, 250, 0.2)
+	);
+	box-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+}
+
+.v25-compare-handle__knob {
+	position: absolute;
+	top: 50%;
+	left: 1px;
+	width: 36px;
+	height: 36px;
+	margin: -18px 0 0 -18px;
+	border-radius: 999px;
+	background: #060a18;
+	border: 2px solid #22d3ee;
+	color: #ffffff;
+	font-size: 14px;
+	font-weight: 900;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 0 18px rgba(34, 211, 238, 0.65);
+}
+
+.v25-compare-hint {
+	margin: 0.7rem 0 0 !important;
+	text-align: center;
+	font-size: 0.75rem !important;
+	color: #94a3b8 !important;
+	font-family: ui-monospace, Consolas, "Microsoft YaHei", monospace;
+}
+
+/* ---------- 6. ENCRYPTED TEXT ---------- */
+[data-v25-encrypt] {
+	display: inline-block;
+	cursor: pointer;
+}
+
+/* Respect reduced motion & transition pause */
+@media (prefers-reduced-motion: reduce) {
+	.v25-lamp-beam,
+	.v25-lamp-bloom,
+	.v25-lamp-cone-l,
+	.v25-lamp-cone-r,
+	.v25-parallax-col {
+		animation: none !important;
+		transition-duration: 0.01ms !important;
+		transform: none !important;
+	}
+}

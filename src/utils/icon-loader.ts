@@ -3,6 +3,8 @@
  * 负责处理图标的加载状态显示
  */
 
+let iconBodyObserverBound = false;
+
 export function initIconLoader(): void {
 	// 初始化单个图标容器
 	function initContainer(container: Element) {
@@ -94,8 +96,9 @@ export function initIconLoader(): void {
 	// 初始化页面上现有的图标
 	document.querySelectorAll("[data-icon-container]").forEach(initContainer);
 
-	// 监听新添加的图标
-	if (window.MutationObserver) {
+	// 监听新添加的图标（模块级单例，防止 Swup 切页重复泄漏全局 MutationObserver）
+	if (window.MutationObserver && !iconBodyObserverBound) {
+		iconBodyObserverBound = true;
 		const observer = new MutationObserver((mutations) => {
 			mutations.forEach((mutation) => {
 				mutation.addedNodes.forEach((node) => {

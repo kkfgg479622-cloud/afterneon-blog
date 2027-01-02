@@ -858,7 +858,7 @@ const hasMultipleImages =
                 {/* 主内容区 - 始终渲染，确保 Swup 容器存在 */}
                 <main
                     id="swup-container"
-                    class="transition-main"
+                    class="transition-main transition-swup-main"
                     data-current-post-category={postCategory || ""}
                 >
                 {/* 分类导航栏只在首页和文章详情页显示，并随页面内容一起切换 */}
@@ -990,7 +990,7 @@ const hasMultipleImages =
     position: fixed;
     inset: 4.5rem 0 0;
     z-index: 70;
-    background: #fff;
+    background: var(--page-bg, #05060c);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;

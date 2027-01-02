@@ -113,6 +113,7 @@ const scenesJson = JSON.stringify(scenes);
 	var switchTimer = null;
 	var preloadTimer = null;
 	var isSuspended = false;
+	var externalPaused = false;
 	var hasBooted = false;
 
 	function isAetherRoute() {
@@ -126,7 +127,7 @@ const scenesJson = JSON.stringify(scenes);
 	function syncRouteSuspension() {
 		var isAether = isAetherRoute();
 		var isVespera = isVesperaRoute();
-		var shouldSuspend = document.hidden || isAether || isVespera;
+		var shouldSuspend = document.hidden || isAether || isVespera || externalPaused;
 		isSuspended = shouldSuspend;
 		if (pillEl) {
 			pillEl.style.display = isAether || isVespera ? "none" : "";
@@ -153,6 +154,13 @@ const scenesJson = JSON.stringify(scenes);
 		} else if (autoRotate && !switchTimer) {
 			scheduleNext();
 		}
+	}
+
+	function setExternalPaused(paused) {
+		var next = !!paused;
+		if (externalPaused === next) return;
+		externalPaused = next;
+		syncRouteSuspension();
 	}
 
 	function clearTimers() {
@@ -300,12 +308,19 @@ const scenesJson = JSON.stringify(scenes);
 
 	function bindLivingSwupHooks() {
 		if (window.swup && window.swup.hooks && !window.__afterneonLivingSwupBound) {
+			window.swup.hooks.on("visit:start", function () { setExternalPaused(true); });
 			window.swup.hooks.on("page:view", syncRouteSuspension);
 			window.swup.hooks.on("content:replace", syncRouteSuspension);
+			window.swup.hooks.on("visit:end", function () { setExternalPaused(false); });
+			window.swup.hooks.on("visit:abort", function () { setExternalPaused(false); });
 			window.__afterneonLivingSwupBound = true;
 		}
 	}
 
+	window.addEventListener("afterneon:transition-start", function () { setExternalPaused(true); });
+	window.addEventListener("afterneon:transition-end", function () { setExternalPaused(false); });
+	window.addEventListener("afterneon:cinema-start", function () { setExternalPaused(true); });
+	window.addEventListener("afterneon:cinema-end", function () { setExternalPaused(false); });
 	document.addEventListener("visibilitychange", syncRouteSuspension);
 	document.addEventListener("swup:page:view", syncRouteSuspension);
 	document.addEventListener("swup:contentReplaced", syncRouteSuspension);
@@ -320,9 +335,10 @@ const scenesJson = JSON.stringify(scenes);
 		next: function () { showScene(curIndex + 1, true); },
 		prev: function () { showScene(curIndex - 1, true); },
 		goTo: function (i) { showScene(i, true); },
-		setPaused: function (paused) { setRotationPaused(!!paused); },
+		setPaused: function (paused) { setExternalPaused(!!paused); },
+		setRotationPaused: function (paused) { setRotationPaused(!!paused); },
 		getState: function () {
-			return { index: curIndex, total: scenes.length, scene: scenes[curIndex], autoRotate: autoRotate };
+			return { index: curIndex, total: scenes.length, scene: scenes[curIndex], autoRotate: autoRotate, suspended: isSuspended };
 		}
 	};
 	}
@@ -433,20 +449,21 @@ const scenesJson = JSON.stringify(scenes);
 	/* Minimalist bottom-left scene switcher pill */
 	.living-bg-pill {
 		position: fixed;
-		left: 1rem;
-		bottom: 1.25rem;
+		left: 0.85rem;
+		bottom: 0.75rem;
 		z-index: 950;
 		display: inline-flex;
 		align-items: center;
-		gap: 0.15rem;
-		padding: 0.25rem 0.4rem;
+		gap: 0.12rem;
+		height: 1.85rem;
+		padding: 0 0.35rem;
 		border-radius: 9999px;
-		background: rgba(7, 10, 22, 0.58);
-		backdrop-filter: blur(14px);
-		-webkit-backdrop-filter: blur(14px);
-		border: 1px solid rgba(0, 240, 255, 0.2);
+		background: rgba(7, 10, 22, 0.62);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		border: 1px solid rgba(0, 240, 255, 0.22);
 		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-		opacity: 0.52;
+		opacity: 0.56;
 		transition: opacity 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 	}
 

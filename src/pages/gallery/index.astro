@@ -31,20 +31,37 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
     class="gallery-page flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32"
   >
     <div class="card-base z-10 px-4 sm:px-6 lg:px-9 py-6 relative w-full">
-      <!-- 页面标题和描述 -->
-      <div class="mb-4">
-        <div class="flex items-center gap-3 mb-3">
-          <div
-            class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70"
+      <!-- 页面标题、零重绘灯光舞台与星海胶片重播 -->
+      <div class="v25-lamp-wrap">
+        <div class="v25-lamp-stage" data-v25-lamp aria-hidden="true">
+          <div class="v25-lamp-bloom"></div>
+          <div class="v25-lamp-cone-l"></div>
+          <div class="v25-lamp-cone-r"></div>
+          <div class="v25-lamp-beam"></div>
+        </div>
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-3">
+            <div
+              class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70"
+            >
+              <Icon is:inline name="material-symbols:photo-library" class="text-[1.5rem]" />
+            </div>
+            <h1 class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">
+              <span data-v25-encrypt={title}>{title}</span>
+            </h1>
+          </div>
+          <button
+            type="button"
+            class="v25-reel-btn"
+            data-cinema-action="starlight-reel"
+            title="重播 5.2s 《星海胶片 · STARLIGHT REEL》 35mm 转场演出"
           >
-            <Icon is:inline name="material-symbols:photo-library" class="text-[1.5rem]" />
-          </div>
-          <div class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">
-            {title}
-          </div>
+            <span>✦</span>
+            <span>重播星海胶片</span>
+          </button>
         </div>
         {description && (
-          <p class="text-base text-neutral-600 dark:text-neutral-400 leading-relaxed mb-4">
+          <p class="relative z-10 text-base text-neutral-600 dark:text-neutral-400 leading-relaxed mb-4">
             {description}
           </p>
         )}
@@ -92,7 +109,7 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
       {albums.length > 0 ? (
         <>
           <div class="gallery-grid my-4">
-            {albums.map((album) => (
+            {albums.map((album, idx) => (
               <AlbumCard
                 id={album.id}
                 name={album.name}
@@ -103,6 +120,7 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
                 tags={album.tags}
                 photoCount={album.photoCount}
                 encrypted={!!album.password}
+                eager={idx < 6}
               />
             ))}
           </div>

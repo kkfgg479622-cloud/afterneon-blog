@@ -1506,6 +1506,14 @@ function initGalleryLightbox(): CleanupFn | null {
 
 	triggers.forEach((btn, idx) => {
 		btn.addEventListener("click", () => openAt(idx));
+		const warmDecode = () => {
+			const src = items[idx]?.src;
+			if (src && !preloadedUrls.has(src)) {
+				preloadImage(src).catch(() => {});
+			}
+		};
+		btn.addEventListener("pointerenter", warmDecode, { passive: true });
+		btn.addEventListener("focus", warmDecode, { passive: true });
 	});
 
 	btnClose?.addEventListener("click", closeLb);

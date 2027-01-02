@@ -149,8 +149,8 @@ const isNoIndexTemplateRoute = new Set([
     <style is:inline>
       html.starting body::before{content:"";position:fixed;inset:0;background:#030b13;z-index:2147483645;pointer-events:none}
       html.starting #an-cinema-root{z-index:2147483646}
-      html.starting.projecting:has(#an-cinema-root:not([hidden])) body::before{display:none}
-      html.projecting body>*:not(#an-cinema-root):not(.signalGate),html.projecting body>*:not(#an-cinema-root):not(.signalGate) *{animation-play-state:paused!important}
+      html.starting.cinema-active body::before{display:none}
+      html.projecting:not(.cinema-revealing) body>*:not(#an-cinema-root):not(.signalGate){visibility:hidden!important}
       .signalGate{--ink:#75f6ff;--light:#efffff;--field:#092a37;--base:#02070e;position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;color:var(--ink);background:radial-gradient(ellipse at 50% 44%,var(--field),var(--base) 70%);font:11px/1.5 Consolas,ui-monospace,"Microsoft YaHei",monospace;letter-spacing:.18em;isolation:isolate;transition:opacity .22s ease;overflow:hidden;user-select:none}
       .signalGate::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#7bfcff0a 1px,transparent 1px),linear-gradient(90deg,#7bfcff0a 1px,transparent 1px);background-size:50px 50px;-webkit-mask-image:radial-gradient(#000,transparent 75%);mask-image:radial-gradient(#000,transparent 75%)}
       .signalGate::after{content:"";position:absolute;inset:20px;border:1px solid currentColor;opacity:.16;pointer-events:none}
@@ -170,7 +170,7 @@ const isNoIndexTemplateRoute = new Set([
       @keyframes gateSpin{to{transform:rotate(360deg)}}
       @media(max-height:520px){.signalGate footer{display:none}.signalGate article{gap:6px}.signalGate header{top:22px}.signalGate button{top:12px}}
     </style>
-    <script is:inline>
+    <script is:inline data-swup-ignore-script>
       (function () {
         if (window.delayNeon && window.releaseNeon) return;
         var pending = false;
@@ -184,10 +184,11 @@ const isNoIndexTemplateRoute = new Set([
             window.sessionStorage.getItem("afterneon_boot_seen_v1") !== "1";
         } catch {}
         window.__anBootPending = pending;
+        var deferredQueue = [];
         window.delayNeon = function (fn) {
           if (typeof fn !== "function") return;
           if (pending) {
-            window.addEventListener("resume-neon", fn, { once: true });
+            deferredQueue.push(fn);
           } else {
             fn();
           }
@@ -196,7 +197,7 @@ const isNoIndexTemplateRoute = new Set([
           var wasPending = pending;
           pending = false;
           window.__anBootPending = false;
-          document.documentElement.classList.remove("starting");
+          document.documentElement.classList.remove("starting", "cinema-active", "cinema-revealing");
           var earlyGate = document.getElementById("an-boot-gate");
           if (earlyGate && !window.__afterneonCinema?.isPlaying?.()) {
             earlyGate.classList.add("lift");
@@ -205,7 +206,17 @@ const isNoIndexTemplateRoute = new Set([
             document.documentElement.style.overflow = "";
           }
           if (wasPending) {
-            window.dispatchEvent(new Event("resume-neon"));
+            var queue = deferredQueue.splice(0);
+            queue.forEach(function (fn, idx) {
+              window.setTimeout(function () {
+                requestAnimationFrame(function () {
+                  try { fn(); } catch {}
+                });
+              }, idx * 110);
+            });
+            window.setTimeout(function () {
+              window.dispatchEvent(new Event("resume-neon"));
+            }, queue.length * 110 + 40);
           }
         };
         if (pending) {
@@ -354,6 +365,7 @@ const isNoIndexTemplateRoute = new Set([
      siteConfig.imageOptimization.noReferrerDomains.length > 0 && (
       <script
         is:inline
+        data-swup-ignore-script
         define:vars={{
           noReferrerDomains: JSON.stringify(
             siteConfig.imageOptimization.noReferrerDomains
@@ -361,6 +373,8 @@ const isNoIndexTemplateRoute = new Set([
         }}
       >
         (function() {
+          if (window.__anNoReferrerBound) return;
+          window.__anNoReferrerBound = true;
           const domains = JSON.parse(noReferrerDomains);
 
           // 域名匹配函数，支持通配符
@@ -416,6 +430,7 @@ const isNoIndexTemplateRoute = new Set([
     <!-- Set the theme before the page is rendered to avoid a flash -->
     <script
       is:inline
+      data-swup-ignore-script
       define:vars={{
         BANNER_HEIGHT_EXTEND,
         PAGE_WIDTH,
@@ -784,7 +799,7 @@ const isNoIndexTemplateRoute = new Set([
       },
     ]}
   >
-    <script is:inline>
+    <script is:inline data-swup-ignore-script>
       (function () {
         if (!window.__anBootPending || document.getElementById("an-boot-gate")) return;
         var panel = document.createElement("section");
@@ -1033,7 +1048,15 @@ const isNoIndexTemplateRoute = new Set([
 	} else {
 		void import("@/scripts/aemeath-layout-runtime");
 	}
-	void import("@/scripts/afterneon-pages-runtime");
+	const loadPagesRuntime = () => {
+		void import("@/scripts/afterneon-pages-runtime");
+		void import("@/scripts/v25-effects-runtime");
+	};
+	if (typeof window.delayNeon === "function") {
+		window.delayNeon(loadPagesRuntime);
+	} else {
+		loadPagesRuntime();
+	}
 </script>
 
 <!-- 关于我页面的服务器状态由持久布局统一管理，确保 Swup 无刷新切页后仍会初始化。 -->

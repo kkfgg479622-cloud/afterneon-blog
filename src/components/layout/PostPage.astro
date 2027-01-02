@@ -434,28 +434,41 @@ const initialLayoutClass =
     line-height: 1.45rem !important;
   }
 
-  #post-list-container.grid-mode :global(.post-card-image),
+  #post-list-container.grid-mode :global(.post-card-image) {
+    width: 100% !important;
+    aspect-ratio: 16 / 9 !important;
+    overflow: hidden !important;
+    position: relative !important;
+    flex-shrink: 0 !important;
+  }
+
+  #post-list-container.grid-mode :global(.post-card-image-link) {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
   #post-list-container.grid-mode :global(.cover-image-container),
   #post-list-container.grid-mode :global(.cover-image-container picture),
   #post-list-container.grid-mode :global(.cover-image-container img) {
     width: 100% !important;
+    height: 100% !important;
   }
 
   #post-list-container.grid-mode :global(.cover-image-container img) {
-    height: 100% !important;
     object-fit: cover !important;
-    object-position: center !important;
+    object-position: center 22% !important;
   }
 
-  /* Preserve every cover's source ratio in previews and keep its full
-     content visible in both homepage layouts. */
+  /* Keep uniform 16:9 card covers in grid mode so portrait covers never stretch cards */
   #post-list-container.grid-mode :global(.post-card-wrapper.post-card-full-preview .cover-image-container img) {
-    object-fit: contain !important;
-    object-position: center !important;
+    object-fit: cover !important;
+    object-position: center 22% !important;
   }
 
   #post-list-container.grid-mode :global(.post-card-wrapper.post-card-full-preview .post-card-image) {
-    aspect-ratio: 2 / 1 !important;
+    aspect-ratio: 16 / 9 !important;
   }
 
   /* Monthly covers stay fully visible when readers switch the homepage to list mode. */
@@ -465,8 +478,8 @@ const initialLayoutClass =
   }
 
   #post-list-container.list-mode :global(.post-card-wrapper.post-card-full-preview .cover-image-container img) {
-    object-fit: contain !important;
-    object-position: center !important;
+    object-fit: cover !important;
+    object-position: center 22% !important;
   }
 
   #post-list-container.grid-mode :global(.card-header-meta .text-sm) {

@@ -97,7 +97,7 @@ const managerConfigStr = JSON.stringify({
     // ── Audio element (persistent, attached to body) ────────
     var audio = document.createElement('audio');
     audio.crossOrigin = 'anonymous';
-    audio.preload = 'auto';
+    audio.preload = 'metadata';
     audio.pause();
     audio.style.display = 'none';
     document.body.appendChild(audio);
@@ -727,11 +727,18 @@ const managerConfigStr = JSON.stringify({
     }, true);
     bindAetherAudioHooks();
 
-    // Initialize immediately on site entry for gentle background autoplay
+    // Defer music manager boot past initial cinema intro so MP3 never fights boot preload
+    var startMusicBoot = function () {
+        if (typeof window.delayNeon === 'function') {
+            window.delayNeon(function () { init(); });
+        } else {
+            init();
+        }
+    };
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () { init(); }, { once: true });
+        document.addEventListener('DOMContentLoaded', startMusicBoot, { once: true });
     } else {
-        init();
+        startMusicBoot();
     }
 })();
 </script>

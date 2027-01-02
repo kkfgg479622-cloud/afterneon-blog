@@ -422,8 +422,73 @@ const watchHomeToInnerScroll = () => {
 	requestAnimationFrame(check);
 };
 
+let transitionBusyActive = false;
+let transitionBusyReleaseFrame = 0;
+
+function setTransitionBusy(active: boolean) {
+	if (transitionBusyReleaseFrame) {
+		cancelAnimationFrame(transitionBusyReleaseFrame);
+		transitionBusyReleaseFrame = 0;
+	}
+	if (active) {
+		if (transitionBusyActive) return;
+		transitionBusyActive = true;
+		document.documentElement.classList.add("is-transition-busy");
+		try {
+			window.dispatchEvent(new Event("afterneon:transition-start"));
+		} catch {}
+		return;
+	}
+	if (!transitionBusyActive) return;
+	transitionBusyReleaseFrame = requestAnimationFrame(() => {
+		transitionBusyReleaseFrame = requestAnimationFrame(() => {
+			transitionBusyReleaseFrame = 0;
+			transitionBusyActive = false;
+			document.documentElement.classList.remove("is-transition-busy");
+			try {
+				window.dispatchEvent(new Event("afterneon:transition-end"));
+			} catch {}
+		});
+	});
+}
+
+const ROUTE_PRELOAD_IMAGES: Record<string, string[]> = {
+	"/night-city": ["/assets/images/cyberpunk/night-city-map-2077.webp"],
+	"/gallery": [
+		"/gallery/gemini-starlight-cinema-2027/02-cathedral-sun-shafts.webp",
+		"/gallery/gemini-dark-editorial-2027/09-black-lace-golden-eye.webp",
+		"/gallery/gemini-starlight-cinema-2027/20-star-observatory.webp",
+	],
+	"/gallery/gemini-dark-editorial-2027": [
+		"/gallery/gemini-dark-editorial-2027/09-black-lace-golden-eye.webp",
+		"/gallery/gemini-dark-editorial-2027/01-orbital-wings.webp",
+		"/gallery/gemini-dark-editorial-2027/12-gothic-arch-waterfall-gown.webp",
+	],
+	"/gallery/gemini-starlight-cinema-2027": [
+		"/gallery/gemini-starlight-cinema-2027/02-cathedral-sun-shafts.webp",
+		"/gallery/gemini-starlight-cinema-2027/05-clocktower-gears.webp",
+		"/gallery/gemini-starlight-cinema-2027/20-star-observatory.webp",
+	],
+};
+
+const prefetchedRouteImgs = new Set<string>();
+function prefetchRouteHeroImages(pathname: string) {
+	const norm = pathname.replace(/\/+$/, "") || "/";
+	const urls = ROUTE_PRELOAD_IMAGES[norm];
+	if (!urls) return;
+	for (const src of urls) {
+		if (prefetchedRouteImgs.has(src)) continue;
+		prefetchedRouteImgs.add(src);
+		const img = new Image();
+		img.decoding = "async";
+		img.src = src;
+		img.decode?.().catch(() => {});
+	}
+}
+
 const setup = () => {
 	window.swup.hooks.on("visit:abort", () => {
+		setTransitionBusy(false);
 		if (homeToInnerScrollPath) {
 			document.body.style.minHeight = previousRouteBodyMinHeight;
 		}
@@ -684,6 +749,7 @@ const setup = () => {
 	window.swup.hooks.on(
 		"visit:start",
 		(visit: { to: { url: string }; history?: { popstate?: boolean } }) => {
+			setTransitionBusy(true);
 			// Keep the floating reading progress indicator in sync during navigation.
 			syncScrollProgress(true);
 
@@ -696,6 +762,7 @@ const setup = () => {
 					return visit.to.url;
 				}
 			})();
+			prefetchRouteHeroImages(targetPathname);
 			const isHomePage = pathsEqual(targetPathname, url("/"));
 			const wasHomePage = bodyElement?.classList.contains("is-home") ?? false;
 			const canAnimateBoundary =
@@ -1236,6 +1303,7 @@ const setup = () => {
 
 			// 移除页面切换保护，恢复过渡动画
 			document.documentElement.classList.remove("is-page-transitioning");
+			setTransitionBusy(false);
 			scrollFunction();
 		}, 200);
 	});
@@ -1703,28 +1771,50 @@ if (document.readyState === "loading") {
 	initIconLoader();
 }
 
-// LQIP fade-in：图片加载完成后淡出占位渐变
+// LQIP fade-in：先批量读布局再批量写样式，避免交错强制回流
 function initImageLoadFadeIn() {
-	const placeholders =
-		document.querySelectorAll<HTMLElement>(".lqip-placeholder");
-	placeholders.forEach((placeholder) => {
-		const container = placeholder.parentElement;
-		if (!container) return;
-		const img = container.querySelector<HTMLImageElement>("img, picture img");
-		if (!img) return;
+	const placeholders = Array.from(
+		document.querySelectorAll<HTMLElement>(".lqip-placeholder"),
+	);
+	if (!placeholders.length) return;
+	const vh = window.innerHeight || 900;
 
-		if (img.complete && img.naturalWidth > 0) {
+	// Phase 1: Batch DOM reads before any style/class writes
+	const entries: Array<{
+		placeholder: HTMLElement;
+		img: HTMLImageElement;
+		isComplete: boolean;
+		promoteEager: boolean;
+	}> = [];
+	for (const placeholder of placeholders) {
+		const container = placeholder.parentElement;
+		if (!container) continue;
+		const img = container.querySelector<HTMLImageElement>("img, picture img");
+		if (!img) continue;
+		const isComplete = img.complete && img.naturalWidth > 0;
+		let promoteEager = false;
+		if (img.loading === "lazy" && !isComplete) {
+			const rect = container.getBoundingClientRect();
+			promoteEager = rect.top < vh * 1.35 && rect.bottom > -120;
+		}
+		entries.push({ placeholder, img, isComplete, promoteEager });
+	}
+
+	// Phase 2: Batch DOM writes
+	for (const { placeholder, img, isComplete, promoteEager } of entries) {
+		const reveal = () => {
 			img.style.opacity = "1";
 			placeholder.classList.add("loaded");
+		};
+		if (promoteEager) {
+			img.loading = "eager";
+		}
+		if (isComplete) {
+			reveal();
 		} else {
-			img.addEventListener(
-				"load",
-				() => {
-					img.style.opacity = "1";
-					placeholder.classList.add("loaded");
-				},
-				{ once: true },
-			);
+			if (img.dataset.lqipBound === "1") continue;
+			img.dataset.lqipBound = "1";
+			img.addEventListener("load", reveal, { once: true });
 			img.addEventListener(
 				"error",
 				() => {
@@ -1733,7 +1823,7 @@ function initImageLoadFadeIn() {
 				{ once: true },
 			);
 		}
-	});
+	}
 }
 
 initImageLoadFadeIn();
@@ -1742,9 +1832,20 @@ document.addEventListener("astro:page-load", () => {
 	initImageLoadFadeIn();
 	applyStoredSelectedWallpaper();
 });
-document.addEventListener("swup:contentReplaced", () => {
+const onSwupImageSync = () => {
 	requestAnimationFrame(() => {
 		initImageLoadFadeIn();
 		applyStoredSelectedWallpaper();
 	});
-});
+};
+document.addEventListener("swup:contentReplaced", onSwupImageSync);
+document.addEventListener("swup:page:view", onSwupImageSync);
+const bindSwupImageHook = () => {
+	if (window.swup?.hooks && !(window as Window & { __anLqipSwupBound?: boolean }).__anLqipSwupBound) {
+		(window as Window & { __anLqipSwupBound?: boolean }).__anLqipSwupBound = true;
+		window.swup.hooks.on("page:view", onSwupImageSync);
+		window.swup.hooks.on("content:replace", onSwupImageSync);
+	}
+};
+document.addEventListener("swup:enable", bindSwupImageHook);
+bindSwupImageHook();

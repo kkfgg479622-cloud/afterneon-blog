@@ -76,13 +76,17 @@ let commentService: string = commentConfig?.type || "none";
         {commentService === "disqus" && <Disqus identifier={slug} url={url} title={customTitle || postTitle || slug} />}
           {commentService === "artalk" && <Artalk path={path} />}
         {commentService === "none" && (
-          <div class="text-center py-8 text-(--content-meta)">
-            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-(--btn-regular-bg) flex items-center justify-center">
-              <svg class="w-8 h-8 text-(--primary)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-              </svg>
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 py-4 px-2 text-(--content-meta)">
+            <div class="flex items-center gap-3 text-sm">
+              <span class="w-9 h-9 rounded-full bg-(--btn-regular-bg) flex items-center justify-center shrink-0 text-(--primary)">✦</span>
+              <span>这篇文章的评论区已并入独立「午夜电波留言墙」，欢迎随时留下你的讯号~</span>
             </div>
-            <p>{i18n(Key.commentNotConfigured)}。请在 <code>src/config/commentConfig.ts</code> 中添加自己的评论服务。</p>
+            <a
+              href="/guestbook/"
+              class="btn-regular px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap border border-(--primary)/40 hover:border-(--primary) transition-colors"
+            >
+              前往午夜电波留言墙 →
+            </a>
           </div>
         )}
       </div>

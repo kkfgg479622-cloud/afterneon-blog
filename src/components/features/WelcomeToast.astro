@@ -218,7 +218,14 @@
 				once: true,
 			});
 
-			this.showTimer = window.setTimeout(() => this.show(), 850);
+			const scheduleToast = () => {
+				this.showTimer = window.setTimeout(() => this.show(), 850);
+			};
+			if (typeof (window as any).delayNeon === "function") {
+				(window as any).delayNeon(scheduleToast);
+			} else {
+				scheduleToast();
+			}
 		}
 
 		disconnectedCallback() {

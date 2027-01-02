@@ -519,7 +519,7 @@
 	.nc-progress-hud {
 		position: absolute;
 		left: 0.9rem;
-		bottom: 0.85rem;
+		bottom: 3.35rem;
 		z-index: 5;
 		display: inline-flex;
 		align-items: center;

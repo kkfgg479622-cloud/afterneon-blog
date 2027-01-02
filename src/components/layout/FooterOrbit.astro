@@ -7,7 +7,7 @@ import { url } from "@/utils/url-utils";
 	data-earth={url("images/footer-orbit/earth.webp")}
 	data-moon={url("images/footer-orbit/moon.webp")}
 >
-	<img class="site-footer__planet-poster" src={url("images/footer-orbit/poster.webp")} width="144" height="144" alt="" loading="lazy" decoding="async" />
+	<img class="site-footer__planet-poster" src={url("images/footer-orbit/poster.webp")} width="144" height="144" alt="" loading="eager" decoding="async" />
 	<canvas width="144" height="144"></canvas>
 </footer-orbit>
 
@@ -99,6 +99,7 @@ import { url } from "@/utils/url-utils";
 						scale,
 					};
 				};
+				let cachedStrokeColor = getComputedStyle(this).color || "#94efff";
 				this.drawScene = (seconds) => {
 					const angle = (seconds / 8) * Math.PI * 2 + 0.8;
 					const moonPosition = projectOrbit(angle);
@@ -108,7 +109,7 @@ import { url } from "@/utils/url-utils";
 					context.clearRect(0, 0, 72, 72);
 					const orbit = (front: boolean) => {
 						context.save();
-						context.strokeStyle = getComputedStyle(this).color;
+						context.strokeStyle = cachedStrokeColor;
 						context.globalAlpha = front ? 0.65 : 0.28;
 						context.lineWidth = 0.7;
 						context.beginPath();
@@ -150,8 +151,13 @@ import { url } from "@/utils/url-utils";
 			this.lastFrame = 0;
 		}
 
+		private isTransitionBusy() {
+			const cl = document.documentElement.classList;
+			return cl.contains("projecting") || cl.contains("is-transition-busy") || cl.contains("starting");
+		}
+
 		private updatePlayback = () => {
-			if (this.motion.matches || !this.inView || document.hidden) {
+			if (this.motion.matches || !this.inView || document.hidden || this.isTransitionBusy()) {
 				this.pause();
 				this.dataset.state = "paused";
 				return;
@@ -167,9 +173,9 @@ import { url } from "@/utils/url-utils";
 		};
 
 		private tick = (now: number) => {
-			if (document.documentElement.classList.contains("projecting")) {
-				this.lastFrame = now;
-				this.frame = requestAnimationFrame(this.tick);
+			if (this.isTransitionBusy()) {
+				this.pause();
+				this.dataset.state = "paused";
 				return;
 			}
 			if (!this.lastFrame) this.lastFrame = now;
@@ -184,4 +190,16 @@ import { url } from "@/utils/url-utils";
 	}
 
 	if (!customElements.get("footer-orbit")) customElements.define("footer-orbit", FooterOrbit);
+	window.addEventListener("afterneon:transition-start", () => {
+		document.querySelectorAll<any>("footer-orbit").forEach((el) => el.updatePlayback?.());
+	});
+	window.addEventListener("afterneon:transition-end", () => {
+		document.querySelectorAll<any>("footer-orbit").forEach((el) => el.updatePlayback?.());
+	});
+	window.addEventListener("afterneon:cinema-start", () => {
+		document.querySelectorAll<any>("footer-orbit").forEach((el) => el.updatePlayback?.());
+	});
+	window.addEventListener("afterneon:cinema-end", () => {
+		document.querySelectorAll<any>("footer-orbit").forEach((el) => el.updatePlayback?.());
+	});
 </script>

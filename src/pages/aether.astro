@@ -36,9 +36,13 @@ const description =
     </header>
 
     <div id="aether-stage-wrap" class="aether-stage-wrap">
+      <div id="aether-stage-veil" class="aether-stage-veil" aria-hidden="true">
+        <span class="aether-veil-ring"></span>
+        <span>AETHER WEBGL2 // 正在同步星轨着色器…</span>
+      </div>
       <iframe
         id="aether-iframe"
-        src="/aether-app/index.html"
+        data-src="/aether-app/index.html"
         title="AETHER 星轨织梦互动沙盒"
         loading="eager"
         allow="autoplay; fullscreen"
@@ -67,28 +71,61 @@ const description =
   </section>
 </MainGridLayout>
 
-<script is:inline>
+<script is:inline data-swup-ignore-script>
   (() => {
-    function bindAetherFullscreen() {
+    function mountAetherSandbox() {
       const btn = document.getElementById("aether-fullscreen-btn");
       const wrap = document.getElementById("aether-stage-wrap");
-      if (!btn || !wrap || btn.dataset.bound === "1") return;
-      btn.dataset.bound = "1";
-      btn.addEventListener("click", async () => {
-        try {
-          if (!document.fullscreenElement) {
-            await wrap.requestFullscreen();
-          } else {
-            await document.exitFullscreen();
+      const iframe = document.getElementById("aether-iframe");
+      const veil = document.getElementById("aether-stage-veil");
+
+      if (btn && wrap && btn.dataset.bound !== "1") {
+        btn.dataset.bound = "1";
+        btn.addEventListener("click", async () => {
+          try {
+            if (!document.fullscreenElement) {
+              await wrap.requestFullscreen();
+            } else {
+              await document.exitFullscreen();
+            }
+          } catch {
+            window.open("/aether-app/index.html", "_blank", "noopener");
           }
-        } catch {
-          window.open("/aether-app/index.html", "_blank", "noopener");
+        });
+      }
+
+      if (iframe && iframe.dataset.mounted !== "1") {
+        const targetSrc = iframe.getAttribute("data-src");
+        if (targetSrc) {
+          iframe.dataset.mounted = "1";
+          const reveal = () => {
+            if (veil) veil.classList.add("is-ready");
+          };
+          iframe.addEventListener("load", reveal, { once: true });
+          // Defer WebGL2 shader compilation by 2 frames so Swup route reveal never stutters
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (!iframe.isConnected) return;
+              iframe.src = targetSrc;
+            });
+          });
         }
-      });
+      }
     }
-    bindAetherFullscreen();
-    document.addEventListener("swup:page:view", bindAetherFullscreen);
-    document.addEventListener("astro:after-swap", bindAetherFullscreen);
+    mountAetherSandbox();
+    if (!window.__aetherMountBound) {
+      window.__aetherMountBound = true;
+      document.addEventListener("swup:page:view", mountAetherSandbox);
+      document.addEventListener("astro:after-swap", mountAetherSandbox);
+      const bindSwup = () => {
+        if (window.swup && window.swup.hooks && !window.__aetherSwupHooked) {
+          window.__aetherSwupHooked = true;
+          window.swup.hooks.on("page:view", mountAetherSandbox);
+        }
+      };
+      document.addEventListener("swup:enable", bindSwup);
+      bindSwup();
+    }
   })();
 </script>
 
@@ -204,6 +241,41 @@ const description =
       0 18px 46px rgba(0, 0, 0, 0.65),
       0 0 32px rgba(0, 240, 255, 0.14),
       0 0 42px rgba(255, 0, 127, 0.1);
+  }
+
+  .aether-stage-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    background: radial-gradient(circle at 50% 45%, rgba(16, 34, 62, 0.92), #040712 72%);
+    color: #8eeeff;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    pointer-events: none;
+    transition: opacity 0.36s ease;
+  }
+
+  .aether-stage-veil.is-ready {
+    opacity: 0;
+  }
+
+  .aether-veil-ring {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid rgba(92, 246, 255, 0.22);
+    border-top-color: #5cf6ff;
+    animation: aetherSpin 0.9s linear infinite;
+  }
+
+  @keyframes aetherSpin {
+    to { transform: rotate(360deg); }
   }
 
   .aether-stage-wrap:fullscreen {

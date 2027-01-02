@@ -15,11 +15,11 @@ export const galleryConfig: GalleryConfig = {
 		{
 			id: "gemini-dark-editorial-2027",
 			name: "暗黑星穹 · Dark Editorial 高定画展",
-			description: "12 幅竖版暗黑高定与空间构图突破特辑：收录 6 幅暗黑星穹礼服海报（含前 3 幅 2K 精修版）、4 幅极简暗黑空间构图实验（镜海巨构、俯拍暗莲、极速下坠、星渊裂隙），以及 2 幅 2K 电影质感竖版特辑。",
-			date: "2027-01-01",
+			description: "14 幅竖版 2K 暗黑高定与空间构图突破特辑：收录 6 幅暗黑星穹礼服海报、4 幅极简暗黑空间构图实验（镜海巨构、俯拍暗莲、极速下坠、星渊裂隙），以及新增的黑蕾丝鎏金猫眼、哥特拱窗瀑布白裙等 4 幅 2K 电影质感特辑。",
+			date: "2027-01-02",
 			location: "Dark Editorial // Celestial Vault",
 			tags: ["暗黑高定", "氦基米", "空间构图", "2027新年"],
-			cover: "/gallery/gemini-dark-editorial-2027/09-spatial-diagonal-fall.webp",
+			cover: "/gallery/gemini-dark-editorial-2027/09-black-lace-golden-eye.webp",
 		},
 		{
 			id: "winter-snow-2026",

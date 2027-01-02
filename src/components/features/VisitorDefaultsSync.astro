@@ -2,8 +2,10 @@
 import { visitorDefaultsSyncConfig } from "@/config/visitorDefaultsSyncConfig";
 ---
 
-<script is:inline define:vars={{ visitorDefaultsSyncConfig }}>
+<script is:inline data-swup-ignore-script define:vars={{ visitorDefaultsSyncConfig }}>
 	(() => {
+		if (window.__anVisitorDefaultsSynced) return;
+		window.__anVisitorDefaultsSynced = true;
 		try {
 			const storage = window.localStorage;
 			if (storage.getItem(visitorDefaultsSyncConfig.storageKey) !== "1") {
@@ -20,13 +22,6 @@ import { visitorDefaultsSyncConfig } from "@/config/visitorDefaultsSyncConfig";
 				}
 
 				storage.setItem(visitorDefaultsSyncConfig.storageKey, "1");
-			}
-
-			// Override the old default once, while preserving future manual changes.
-			const sakuraDefaultMigrationKey = "rainzt.sakura-default-enabled.v1";
-			if (storage.getItem(sakuraDefaultMigrationKey) !== "1") {
-				storage.setItem("sakuraEnabled", "true");
-				storage.setItem(sakuraDefaultMigrationKey, "1");
 			}
 		} catch {
 			// Storage restrictions must not interrupt the rest of page initialization.

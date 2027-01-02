@@ -15,6 +15,7 @@
 @import './arcade.css';
 @import './anime-bangumi.css';
 @import './cyberpunk.css';
+@import './v25-effects.css';
 
 @plugin '@tailwindcss/typography';
 

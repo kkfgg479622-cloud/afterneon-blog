@@ -14,6 +14,7 @@ interface Props {
 	tags?: string[];
 	photoCount: number;
 	encrypted?: boolean;
+	eager?: boolean;
 }
 
 const {
@@ -26,6 +27,7 @@ const {
 	tags,
 	photoCount,
 	encrypted,
+	eager = false,
 } = Astro.props;
 
 // LQIP 渐变占位
@@ -35,8 +37,11 @@ const lqipProps = cover ? getLqipProps(cover, undefined, true) : { style: "" };
 <a
   href={url(`/gallery/${id}/`)}
   data-tags={tags?.join(",") || ""}
-  class="album-card group relative flex flex-col overflow-hidden rounded-xl border border-(--line-divider) bg-(--card-bg) transition-all duration-300 hover:shadow-lg hover:border-(--primary)/40"
+  data-v25-glow
+  class="album-card v25-glow-shell group relative flex flex-col rounded-xl transition-shadow duration-300 hover:shadow-lg"
 >
+  <div class="v25-glow-sprite" aria-hidden="true"></div>
+  <div class="v25-glow-inner">
   <!-- Cover Image：固定比例，信息不再压在图上，避免随卡片变窄而裁切 -->
   <div class="aspect-4/3 relative w-full overflow-hidden">
     {cover ? (
@@ -46,7 +51,7 @@ const lqipProps = cover ? getLqipProps(cover, undefined, true) : { style: "" };
           src={cover}
           alt={name}
           class="w-full h-full object-cover pointer-events-none opacity-0 transition-all duration-500 ease-out group-hover:scale-105"
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
           decoding="async"
         />
       </>
@@ -113,5 +118,6 @@ const lqipProps = cover ? getLqipProps(cover, undefined, true) : { style: "" };
         ))}
       </div>
     )}
+  </div>
   </div>
 </a>
